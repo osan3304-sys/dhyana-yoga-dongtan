@@ -960,11 +960,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('passLevel').textContent = level;
 
     issuedPassClipboardText =
-      `[디야나요가 동탄점 수련 예약·상담 접수]\n` +
+      `[디야나요가 동탄점 방문 상담 예약 접수]\n` +
       `접수번호: ${passId}\n` +
-      `성함: ${name} (${phone})\n` +
-      `희망 클래스: ${program}\n` +
-      `희망 일시: ${date} · ${time}\n` +
+      `신청인: ${name} (${phone})\n` +
+      `상담 구분: ${program}\n` +
+      `상담 방문 일시: ${date} · ${time}\n` +
       `수련 경험: ${level}\n` +
       `위치: 경기 화성시 동탄구 동탄감배산로 143 203동 2층 219, 220호\n` +
       `문자 상담: 010-4125-1920 / 카카오채널 @디야나요가`;

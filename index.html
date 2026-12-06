@@ -24,7 +24,7 @@
 
   <!-- ==================== EDITION FIXED 56PX HEADER (Transparent -> Stark #000000) ==================== -->
   <header id="siteHeader" class="fixed top-0 left-0 right-0 z-40 h-14 text-white">
-    <div class="max-w-[1440px] mx-auto h-full px-5 sm:px-10 lg:px-14 grid grid-cols-3 items-center">
+    <div class="max-w-[1440px] mx-auto h-full px-5 sm:px-10 lg:px-14 flex sm:grid sm:grid-cols-3 items-center justify-between gap-2">
 
       <!-- Left: Minimal 2-Line Hamburger Menu Trigger -->
       <div class="flex items-center">
@@ -36,13 +36,13 @@
 
       <!-- Center: Revealed Stark White Wordmark on Scroll (EDITION Pattern) -->
       <div class="flex justify-center">
-        <a href="#" class="header-center-logo text-[13px] sm:text-[15px] font-bold tracking-[0.28em] text-white whitespace-nowrap">
+        <a href="#" class="header-center-logo text-[11px] sm:text-[15px] font-bold tracking-[0.15em] sm:tracking-[0.28em] text-white whitespace-nowrap">
           DHYANA_YOGA
         </a>
       </div>
 
       <!-- Right: Monochrome Instagram & Naver Cafe Icons + Naver RESERVE Link -->
-      <div class="flex justify-end items-center gap-4 sm:gap-5">
+      <div class="flex justify-end items-center gap-3 sm:gap-5">
         <a
           href="https://www.instagram.com/dhyana.yoga_dongtan"
           target="_blank"
@@ -336,15 +336,9 @@
     <section id="philosophy" class="bg-[#F6F6F6] border-b border-[#E2E2E2]">
       <div class="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12">
 
-        <!-- Left 6 Cols: Centered High-Contrast Typography Stack over Oversized Soft Dhyana Emblem -->
-        <div class="relative overflow-hidden lg:col-span-6 px-7 sm:px-14 lg:px-20 py-20 lg:py-24 flex flex-col items-center justify-center text-center ed-reveal">
-          <img
-            src="images/dhyana-emblem-dark.png"
-            alt=""
-            aria-hidden="true"
-            class="pointer-events-none select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] sm:w-[480px] max-w-none opacity-[0.045]"
-          />
-          <div class="relative z-10 flex flex-col items-center">
+        <!-- Left 6 Cols: Centered High-Contrast Typography Stack -->
+        <div class="lg:col-span-6 px-5 sm:px-14 lg:px-20 py-16 lg:py-24 flex flex-col items-center justify-center text-center ed-reveal">
+          <div class="flex flex-col items-center">
             <span class="text-[26px] sm:text-[34px] font-bold tracking-[0.28em] text-[#111111] leading-none block pl-[0.28em]">DHYANA_YOGA</span>
 
             <p class="text-[14px] sm:text-[15px] font-light text-[#525252] leading-[1.9] max-w-md mt-7">
@@ -817,57 +811,58 @@
               </div>
             </form>
 
-            <!-- Issued Digital Inquiry Pass -->
-            <div id="sanctuaryPassView" class="hidden space-y-6">
-              <div class="flex items-center justify-between pb-4 border-b border-[#E5E5E5]">
-                <h3 class="text-2xl font-extrabold text-black">디야나요가 동탄점 접수증</h3>
-                <span class="px-3 py-1 bg-black text-[#9E9E9E] text-[10px] font-bold tracking-[0.2em] uppercase">ISSUED</span>
+            <!-- Issued Digital Visit Consultation Pass -->
+            <div id="sanctuaryPassView" class="hidden space-y-5">
+              <div class="flex items-center justify-between pb-3.5 border-b border-[#E5E5E5]">
+                <h3 class="text-xl sm:text-2xl font-extrabold text-black">방문 상담 접수증</h3>
+                <img
+                  src="images/dhyana-emblem-dark.png"
+                  alt="DHYANA YOGA 로고"
+                  class="w-9 h-9 object-contain shrink-0"
+                />
               </div>
 
-              <div class="bg-[#111111] text-white p-7 sm:p-9 space-y-6">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-6 border-b border-white/15">
+              <div class="bg-[#111111] text-white p-6 sm:p-8 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-5 border-b border-white/15">
                   <div>
                     <span class="ed-micro text-[#9E9E9E]">REFERENCE ID</span>
-                    <p id="passIdText" class="text-3xl font-extrabold tracking-[0.06em] text-white mt-1">DHY-2026-0000</p>
-                    <p class="text-xs font-light text-white/65 mt-1">동탄감배산로 143 203동 2층 219, 220호</p>
+                    <p id="passIdText" class="text-2xl sm:text-3xl font-extrabold tracking-[0.06em] text-white mt-1">DHY-2026-0000</p>
+                    <p class="text-xs font-light text-white/65 mt-1">경기 화성시 동탄감배산로 143 203동 2층 219, 220호</p>
                   </div>
 
-                  <div class="w-20 h-20 bg-white p-2.5 flex items-center justify-center shrink-0">
-                    <svg viewBox="0 0 64 64" class="w-full h-full text-black" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect x="4" y="4" width="18" height="18" />
-                      <rect x="9" y="9" width="8" height="8" fill="currentColor" />
-                      <rect x="42" y="4" width="18" height="18" />
-                      <rect x="47" y="9" width="8" height="8" fill="currentColor" />
-                      <rect x="4" y="42" width="18" height="18" />
-                      <rect x="9" y="47" width="8" height="8" fill="currentColor" />
-                      <path d="M32 10V24M28 16H36M28 32H44M32 28V44M44 38H58V58H38V48" stroke-linecap="square" />
-                      <circle cx="52" cy="30" r="2.5" fill="#9E9E9E" stroke="none" />
-                    </svg>
-                  </div>
+                  <img
+                    src="images/dhyana-logo-white.png"
+                    alt="DHYANA YOGA"
+                    class="h-12 sm:h-14 w-auto object-contain opacity-90 shrink-0 self-start sm:self-center"
+                  />
                 </div>
 
-                <div class="grid sm:grid-cols-2 gap-5 text-sm">
+                <div class="grid sm:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span class="block text-[10px] font-bold tracking-[0.18em] uppercase text-white/50">GUEST</span>
+                    <span class="block text-[10px] font-bold tracking-[0.16em] text-white/50">신청인</span>
                     <span id="passGuest" class="font-bold text-white mt-1 block">-</span>
                   </div>
                   <div>
-                    <span class="block text-[10px] font-bold tracking-[0.18em] uppercase text-white/50">CLASS</span>
+                    <span class="block text-[10px] font-bold tracking-[0.16em] text-white/50">상담 구분</span>
                     <span id="passProgram" class="font-bold text-white mt-1 block">-</span>
                   </div>
                   <div>
-                    <span class="block text-[10px] font-bold tracking-[0.18em] uppercase text-white/50">DATE &amp; TIME</span>
+                    <span class="block text-[10px] font-bold tracking-[0.16em] text-white/50">상담 방문 일시</span>
                     <span id="passDateTime" class="font-light text-white/90 mt-1 block">-</span>
                   </div>
                   <div>
-                    <span class="block text-[10px] font-bold tracking-[0.18em] uppercase text-white/50">EXPERIENCE</span>
+                    <span class="block text-[10px] font-bold tracking-[0.16em] text-white/50">수련 경험</span>
                     <span id="passLevel" class="font-light text-white/90 mt-1 block">-</span>
                   </div>
                 </div>
               </div>
 
+              <p id="passEmailStatus" class="text-xs font-medium text-[#111111] bg-[#F4F4F4] border border-[#E2E2E2] px-4 py-2.5">
+                ✓ 방문 상담 신청 내용이 관리자 이메일로 정상 접수되었습니다.
+              </p>
+
               <p class="text-xs font-light text-[#666666] leading-relaxed">
-                * 아래 버튼으로 접수 내역을 복사해 문자(<strong class="font-bold text-black">010-4125-1920</strong>) 또는 <strong class="font-bold text-black">네이버 톡톡 / 카카오채널 @디야나요가</strong>로 보내주시면 빠르게 예약 확정 안내를 도와드립니다.
+                * 빠른 확인이 필요하신 경우 아래 버튼으로 접수 내역을 복사해 문자(<a href="tel:010-4125-1920" class="font-bold text-black hover:underline">010-4125-1920</a>) 또는 <strong class="font-bold text-black">카카오채널 @디야나요가</strong>로 보내주시면 신속히 안내해 드립니다.
               </p>
 
               <div class="flex flex-col sm:flex-row gap-3">
@@ -875,9 +870,6 @@
                   <i data-lucide="copy" class="w-4 h-4"></i>
                   <span>접수 내역 복사</span>
                 </button>
-                <a href="https://naver.me/xHgIwiOy" target="_blank" rel="noopener noreferrer" class="ed-btn-outline-dark">
-                  <span>네이버 예약</span>
-                </a>
                 <button type="button" id="newBookingBtn" class="ed-btn-outline-dark">
                   <span>다시 작성</span>
                 </button>
@@ -1119,6 +1111,6 @@
   </div>
 
   <!-- Interactive Controller -->
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
