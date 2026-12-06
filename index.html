@@ -24,7 +24,7 @@
 
   <!-- ==================== EDITION FIXED 56PX HEADER (Transparent -> Stark #000000) ==================== -->
   <header id="siteHeader" class="fixed top-0 left-0 right-0 z-40 h-14 text-white">
-    <div class="max-w-[1600px] mx-auto h-full px-5 sm:px-8 lg:px-10 grid grid-cols-3 items-center">
+    <div class="max-w-[1440px] mx-auto h-full px-5 sm:px-10 lg:px-14 grid grid-cols-3 items-center">
 
       <!-- Left: Minimal 2-Line Hamburger Menu Trigger -->
       <div class="flex items-center">
@@ -296,7 +296,7 @@
       <div class="relative z-10 text-center px-6 max-w-5xl mx-auto">
         <!-- Giant Official Wordmark: D H Y A N A _ Y O G A -->
         <h1 class="text-white select-none leading-none">
-          <span class="block text-[32px] sm:text-[56px] lg:text-[78px] font-bold tracking-[0.28em] uppercase whitespace-nowrap pl-[0.28em]">
+          <span class="block text-[24px] sm:text-[54px] lg:text-[78px] font-bold tracking-[0.2em] sm:tracking-[0.28em] uppercase whitespace-nowrap pl-[0.2em] sm:pl-[0.28em]">
             DHYANA_YOGA
           </span>
         </h1>
@@ -332,64 +332,53 @@
       </div>
     </section>
 
-    <!-- ==================== 2. ASYMMETRIC 50/50 BRAND PHILOSOPHY + 3-IMAGE MOSAIC ==================== -->
+    <!-- ==================== 2. ASYMMETRIC 50/50 BRAND PHILOSOPHY + SINGLE LARGE MONOCHROME PHOTO ==================== -->
     <section id="philosophy" class="bg-[#F6F6F6] border-b border-[#E2E2E2]">
       <div class="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12">
 
-        <!-- Left 6 Cols: Centered High-Contrast Typography Stack -->
-        <div class="lg:col-span-6 px-7 sm:px-14 lg:px-20 py-20 lg:py-24 flex flex-col items-center justify-center text-center ed-reveal">
-          <span class="text-[26px] sm:text-[34px] font-bold tracking-[0.28em] text-[#111111] leading-none block pl-[0.28em]">DHYANA_YOGA</span>
+        <!-- Left 6 Cols: Centered High-Contrast Typography Stack over Oversized Soft Dhyana Emblem -->
+        <div class="relative overflow-hidden lg:col-span-6 px-7 sm:px-14 lg:px-20 py-20 lg:py-24 flex flex-col items-center justify-center text-center ed-reveal">
+          <img
+            src="images/dhyana-emblem-dark.png"
+            alt=""
+            aria-hidden="true"
+            class="pointer-events-none select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] sm:w-[480px] max-w-none opacity-[0.045]"
+          />
+          <div class="relative z-10 flex flex-col items-center">
+            <span class="text-[26px] sm:text-[34px] font-bold tracking-[0.28em] text-[#111111] leading-none block pl-[0.28em]">DHYANA_YOGA</span>
 
-          <p class="text-[14px] sm:text-[15px] font-light text-[#525252] leading-[1.9] max-w-md mt-7">
-            디야나요가는 <strong class="font-bold text-[#111111]">아쉬탕가의 에너지</strong>와 <strong class="font-bold text-[#111111]">하타의 균형</strong>, 그리고 <strong class="font-bold text-[#111111]">명상의 평온함</strong>을 바탕으로 몸과 마음을 돌보는 수련 공간입니다.
-            15년간 꾸준히 수련해 온 지도자가 초보자부터 오랜 수련자까지 각자의 몸과 호흡에 맞는 수련을 안내합니다.
-          </p>
-
-          <!-- High-Contrast Pull Quote -->
-          <blockquote class="mt-9 max-w-lg">
-            <p class="text-[22px] sm:text-[28px] font-extralight text-[#111111] leading-[1.4] tracking-[-0.02em]">
-              “요가는 유연한 사람만을 위한<br />운동이 아닙니다.<br />
-              <strong class="font-extrabold">오늘보다 조금 더 나은 나를<br />만나기 위해 수련합니다.</strong>”
+            <p class="text-[14px] sm:text-[15px] font-light text-[#525252] leading-[1.9] max-w-md mt-7">
+              디야나요가는 <strong class="font-bold text-[#111111]">아쉬탕가의 에너지</strong>와 <strong class="font-bold text-[#111111]">하타의 균형</strong>, 그리고 <strong class="font-bold text-[#111111]">명상의 평온함</strong>을 바탕으로 몸과 마음을 돌보는 수련 공간입니다.
+              15년간 꾸준히 수련해 온 지도자가 초보자부터 오랜 수련자까지 각자의 몸과 호흡에 맞는 수련을 안내합니다.
             </p>
-            <footer class="mt-3 text-xs font-medium tracking-[0.08em] text-[#767676]">
-              — 도연 원장
-            </footer>
-          </blockquote>
 
-          <div class="mt-10">
-            <a href="#programs" class="ed-btn-black">
-              <span>프로그램 보기</span>
-            </a>
+            <!-- High-Contrast Pull Quote -->
+            <blockquote class="mt-9 max-w-lg">
+              <p class="text-[22px] sm:text-[28px] font-extralight text-[#111111] leading-[1.4] tracking-[-0.02em]">
+                “요가는 유연한 사람만을 위한<br />운동이 아닙니다.<br />
+                <strong class="font-extrabold">오늘보다 조금 더 나은 나를<br />만나기 위해 수련합니다.</strong>”
+              </p>
+              <footer class="mt-3 text-xs font-medium tracking-[0.08em] text-[#767676]">
+                — 도연 원장
+              </footer>
+            </blockquote>
+
+            <div class="mt-10">
+              <a href="#programs" class="ed-btn-black">
+                <span>프로그램 보기</span>
+              </a>
+            </div>
           </div>
         </div>
 
-        <!-- Right 6 Cols: 3-Image Authentic Studio & Director Mosaic -->
-        <div class="lg:col-span-6 p-2.5 sm:p-3 bg-[#F6F6F6] flex flex-col gap-2.5 sm:gap-3 ed-reveal">
-          <!-- Top Wide Fine-Art Monochrome Reverse Prayer Practice -->
-          <div class="ed-photo-frame aspect-[16/10] w-full">
+        <!-- Right 6 Cols: Single Large Fine-Art Monochrome Photo -->
+        <div class="lg:col-span-6 bg-[#111111] min-h-[420px] lg:min-h-[560px] ed-reveal">
+          <div class="ed-photo-frame w-full h-full">
             <img
               src="images/director-kapotasana.jpg?v=2"
               alt="파쉬마 나마스카라사나 등 뒤 합장 흑백 수련 화보"
               class="w-full h-full object-cover object-center"
             />
-          </div>
-          <!-- Bottom 2-Column Vignettes: Real Walnut Entrance + Director Portrait -->
-          <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
-            <div class="ed-photo-frame aspect-[4/5]">
-              <img
-                src="images/entrance-facade.jpg"
-                alt="월넛 원목 벽과 DHYANA YOGA 로고 조명이 빛나는 디야나요가 동탄점 입구"
-                class="w-full h-full object-cover object-center"
-              />
-            </div>
-            <div class="ed-photo-frame aspect-[4/5] relative">
-              <img
-                src="images/director-portrait.jpg"
-                alt="도연 원장 흑백 좌법 명상 포트레이트"
-                class="w-full h-full object-cover object-top brightness-[0.82] contrast-[1.08]"
-              />
-              <div class="absolute inset-0 bg-gradient-to-b from-black/20 via-black/10 to-black/15 pointer-events-none"></div>
-            </div>
           </div>
         </div>
 
@@ -420,14 +409,14 @@
       </div>
     </section>
 
-    <!-- ==================== 4. EDITORIAL MANIFESTO BAND ==================== -->
-    <section class="bg-[#F6F6F6] px-6 sm:px-10 py-20 sm:py-28 text-center">
+    <!-- ==================== 4. EDITORIAL MANIFESTO BAND (COMPACT) ==================== -->
+    <section class="bg-[#F6F6F6] px-5 sm:px-10 lg:px-14 py-12 sm:py-16 text-center">
       <div class="max-w-3xl mx-auto ed-reveal">
-        <h2 class="ed-display text-[28px] sm:text-[42px] lg:text-[48px] text-[#111111] leading-[1.28]">
+        <h2 class="ed-display text-[28px] sm:text-[40px] lg:text-[44px] text-[#111111] leading-[1.26]">
           몸의 움직임을 이해하는<br />
           <strong class="font-extrabold">안전하고 명확한 수련</strong>
         </h2>
-        <p class="text-[14px] sm:text-[15.5px] font-light text-[#525252] leading-[1.9] max-w-xl mx-auto mt-6">
+        <p class="text-[14px] sm:text-[15px] font-light text-[#525252] leading-[1.8] max-w-xl mx-auto mt-4">
           왜 이 자세가 어려운지, 어디에 힘을 써야 하는지, 어떤 움직임이 필요한지.
           <strong class="font-medium text-[#111111]">해부학적 움직임 원리와 힘의 방향</strong>을 바탕으로 편안하고 안정적인 수련을 안내합니다.
         </p>
@@ -454,9 +443,9 @@
       </div>
     </section>
 
-    <!-- ==================== 6. DUAL 50/50 EDGE-TO-EDGE PROMO GRID ==================== -->
-    <section class="bg-[#F6F6F6] border-t border-[#E2E2E2]">
-      <div class="max-w-[1600px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-3 bg-[#F6F6F6] pt-3">
+    <!-- ==================== 6. DUAL 50/50 ALIGNED PROMO GRID ==================== -->
+    <section class="bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16">
+      <div class="max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-7">
 
         <!-- Left Promo Tile: ASHTANGA 8 LIMBS -->
         <div class="flex flex-col ed-reveal">
@@ -586,130 +575,117 @@
       </div>
     </section>
 
-    <!-- ==================== 8. ASHTANGA 8 LIMBS OF YOGA (8-BLOCK MONOCHROME ARCHITECTURAL GRID + LARGE LOGO PATTERN) ==================== -->
-    <section id="membership" class="scroll-mt-14 relative bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-16 lg:py-20 overflow-hidden">
-      <!-- Oversized Dhyana Circular Emblem Repeating Pattern Backdrop -->
-      <div
-        aria-hidden="true"
-        class="pointer-events-none select-none absolute inset-0 opacity-[0.06]"
-        style="background-image: url('images/dhyana-emblem-dark.png'); background-size: 340px 340px; background-position: center; background-repeat: repeat;"
-      ></div>
-      <div class="relative z-10 max-w-[1440px] mx-auto">
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-8 border-b border-[#E2E2E2] ed-reveal">
+    <!-- ==================== 8. ASHTANGA 8 LIMBS OF YOGA (COMPACT 8-BLOCK MONOCHROME GRID) ==================== -->
+    <section id="membership" class="scroll-mt-14 bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16">
+      <div class="max-w-[1440px] mx-auto">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E2E2E2] ed-reveal">
           <div>
-            <p class="text-[11px] font-bold tracking-[0.22em] uppercase text-[#767676] mb-2">ASHTANGA · EIGHT LIMBS OF YOGA</p>
-            <h2 class="ed-display text-[28px] sm:text-[38px] text-[#111111] leading-none">
+            <p class="text-[10.5px] font-bold tracking-[0.22em] uppercase text-[#767676] mb-1.5">ASHTANGA · EIGHT LIMBS OF YOGA</p>
+            <h2 class="ed-display text-[26px] sm:text-[34px] text-[#111111] leading-none">
               아쉬탕가 <strong class="font-extrabold">8지 수련</strong>
             </h2>
           </div>
-          <p class="text-[13.5px] font-light text-[#525252] max-w-lg leading-relaxed">
+          <p class="text-[13px] font-light text-[#525252] max-w-lg leading-relaxed">
             파탄잘리의 요가 수트라가 전하는 <strong class="font-bold text-[#111111]">아쉬탕가(여덟 개의 가지)</strong>는 삶의 태도에서 호흡, 그리고 고요한 명상(<strong class="font-bold text-[#111111]">DHYANA</strong>)으로 이어지는 전통 수련의 길입니다.
           </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-l border-t border-[#E2E2E2] mt-8 ed-reveal">
+        <div class="grid grid-cols-2 lg:grid-cols-4 border-l border-t border-[#E2E2E2] mt-6 ed-reveal">
           <!-- 01. YAMA -->
-          <div class="ed-price-tile p-7 sm:p-8 border-r border-b border-[#E2E2E2] flex flex-col justify-between min-h-[210px]">
+          <div class="ed-price-tile p-4 sm:p-6 border-r border-b border-[#E2E2E2] flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between">
-                <span class="pt-cta text-[11px] font-extrabold tracking-[0.18em]">01</span>
-                <span class="pt-unit text-[10px] font-bold tracking-[0.2em] uppercase">YAMA</span>
+              <div class="flex items-center justify-between gap-1">
+                <span class="pt-cta text-[10px] sm:text-[11px] font-extrabold tracking-[0.16em]">01</span>
+                <span class="pt-unit text-[9px] sm:text-[10px] font-bold tracking-[0.16em] uppercase">YAMA</span>
               </div>
-              <h3 class="pt-title text-lg font-bold mt-4">야마 <span class="text-xs font-light opacity-70 ml-1">금계</span></h3>
-              <p class="pt-desc text-xs font-light mt-2.5 leading-[1.75]">비폭력·진실·절제 등 타인과 세상을 대하는 바른 윤리적 태도로 수련의 첫 토대를 세웁니다.</p>
+              <h3 class="pt-title text-[14px] sm:text-[16px] font-bold mt-2.5">야마 <span class="text-[11px] sm:text-xs font-light opacity-70 ml-0.5">금계</span></h3>
+              <p class="pt-desc text-[11.5px] sm:text-xs font-light mt-1.5 leading-[1.65]">비폭력·진실·절제 등 타인과 세상을 대하는 바른 윤리적 태도로 수련의 첫 토대를 세웁니다.</p>
             </div>
           </div>
 
           <!-- 02. NIYAMA -->
-          <div class="ed-price-tile p-7 sm:p-8 border-r border-b border-[#E2E2E2] flex flex-col justify-between min-h-[210px]">
+          <div class="ed-price-tile p-4 sm:p-6 border-r border-b border-[#E2E2E2] flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between">
-                <span class="pt-cta text-[11px] font-extrabold tracking-[0.18em]">02</span>
-                <span class="pt-unit text-[10px] font-bold tracking-[0.2em] uppercase">NIYAMA</span>
+              <div class="flex items-center justify-between gap-1">
+                <span class="pt-cta text-[10px] sm:text-[11px] font-extrabold tracking-[0.16em]">02</span>
+                <span class="pt-unit text-[9px] sm:text-[10px] font-bold tracking-[0.16em] uppercase">NIYAMA</span>
               </div>
-              <h3 class="pt-title text-lg font-bold mt-4">니야마 <span class="text-xs font-light opacity-70 ml-1">권계</span></h3>
-              <p class="pt-desc text-xs font-light mt-2.5 leading-[1.75]">청정·만족·꾸준한 자기수련과 성찰을 통해 매일의 일상 속에서 내면의 규율을 길러갑니다.</p>
+              <h3 class="pt-title text-[14px] sm:text-[16px] font-bold mt-2.5">니야마 <span class="text-[11px] sm:text-xs font-light opacity-70 ml-0.5">권계</span></h3>
+              <p class="pt-desc text-[11.5px] sm:text-xs font-light mt-1.5 leading-[1.65]">청정·만족·꾸준한 자기수련과 성찰을 통해 매일의 일상 속에서 내면의 규율을 길러갑니다.</p>
             </div>
           </div>
 
           <!-- 03. ASANA -->
-          <div class="ed-price-tile p-7 sm:p-8 border-r border-b border-[#E2E2E2] flex flex-col justify-between min-h-[210px]">
+          <div class="ed-price-tile p-4 sm:p-6 border-r border-b border-[#E2E2E2] flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between">
-                <span class="pt-cta text-[11px] font-extrabold tracking-[0.18em]">03</span>
-                <span class="pt-unit text-[10px] font-bold tracking-[0.2em] uppercase">ASANA</span>
+              <div class="flex items-center justify-between gap-1">
+                <span class="pt-cta text-[10px] sm:text-[11px] font-extrabold tracking-[0.16em]">03</span>
+                <span class="pt-unit text-[9px] sm:text-[10px] font-bold tracking-[0.16em] uppercase">ASANA</span>
               </div>
-              <h3 class="pt-title text-lg font-bold mt-4">아사나 <span class="text-xs font-light opacity-70 ml-1">좌법</span></h3>
-              <p class="pt-desc text-xs font-light mt-2.5 leading-[1.75]">안정되고 편안한 몸의 정렬을 탐구하며, 깊은 호흡과 명상을 담아낼 건강한 몸의 그릇을 만듭니다.</p>
+              <h3 class="pt-title text-[14px] sm:text-[16px] font-bold mt-2.5">아사나 <span class="text-[11px] sm:text-xs font-light opacity-70 ml-0.5">좌법</span></h3>
+              <p class="pt-desc text-[11.5px] sm:text-xs font-light mt-1.5 leading-[1.65]">안정되고 편안한 몸의 정렬을 탐구하며, 깊은 호흡과 명상을 담아낼 건강한 몸의 그릇을 만듭니다.</p>
             </div>
           </div>
 
           <!-- 04. PRANAYAMA -->
-          <div class="ed-price-tile p-7 sm:p-8 border-r border-b border-[#E2E2E2] flex flex-col justify-between min-h-[210px]">
+          <div class="ed-price-tile p-4 sm:p-6 border-r border-b border-[#E2E2E2] flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between">
-                <span class="pt-cta text-[11px] font-extrabold tracking-[0.18em]">04</span>
-                <span class="pt-unit text-[10px] font-bold tracking-[0.2em] uppercase">PRANAYAMA</span>
+              <div class="flex items-center justify-between gap-1">
+                <span class="pt-cta text-[10px] sm:text-[11px] font-extrabold tracking-[0.16em]">04</span>
+                <span class="pt-unit text-[9px] sm:text-[10px] font-bold tracking-[0.16em] uppercase">PRANAYAMA</span>
               </div>
-              <h3 class="pt-title text-lg font-bold mt-4">프라나야마 <span class="text-xs font-light opacity-70 ml-1">호흡</span></h3>
-              <p class="pt-desc text-xs font-light mt-2.5 leading-[1.75]">생명 에너지의 흐름을 알아차리고 호흡의 리듬을 고르게 확장하여 신경계에 고요함을 회복합니다.</p>
+              <h3 class="pt-title text-[14px] sm:text-[16px] font-bold mt-2.5">프라나야마 <span class="text-[11px] sm:text-xs font-light opacity-70 ml-0.5">호흡</span></h3>
+              <p class="pt-desc text-[11.5px] sm:text-xs font-light mt-1.5 leading-[1.65]">생명 에너지의 흐름을 알아차리고 호흡의 리듬을 고르게 확장하여 신경계에 고요함을 회복합니다.</p>
             </div>
           </div>
 
           <!-- 05. PRATYAHARA -->
-          <div class="ed-price-tile p-7 sm:p-8 border-r border-b border-[#E2E2E2] flex flex-col justify-between min-h-[210px]">
+          <div class="ed-price-tile p-4 sm:p-6 border-r border-b border-[#E2E2E2] flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between">
-                <span class="pt-cta text-[11px] font-extrabold tracking-[0.18em]">05</span>
-                <span class="pt-unit text-[10px] font-bold tracking-[0.2em] uppercase">PRATYAHARA</span>
+              <div class="flex items-center justify-between gap-1">
+                <span class="pt-cta text-[10px] sm:text-[11px] font-extrabold tracking-[0.16em]">05</span>
+                <span class="pt-unit text-[9px] sm:text-[10px] font-bold tracking-[0.16em] uppercase">PRATYAHARA</span>
               </div>
-              <h3 class="pt-title text-lg font-bold mt-4">프라탸하라 <span class="text-xs font-light opacity-70 ml-1">감각 제어</span></h3>
-              <p class="pt-desc text-xs font-light mt-2.5 leading-[1.75]">외부의 자극으로 흩어진 감각을 안으로 부드럽게 거두어들이며 온전히 내면으로 시선을 돌립니다.</p>
+              <h3 class="pt-title text-[14px] sm:text-[16px] font-bold mt-2.5">프라탸하라 <span class="text-[11px] sm:text-xs font-light opacity-70 ml-0.5">감각 제어</span></h3>
+              <p class="pt-desc text-[11.5px] sm:text-xs font-light mt-1.5 leading-[1.65]">외부의 자극으로 흩어진 감각을 안으로 부드럽게 거두어들이며 온전히 내면으로 시선을 돌립니다.</p>
             </div>
           </div>
 
           <!-- 06. DHARANA -->
-          <div class="ed-price-tile p-7 sm:p-8 border-r border-b border-[#E2E2E2] flex flex-col justify-between min-h-[210px]">
+          <div class="ed-price-tile p-4 sm:p-6 border-r border-b border-[#E2E2E2] flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between">
-                <span class="pt-cta text-[11px] font-extrabold tracking-[0.18em]">06</span>
-                <span class="pt-unit text-[10px] font-bold tracking-[0.2em] uppercase">DHARANA</span>
+              <div class="flex items-center justify-between gap-1">
+                <span class="pt-cta text-[10px] sm:text-[11px] font-extrabold tracking-[0.16em]">06</span>
+                <span class="pt-unit text-[9px] sm:text-[10px] font-bold tracking-[0.16em] uppercase">DHARANA</span>
               </div>
-              <h3 class="pt-title text-lg font-bold mt-4">다라나 <span class="text-xs font-light opacity-70 ml-1">집중</span></h3>
-              <p class="pt-desc text-xs font-light mt-2.5 leading-[1.75]">하나의 시선(드리시티)과 호흡에 흔들림 없이 의식을 모아 맑고 단단한 집중력을 기릅니다.</p>
+              <h3 class="pt-title text-[14px] sm:text-[16px] font-bold mt-2.5">다라나 <span class="text-[11px] sm:text-xs font-light opacity-70 ml-0.5">집중</span></h3>
+              <p class="pt-desc text-[11.5px] sm:text-xs font-light mt-1.5 leading-[1.65]">하나의 시선(드리시티)과 호흡에 흔들림 없이 의식을 모아 맑고 단단한 집중력을 기릅니다.</p>
             </div>
           </div>
 
           <!-- 07. DHYANA (Signature Highlight) -->
-          <div class="p-7 sm:p-8 border-r border-b border-[#111111] bg-[#141414] text-white flex flex-col justify-between min-h-[210px]">
+          <div class="p-4 sm:p-6 border-r border-b border-[#111111] bg-[#141414] text-white flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-extrabold tracking-[0.18em] text-[#CFCFCF]">07</span>
-                <span class="text-[10px] font-bold tracking-[0.2em] uppercase text-[#CFCFCF]">DHYANA · 디야나</span>
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] sm:text-[11px] font-extrabold tracking-[0.16em] text-[#CFCFCF]">07</span>
+                <span class="text-[9px] sm:text-[10px] font-bold tracking-[0.16em] uppercase text-[#CFCFCF]">DHYANA</span>
               </div>
-              <h3 class="text-lg font-bold text-white mt-4">디야나 <span class="text-xs font-light text-white/65 ml-1">명상</span></h3>
-              <p class="text-xs font-light text-white/80 mt-2.5 leading-[1.75]">애쓰지 않아도 집중이 끊어지지 않고 자연스럽게 흐르며, 고요 속에 머무는 디야나요가의 핵심 수련입니다.</p>
+              <h3 class="text-[14px] sm:text-[16px] font-bold text-white mt-2.5">디야나 <span class="text-[11px] sm:text-xs font-light text-white/65 ml-0.5">명상</span></h3>
+              <p class="text-[11.5px] sm:text-xs font-light text-white/80 mt-1.5 leading-[1.65]">애쓰지 않아도 집중이 끊어지지 않고 자연스럽게 흐르며, 고요 속에 머무는 디야나요가의 핵심 수련입니다.</p>
             </div>
           </div>
 
           <!-- 08. SAMADHI -->
-          <div class="ed-price-tile p-7 sm:p-8 border-r border-b border-[#E2E2E2] flex flex-col justify-between min-h-[210px]">
+          <div class="ed-price-tile p-4 sm:p-6 border-r border-b border-[#E2E2E2] flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between">
-                <span class="pt-cta text-[11px] font-extrabold tracking-[0.18em]">08</span>
-                <span class="pt-unit text-[10px] font-bold tracking-[0.2em] uppercase">SAMADHI</span>
+              <div class="flex items-center justify-between gap-1">
+                <span class="pt-cta text-[10px] sm:text-[11px] font-extrabold tracking-[0.16em]">08</span>
+                <span class="pt-unit text-[9px] sm:text-[10px] font-bold tracking-[0.16em] uppercase">SAMADHI</span>
               </div>
-              <h3 class="pt-title text-lg font-bold mt-4">사마디 <span class="text-xs font-light opacity-70 ml-1">삼매</span></h3>
-              <p class="pt-desc text-xs font-light mt-2.5 leading-[1.75]">몸과 호흡, 그리고 마음이 경계 없이 하나 되어 깊은 평온과 명료함에 이르는 요가의 완성입니다.</p>
+              <h3 class="pt-title text-[14px] sm:text-[16px] font-bold mt-2.5">사마디 <span class="text-[11px] sm:text-xs font-light opacity-70 ml-0.5">삼매</span></h3>
+              <p class="pt-desc text-[11.5px] sm:text-xs font-light mt-1.5 leading-[1.65]">몸과 호흡, 그리고 마음이 경계 없이 하나 되어 깊은 평온과 명료함에 이르는 요가의 완성입니다.</p>
             </div>
           </div>
-        </div>
-
-        <div class="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs font-light text-[#666666]">
-          <span>정규 회원권 및 원데이 수련비 안내는 네이버 예약 또는 방문 상담을 통해 자세히 안내해 드립니다.</span>
-          <a href="https://naver.me/xHgIwiOy" target="_blank" rel="noopener noreferrer" class="ed-micro text-[#111111] border-b border-[#111111] pb-0.5 shrink-0">
-            수련비 · 네이버 예약 ↗
-          </a>
         </div>
       </div>
     </section>
@@ -723,7 +699,7 @@
         </span>
       </div>
 
-      <div class="relative z-10 max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+      <div class="relative z-10 max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
 
         <!-- Left 5 Cols: Official Notice -->
         <div class="lg:col-span-5 space-y-5 ed-reveal">
@@ -917,12 +893,12 @@
       </div>
     </section>
 
-    <!-- ==================== 10. DARK WALNUT ARCHITECTURAL LOCATION MAP ==================== -->
-    <section id="access" class="relative bg-[#141414] text-white overflow-hidden">
-      <div class="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
+    <!-- ==================== 10. ARCHITECTURAL LOCATION & INTERACTIVE MONOCHROME MAP ==================== -->
+    <section id="access" class="relative bg-[#141414] text-white overflow-hidden px-5 sm:px-10 lg:px-14">
+      <div class="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
 
-        <!-- Left 5 Cols: Dark Walnut Location Directory -->
-        <div class="lg:col-span-5 px-7 sm:px-12 lg:px-14 py-16 lg:py-20 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10 z-10 bg-[#141414]">
+        <!-- Left 5 Cols: Monochrome Location Directory -->
+        <div class="lg:col-span-5 py-14 lg:py-16 lg:pr-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10 z-10 bg-[#141414]">
           <div class="space-y-5">
             <p class="ed-micro text-[#9E9E9E]">GTX-A 동탄역 4번 출구 665m</p>
             <h2 class="ed-display text-[26px] sm:text-[32px] text-white leading-[1.36]">
@@ -970,59 +946,22 @@
           </div>
         </div>
 
-        <!-- Right 7 Cols: Dark Walnut Vector Map -->
-        <div class="lg:col-span-7 relative min-h-[440px] bg-[#111111] flex flex-col justify-between p-7 sm:p-10 overflow-hidden">
-          <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 880 540" fill="none">
-            <rect width="880" height="540" fill="#111111" />
-            <circle cx="170" cy="270" r="105" fill="#1E1E1E" />
-            <text x="142" y="275" fill="#767676" font-size="12" font-weight="500" font-family="Noto Sans KR, sans-serif">여울공원</text>
-            <path d="M-30 140 Q 280 180, 560 105 T 920 155" stroke="#262626" stroke-width="18" />
-            <path d="M250 -20 L 320 560" stroke="#202020" stroke-width="12" />
-            <path d="M560 -20 L 490 560" stroke="#2A2A2A" stroke-width="22" />
-            <path d="M-20 390 L 920 340" stroke="#202020" stroke-width="11" />
-            <path d="M490 255 L 700 165" stroke="#CFCFCF" stroke-opacity="0.5" stroke-width="1.5" stroke-dasharray="4 5" />
-          </svg>
+        <!-- Right 7 Cols: Detailed Interactive Monochrome Map -->
+        <div class="lg:col-span-7 relative min-h-[440px] lg:min-h-[540px] bg-[#111111] overflow-hidden">
+          <iframe
+            title="디야나요가 동탄점 위치 지도"
+            src="https://maps.google.com/maps?q=%EA%B2%BD%EA%B8%B0%EB%8F%84+%ED%99%94%EC%84%B1%EC%8B%9C+%EB%8F%99%ED%83%84%EA%B0%90%EB%B0%B0%EC%82%B0%EB%A1%9C+143&amp;t=&amp;z=16&amp;ie=UTF8&amp;iwloc=&amp;output=embed"
+            class="absolute inset-0 w-full h-full border-0"
+            style="filter: grayscale(1) invert(0.92) contrast(1.06) brightness(0.9);"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+          ></iframe>
 
           <!-- Top-Right Naver Map Trigger -->
-          <div class="relative z-10 flex justify-end">
-            <a href="https://naver.me/xHgIwiOy" target="_blank" rel="noopener noreferrer" class="ed-btn-outline-light py-2.5 px-5">
+          <div class="absolute top-6 right-6 z-10">
+            <a href="https://naver.me/xHgIwiOy" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#111111]/90 backdrop-blur-sm border border-white/35 text-[11px] font-bold tracking-[0.14em] text-white hover:bg-white hover:text-[#111111] transition-colors">
               <span>네이버 지도 ↗</span>
             </a>
-          </div>
-
-          <!-- Glowing Concentric Map Pins -->
-          <div class="relative z-10 flex-1 flex items-center justify-center">
-            <div class="relative flex flex-col items-center">
-              <div class="px-6 py-4 bg-black border border-white/25 text-center shadow-2xl mb-4">
-                <p class="text-xs font-bold tracking-[0.26em] text-white">DHYANA_YOGA</p>
-                <p class="text-xs font-light text-white/75 mt-1">디야나요가 동탄점</p>
-              </div>
-              <div class="relative flex items-center justify-center">
-                <span class="ed-pin-ring absolute w-9 h-9 rounded-full border border-white/60"></span>
-                <span class="w-3.5 h-3.5 rounded-full bg-white shadow-[0_0_16px_rgba(255,255,255,0.9)]"></span>
-              </div>
-            </div>
-
-            <div class="hidden sm:flex flex-col items-center absolute right-10 top-14">
-              <div class="relative flex items-center justify-center mb-2">
-                <span class="ed-pin-ring absolute w-7 h-7 rounded-full border border-[#9E9E9E]/70"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-[#9E9E9E]"></span>
-              </div>
-              <span class="text-[11px] font-bold tracking-[0.06em] text-[#9E9E9E]">GTX-A 동탄역 4번 출구</span>
-            </div>
-          </div>
-
-          <!-- Minimal Legend -->
-          <div class="relative z-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5 text-[11px]">
-            <div class="flex items-center gap-6">
-              <span class="inline-flex items-center gap-2 font-bold tracking-[0.12em] uppercase text-white">
-                <span class="w-2.5 h-2.5 rounded-full bg-white"></span> DHYANA YOGA
-              </span>
-              <span class="inline-flex items-center gap-2 font-bold tracking-[0.12em] text-[#9E9E9E]">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#9E9E9E]"></span> GTX-A 동탄역 (665m)
-              </span>
-            </div>
-            <span class="ed-wordmark text-xs font-extrabold text-white/80">DHYANA</span>
           </div>
         </div>
 
@@ -1031,7 +970,7 @@
   </main>
 
   <!-- ==================== 11. TALL EDITORIAL MONOCHROME FOOTER (IMAGE 2 STYLE + IMAGE 3 B&W BG + TRANSPARENT LOGO) ==================== -->
-  <footer class="relative bg-[#0B0B0B] text-white min-h-[640px] lg:min-h-[700px] flex flex-col justify-between px-6 sm:px-10 lg:px-16 pt-16 sm:pt-20 pb-12 overflow-hidden border-t border-white/10">
+  <footer class="relative bg-[#0B0B0B] text-white min-h-[640px] lg:min-h-[700px] flex flex-col justify-between px-5 sm:px-10 lg:px-14 pt-16 sm:pt-20 pb-12 overflow-hidden border-t border-white/10">
     <!-- Full-Bleed Monochrome Fine-Art Background (Image 3) -->
     <img
       src="images/footer-bg.jpg"
