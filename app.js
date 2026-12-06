@@ -51,7 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
       category: 'alignment',
       categoryLabel: 'ALIGNMENT & RED',
       enTitle: 'ALIGNMENT & ASHTANGA',
-      krTitle: '인지(정렬/균형) · 아쉬탕가 · 아비야사',
+      krTitle: '아쉬탕가 · 아비야사',
       subtitle: '명확한 의도와 꾸준한 실천으로 세우는 몸의 중심',
       schedule: '70 / 90 MIN',
       level: 'Beginner to Advanced',
@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
       imagePosition: 'center 48%',
       alt: '디야나요가 동탄점 원장님의 1:1 핸즈온 정렬 교정 수련 장면',
       description:
-        '해부학적 움직임 원리를 탐구하는 인지(정렬/균형), 역동적인 호흡 흐름의 아쉬탕가 레드, 새벽의 고요한 실천 아비야사(ABHYĀSA)로 몸의 이해를 넓힙니다.',
+        '역동적인 호흡과 빈야사 흐름의 아쉬탕가 레드, 새벽의 고요한 실천 아비야사(ABHYĀSA)로 몸의 중심과 에너지를 깨웁니다.',
       highlights: [
         '인지(정렬/균형): 수 10:00 · 화 21:10 — 척추와 관절의 바른 쓰임과 힘의 방향을 명료하게 익힙니다.',
         '아쉬탕가 레드: 화·금 10:00 · 수 19:00 · 목 19:30(90분) — 호흡과 움직임의 리듬 속에서 에너지를 깨웁니다.',
