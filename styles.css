@@ -1,0 +1,579 @@
+/* ==========================================================================
+   DHYANA YOGA DONGTAN — Deep Walnut Wood × Warm Ivory × Monochrome Gallery UI
+   Tone harmonized directly to real Dongtan studio walnut wood, ivory curtains & B&W portraits
+   Typography: Google Noto Sans KR (100–900) with Intentional Bold Contrast
+   ========================================================================== */
+
+:root {
+  --ed-black: #111111;          /* Deep Espresso Walnut */
+  --ed-walnut-deep: #0F0F0F;    /* Footer / Deepest Wood Shadow */
+  --ed-walnut-bg: #171717;      /* Timetable Dark Wood Section Surface */
+  --ed-walnut-card: #2b221b;    /* Secondary Dark Wood Surface */
+  --ed-charcoal: #1a1511;       /* Dark Architectural Map Canvas */
+  --ed-ivory: #F6F6F6;          /* Warm Alabaster Gallery Canvas */
+  --ed-white: #ffffff;          /* Luminous Content Card Surface */
+  --ed-input-bg: #efebe4;       /* Warm Linen Flat Input Fill */
+  --ed-line-light: #E2E2E2;     /* Warm Stone Hairline */
+  --ed-line-mid: #d6cdc0;       /* Medium Warm Hairline */
+  --ed-ink-strong: #111111;     /* Primary Deep Walnut Ink */
+  --ed-ink-body: #525252;       /* Editorial Warm Body Ink */
+  --ed-ink-muted: #767676;      /* Muted Warm Gray */
+  --ed-gold: #CFCFCF;           /* Warm Brass / Spotlight Glow Accent */
+  --ed-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--ed-ivory);
+  color: var(--ed-ink-strong);
+}
+
+body {
+  font-family: 'Noto Sans KR', 'Noto Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--ed-ivory);
+  color: var(--ed-ink-body);
+  font-weight: 300;
+  line-height: 1.75;
+  letter-spacing: -0.015em;
+  word-break: keep-all;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Minimalist Warm Walnut Scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+}
+::-webkit-scrollbar-track {
+  background: var(--ed-walnut-deep);
+}
+::-webkit-scrollbar-thumb {
+  background: #6b5a4b;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ed-gold);
+}
+
+/* ==========================================================================
+   Dark Walnut Wood Surface Texture (배경 나무톤 어둡게 → 콘텐츠 밝게)
+   ========================================================================== */
+.ed-wood-surface {
+  background-color: var(--ed-walnut-bg);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(207, 207, 207, 0.08) 0%, transparent 62%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.012) 0px,
+      rgba(255, 255, 255, 0.012) 2px,
+      transparent 2px,
+      transparent 48px
+    ),
+    linear-gradient(180deg, #241c16 0%, #141414 55%, #16110d 100%);
+}
+
+/* ==========================================================================
+   Monochrome Photography — every photo rendered in black & white
+   (CSS filter keeps the original full-resolution source files untouched)
+   ========================================================================== */
+img {
+  filter: grayscale(1) contrast(1.05);
+}
+
+/* ==========================================================================
+   Typographic Weight Contrast System (볼드 강약 조절)
+   ========================================================================== */
+.ed-micro {
+  font-family: 'Noto Sans KR', 'Noto Sans', sans-serif;
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+
+.ed-micro-light {
+  font-family: 'Noto Sans KR', 'Noto Sans', sans-serif;
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+
+.ed-display {
+  font-family: 'Noto Sans KR', 'Noto Sans', sans-serif;
+  font-weight: 200;
+  letter-spacing: -0.03em;
+  line-height: 1.24;
+}
+
+.ed-display strong,
+.ed-display .ed-bold {
+  font-weight: 800;
+}
+
+.ed-wordmark {
+  font-family: 'Noto Sans KR', 'Noto Sans', sans-serif;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+/* ==========================================================================
+   Sharp 0px Transparent 1px Line Buttons
+   ========================================================================== */
+.ed-btn-black {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 0px;
+  background-color: transparent;
+  color: var(--ed-ink-strong);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 15px 38px;
+  border: 1px solid var(--ed-ink-strong);
+  transition: background-color 0.22s var(--ed-ease), color 0.14s ease-out, border-color 0.22s var(--ed-ease);
+  cursor: pointer;
+}
+
+.ed-btn-black:hover {
+  background-color: var(--ed-ink-strong);
+  color: #ffffff;
+  border-color: var(--ed-ink-strong);
+}
+
+.ed-btn-white {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 0px;
+  background-color: transparent;
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 15px 44px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  transition: background-color 0.22s var(--ed-ease), color 0.14s ease-out, border-color 0.22s var(--ed-ease);
+  cursor: pointer;
+}
+
+.ed-btn-white:hover {
+  background-color: #ffffff;
+  color: var(--ed-ink-strong);
+  border-color: #ffffff;
+}
+
+.ed-btn-outline-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 0px;
+  background-color: transparent;
+  color: var(--ed-ink-strong);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 14px 28px;
+  border: 1px solid var(--ed-ink-strong);
+  transition: background-color 0.22s var(--ed-ease), color 0.14s ease-out;
+  cursor: pointer;
+}
+
+.ed-btn-outline-dark:hover {
+  background-color: var(--ed-ink-strong);
+  color: #ffffff;
+}
+
+.ed-btn-outline-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 0px;
+  background-color: transparent;
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 14px 28px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  transition: background-color 0.22s var(--ed-ease), color 0.14s ease-out, border-color 0.22s var(--ed-ease);
+  cursor: pointer;
+}
+
+.ed-btn-outline-light:hover {
+  background-color: #ffffff;
+  color: var(--ed-ink-strong);
+  border-color: #ffffff;
+}
+
+/* ==========================================================================
+   Header Scroll Behavior (Transparent over Hero -> Deep Walnut on Scroll)
+   ========================================================================== */
+#siteHeader {
+  background-color: transparent;
+  transition: background-color 0.35s var(--ed-ease), border-color 0.35s var(--ed-ease);
+}
+
+#siteHeader.is-scrolled {
+  background-color: var(--ed-black);
+  border-bottom: 1px solid rgba(207, 207, 207, 0.18);
+}
+
+#siteHeader .header-center-logo {
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity 0.35s var(--ed-ease), transform 0.35s var(--ed-ease);
+}
+
+#siteHeader.is-scrolled .header-center-logo {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* ==========================================================================
+   Full-Viewport Overlays
+   ========================================================================== */
+.ed-overlay {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s var(--ed-ease);
+}
+
+.ed-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ==========================================================================
+   Hero Ambient Motion & Crisp Photo Framing
+   ========================================================================== */
+@keyframes edHeroDrift {
+  0% { transform: scale(1.0); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1.0); }
+}
+
+.ed-hero-img {
+  animation: edHeroDrift 28s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ed-photo-frame {
+  overflow: hidden;
+  border-radius: 0px;
+  background-color: #201914;
+}
+
+.ed-photo-frame img {
+  transition: transform 1.1s var(--ed-ease);
+}
+
+.ed-photo-frame:hover img {
+  transform: scale(1.035);
+}
+
+/* ==========================================================================
+   Warm Linen Flat Inputs & Hairline Reserve Inputs
+   ========================================================================== */
+.ed-input-gray {
+  width: 100%;
+  border-radius: 0px;
+  border: 1px solid transparent;
+  background-color: var(--ed-input-bg);
+  padding: 15px 18px;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--ed-ink-strong);
+  font-family: 'Noto Sans KR', sans-serif;
+  transition: border-color 0.22s ease, background-color 0.22s ease;
+}
+
+.ed-input-gray:focus {
+  outline: none;
+  border-color: var(--ed-ink-strong);
+  background-color: #ffffff;
+}
+
+.ed-input-gray::placeholder {
+  color: #767676;
+  font-weight: 300;
+}
+
+.ed-input-hairline {
+  width: 100%;
+  border-radius: 0px;
+  border: 1px solid var(--ed-line-mid);
+  background-color: #ffffff;
+  padding: 14px 16px;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--ed-ink-strong);
+  font-family: 'Noto Sans KR', sans-serif;
+  transition: border-color 0.22s ease;
+}
+
+.ed-input-hairline:focus {
+  outline: none;
+  border-color: var(--ed-ink-strong);
+}
+
+/* ==========================================================================
+   Timetable Category Tabs (Light on Dark Walnut Wood Backdrop)
+   ========================================================================== */
+.ed-filter-tab {
+  position: relative;
+  padding: 8px 4px;
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.58);
+  transition: color 0.22s ease;
+  cursor: pointer;
+}
+
+.ed-filter-tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background-color: var(--ed-gold);
+  transform: scaleX(0);
+  transition: transform 0.28s var(--ed-ease);
+}
+
+.ed-filter-tab:hover {
+  color: #ffffff;
+}
+
+.ed-filter-tab.active {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.ed-filter-tab.active::after {
+  transform: scaleX(1);
+}
+
+/* ==========================================================================
+   Timetable Architectural Matrix Hover Inversion (Walnut + Brass Sweep)
+   ========================================================================== */
+.tt-cell {
+  position: relative;
+  transition: background-color 0.2s var(--ed-ease), color 0.12s ease-out, opacity 0.25s var(--ed-ease), border-color 0.2s ease;
+}
+
+.tt-cell::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: var(--ed-gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ed-ease);
+}
+
+.tt-cell:hover:not(.is-dimmed)::before,
+.tt-cell.is-selected::before {
+  transform: scaleX(1);
+}
+
+.tt-cell:hover:not(.is-dimmed):not(.is-selected) {
+  background-color: var(--ed-black) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 0 0 1px var(--ed-black);
+  z-index: 2;
+}
+
+.tt-cell:hover:not(.is-dimmed):not(.is-selected) .tt-title {
+  color: #ffffff !important;
+}
+
+.tt-cell:hover:not(.is-dimmed):not(.is-selected) .tt-meta {
+  color: rgba(255, 255, 255, 0.68) !important;
+}
+
+.tt-cell:hover:not(.is-dimmed):not(.is-selected) .tt-time {
+  color: var(--ed-gold) !important;
+}
+
+.tt-cell:hover:not(.is-dimmed):not(.is-selected) .tt-badge {
+  border-color: var(--ed-gold) !important;
+  color: var(--ed-gold) !important;
+  background-color: transparent !important;
+}
+
+.tt-cell:hover:not(.is-dimmed):not(.is-selected) .tt-hover-arrow {
+  color: var(--ed-gold) !important;
+}
+
+.tt-cell .tt-hover-arrow {
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.22s var(--ed-ease), transform 0.22s var(--ed-ease), color 0.2s ease;
+}
+
+.tt-cell:hover .tt-hover-arrow,
+.tt-cell.is-selected .tt-hover-arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.tt-cell.is-dimmed {
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.tt-cell.is-selected {
+  background-color: var(--ed-black) !important;
+  color: #ffffff !important;
+  z-index: 3;
+}
+
+/* ==========================================================================
+   Membership 6-Block Interactive Hover Tiles (Luminous White -> Deep Walnut)
+   ========================================================================== */
+.ed-price-tile {
+  position: relative;
+  background-color: #ffffff;
+  color: var(--ed-ink-strong);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.2s var(--ed-ease), color 0.12s ease-out, box-shadow 0.24s var(--ed-ease);
+}
+
+.ed-price-tile::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background-color: var(--ed-gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ed-ease);
+}
+
+.ed-price-tile:hover,
+.ed-price-tile:focus-visible {
+  background-color: var(--ed-black);
+  color: #ffffff;
+  z-index: 5;
+  box-shadow: 0 22px 44px -18px rgba(17, 17, 17, 0.36);
+  outline: none;
+}
+
+.ed-price-tile:hover::before,
+.ed-price-tile:focus-visible::before {
+  transform: scaleX(1);
+}
+
+.ed-price-tile .pt-title,
+.ed-price-tile .pt-price {
+  color: var(--ed-ink-strong);
+  transition: color 0.12s ease-out;
+}
+
+.ed-price-tile:hover .pt-title,
+.ed-price-tile:hover .pt-price,
+.ed-price-tile:focus-visible .pt-title,
+.ed-price-tile:focus-visible .pt-price {
+  color: #ffffff;
+}
+
+.ed-price-tile .pt-desc,
+.ed-price-tile .pt-unit {
+  color: var(--ed-ink-body);
+  transition: color 0.14s ease-out;
+}
+
+.ed-price-tile:hover .pt-desc,
+.ed-price-tile:hover .pt-unit,
+.ed-price-tile:focus-visible .pt-desc,
+.ed-price-tile:focus-visible .pt-unit {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.ed-price-tile .pt-cta {
+  color: var(--ed-ink-muted);
+  opacity: 0.72;
+  transform: translateX(0);
+  transition: color 0.18s ease-out, opacity 0.18s ease-out, transform 0.22s var(--ed-ease);
+}
+
+.ed-price-tile:hover .pt-cta,
+.ed-price-tile:focus-visible .pt-cta {
+  color: var(--ed-gold);
+  opacity: 1;
+  transform: translateX(4px);
+}
+
+.tt-mobile-day-btn {
+  transition: background-color 0.2s ease, color 0.16s ease, border-color 0.2s ease;
+}
+
+.tt-mobile-day-btn.active {
+  background-color: var(--ed-gold);
+  color: var(--ed-black);
+  border-color: var(--ed-gold);
+}
+
+/* Concentric Glowing Map Pin */
+@keyframes edPinPulse {
+  0%, 100% { transform: scale(1); opacity: 0.55; }
+  50% { transform: scale(1.65); opacity: 0.15; }
+}
+
+.ed-pin-ring {
+  animation: edPinPulse 2.8s ease-in-out infinite;
+}
+
+/* Scroll Reveal Choreography */
+.ed-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.8s var(--ed-ease), transform 0.8s var(--ed-ease);
+}
+
+.ed-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+
+/* Hero Mouse & Down-Arrow Scroll Cue Animation */
+@keyframes edScrollWheel {
+  0% { transform: translateY(0); opacity: 1; }
+  70% { transform: translateY(9px); opacity: 0.15; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+@keyframes edScrollArrow {
+  0%, 100% { transform: translateY(0); opacity: 0.65; }
+  50% { transform: translateY(4px); opacity: 1; }
+}
+.ed-scroll-wheel {
+  animation: edScrollWheel 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.ed-scroll-arrow {
+  animation: edScrollArrow 1.9s ease-in-out infinite;
+}
