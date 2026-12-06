@@ -439,44 +439,18 @@
       <div class="max-w-[1440px] mx-auto">
 
         <!-- Header Bar -->
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pb-10 ed-reveal">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-10 ed-reveal">
           <div>
             <h2 class="text-[26px] sm:text-[36px] font-extralight text-[#111111] tracking-[0.04em] uppercase leading-none">
               <strong class="font-extrabold">PROGRAMS</strong>
             </h2>
           </div>
-
-          <div class="flex items-center gap-5">
-            <div class="flex items-center gap-2 border-b border-black pb-1.5">
-              <label for="programFilterSelect" class="sr-only">프로그램 필터</label>
-              <select id="programFilterSelect" class="bg-transparent text-xs font-bold tracking-[0.16em] uppercase text-black focus:outline-none cursor-pointer pr-2">
-                <option value="all">ALL PROGRAMS</option>
-                <option value="mysore">MYSORE</option>
-                <option value="hatha">HATHA</option>
-                <option value="alignment">ALIGNMENT &amp; RED</option>
-                <option value="special">WEEKEND · KIDS · TTC</option>
-              </select>
-            </div>
-
-            <!-- Circular Prev / Next Controls (40px White with 1px Solid Black Border) -->
-            <div class="flex items-center gap-2">
-              <button id="carouselPrevBtn" type="button" aria-label="이전 프로그램" class="w-10 h-10 rounded-full border border-black bg-white text-black hover:bg-black hover:text-white flex items-center justify-center transition-colors cursor-pointer">
-                <i data-lucide="chevron-left" class="w-4 h-4"></i>
-              </button>
-              <button id="carouselNextBtn" type="button" aria-label="다음 프로그램" class="w-10 h-10 rounded-full border border-black bg-white text-black hover:bg-black hover:text-white flex items-center justify-center transition-colors cursor-pointer">
-                <i data-lucide="chevron-right" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </div>
         </div>
 
-        <!-- Multi-Card Horizontal Grid Stage -->
+        <!-- 4-Card Static Grid Stage -->
         <div id="programCarouselTrack" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-7 ed-reveal">
           <!-- Rendered dynamically by app.js -->
         </div>
-
-        <!-- Centered Pagination Dots -->
-        <div id="programCarouselDots" class="mt-10 flex items-center justify-center gap-2.5"></div>
       </div>
     </section>
 
