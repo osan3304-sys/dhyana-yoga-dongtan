@@ -938,34 +938,71 @@
           </div>
         </div>
 
-        <!-- Right 7 Cols: Detailed Interactive Monochrome Map -->
-        <div class="lg:col-span-7 relative min-h-[440px] lg:min-h-[540px] bg-[#111111] overflow-hidden">
-          <iframe
-            title="디야나요가 동탄점 위치 지도"
-            src="https://maps.google.com/maps?q=%EA%B2%BD%EA%B8%B0%EB%8F%84+%ED%99%94%EC%84%B1%EC%8B%9C+%EB%8F%99%ED%83%84%EA%B0%90%EB%B0%B0%EC%82%B0%EB%A1%9C+143&amp;t=&amp;z=16&amp;ie=UTF8&amp;iwloc=&amp;output=embed"
-            class="absolute inset-0 w-full h-full border-0"
-            style="filter: grayscale(1) invert(0.92) contrast(1.06) brightness(0.9);"
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"
-          ></iframe>
+        <!-- Right 7 Cols: Clean Architectural Monochrome Map (Key Landmarks + DHYANA Logo Pin + Naver Map Link) -->
+        <div class="lg:col-span-7 relative min-h-[440px] lg:min-h-[540px] bg-[#111111] flex flex-col justify-between p-6 sm:p-8 overflow-hidden">
+          <svg class="absolute inset-0 w-full h-full pointer-events-none select-none" viewBox="0 0 880 540" fill="none" preserveAspectRatio="xMidYMid slice">
+            <rect width="880" height="540" fill="#111111" />
 
-          <!-- Centered DHYANA Logo Marker Overlay -->
-          <div class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[68%] z-10 flex flex-col items-center">
-            <div class="w-14 h-14 rounded-full bg-[#111111] border-2 border-white shadow-[0_10px_28px_rgba(0,0,0,0.85)] flex items-center justify-center p-2">
-              <img
-                src="images/dhyana-emblem-dark.png"
-                alt="디야나요가 동탄점 위치"
-                class="w-full h-full object-contain invert"
-              />
-            </div>
-            <div class="w-0 h-0 border-l-[7px] border-l-transparent border-r-[7px] border-r-transparent border-t-[9px] border-t-white -mt-[1px]"></div>
-          </div>
+            <!-- Osancheon Stream (Far Left) -->
+            <path d="M88 -10 C 66 130, 108 240, 82 370 C 64 455, 86 500, 74 550" stroke="#1B1B1B" stroke-width="34" stroke-linecap="round" />
+
+            <!-- Dongtan Yeoul Park (Left) -->
+            <rect x="148" y="150" width="168" height="235" rx="18" fill="#181818" stroke="#242424" stroke-width="1" />
+            <text x="232" y="274" text-anchor="middle" fill="#6E6E6E" font-size="13" font-weight="500" font-family="Noto Sans KR, sans-serif">동탄여울공원</text>
+
+            <!-- Real Road Geometry: Dongtancheonggye-ro, Dongtanosan-ro, Dongtangambaesan-ro, Gyeongbu Expy -->
+            <!-- Vertical: Dongtancheonggye-ro & 311 -->
+            <path d="M352 -10 L 352 550" stroke="#222222" stroke-width="12" />
+            <path d="M462 -10 L 462 550" stroke="#262626" stroke-width="16" />
+            <!-- Vertical: 317 / Gyeongbu Expressway (Right) -->
+            <path d="M652 -10 L 652 550" stroke="#222222" stroke-width="14" />
+            <path d="M722 -10 L 708 550" stroke="#2A2A2A" stroke-width="24" />
+            <!-- Horizontal: Dongtan Giheung-ro / Osan-ro / Gambaesan-ro -->
+            <path d="M352 126 L 880 126" stroke="#202020" stroke-width="10" />
+            <path d="M352 248 L 652 248" stroke="#262626" stroke-width="12" />
+            <path d="M352 346 L 652 346" stroke="#242424" stroke-width="12" />
+            <path d="M352 444 L 880 444" stroke="#1E1E1E" stroke-width="10" />
+
+            <!-- Road Name Labels (Subtle Architectural Typography) -->
+            <text x="556" y="341" text-anchor="middle" fill="#5A5A5A" font-size="11" font-weight="500" font-family="Noto Sans KR, sans-serif">동탄감배산로</text>
+            <text x="556" y="242" text-anchor="middle" fill="#5A5A5A" font-size="11" font-weight="500" font-family="Noto Sans KR, sans-serif">동탄오산로</text>
+
+            <!-- Walking Route Dotted Path: DHYANA -> GTX-A Dongtan Station -->
+            <path d="M456 268 L 580 268 L 764 198" stroke="#9E9E9E" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="4 5" />
+
+            <!-- Key Landmark: Megabox / Oslo Avenue -->
+            <circle cx="566" cy="272" r="4" fill="#6E6E6E" />
+            <text x="566" y="294" text-anchor="middle" fill="#7A7A7A" font-size="11.5" font-weight="500" font-family="Noto Sans KR, sans-serif">오슬로 애비뉴</text>
+
+            <!-- Key Landmark: GTX-A Dongtan Station -->
+            <circle cx="764" cy="198" r="14" fill="#1C1C1C" stroke="#888888" stroke-width="1.5" />
+            <circle cx="764" cy="198" r="4.5" fill="#CFCFCF" />
+            <text x="764" y="228" text-anchor="middle" fill="#CFCFCF" font-size="12" font-weight="700" font-family="Noto Sans KR, sans-serif">GTX-A 동탄역</text>
+            <text x="764" y="244" text-anchor="middle" fill="#7A7A7A" font-size="10.5" font-weight="400" font-family="Noto Sans KR, sans-serif">4번 출구 665m</text>
+          </svg>
 
           <!-- Top-Right Naver Map Trigger -->
-          <div class="absolute top-6 right-6 z-10">
+          <div class="relative z-10 flex justify-end">
             <a href="https://naver.me/xHgIwiOy" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#111111]/90 backdrop-blur-sm border border-white/35 text-[11px] font-bold tracking-[0.14em] text-white hover:bg-white hover:text-[#111111] transition-colors">
               <span>네이버 지도 ↗</span>
             </a>
+          </div>
+
+          <!-- Centered DHYANA Logo Marker Pin -->
+          <div class="pointer-events-none relative z-10 flex-1 flex items-center justify-center">
+            <div class="flex flex-col items-center -translate-x-2 -translate-y-2">
+              <div class="w-16 h-16 rounded-full bg-[#111111] border-2 border-white shadow-[0_12px_34px_rgba(0,0,0,0.9)] flex items-center justify-center p-2.5">
+                <img
+                  src="images/dhyana-emblem-dark.png"
+                  alt="디야나요가 동탄점 위치"
+                  class="w-full h-full object-contain invert"
+                />
+              </div>
+              <div class="w-0 h-0 border-l-[7px] border-l-transparent border-r-[7px] border-r-transparent border-t-[10px] border-t-white -mt-[1px]"></div>
+              <span class="mt-2 px-3 py-1 bg-[#111111]/90 border border-white/25 text-[11px] font-bold tracking-[0.2em] text-white">
+                DHYANA_YOGA
+              </span>
+            </div>
           </div>
         </div>
 
