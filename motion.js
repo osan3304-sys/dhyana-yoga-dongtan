@@ -80,13 +80,22 @@
         if (!entry.isIntersecting) return;
         var el = entry.target;
         if (el.id === 'access') el.classList.add('is-drawn');
-        else el.classList.add('is-visible');
+        else (el.__edRevealTarget || el).classList.add('is-visible');
         io.unobserve(el);
       });
     },
-    { threshold: 0.18, rootMargin: '0px 0px -6% 0px' }
+    { threshold: 0.12, rootMargin: '0px 0px -6% 0px' }
   );
-  document.querySelectorAll('.ed-curtain, .ed-stagger').forEach(function (el) { io.observe(el); });
+  document.querySelectorAll('.ed-curtain, .ed-stagger').forEach(function (el) {
+    // A self-clipped curtain (clip-path on itself) has zero visible area,
+    // so observe its unclipped parent instead.
+    if (el.classList.contains('ed-photo-frame') && el.parentElement) {
+      el.parentElement.__edRevealTarget = el;
+      io.observe(el.parentElement);
+    } else {
+      io.observe(el);
+    }
+  });
   var access = document.getElementById('access');
   if (access) io.observe(access);
 
