@@ -18,7 +18,18 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- EDITION Style Architectural Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css" />
+  <link rel="stylesheet" href="styles.css?v=4" />
+
+  <!-- Breath Motion System: enable choreography early (falls back safely if motion.js fails) -->
+  <script>
+    (function () {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var root = document.documentElement;
+      root.classList.add('motion-on');
+      setTimeout(function () { if (!window.__dhyMotion) root.classList.remove('motion-on'); }, 4000);
+    })();
+  </script>
 </head>
 <body class="bg-[#F6F6F6] text-[#525252] selection:bg-[#111111] selection:text-white">
 
@@ -285,6 +296,7 @@
         src="images/hero-studio.jpg?v=2"
         alt="디야나요가 동탄점 마이솔 핸즈온 전굴 교정 흑백 메인 화보"
         class="ed-hero-img absolute inset-0 w-full h-full object-cover object-center opacity-80"
+        data-hero-img
       />
       <!-- Deep Smoked Walnut Gradient Scrim -->
       <div class="absolute inset-0 bg-gradient-to-b from-[#111111]/65 via-[#111111]/38 to-[#111111]/82 pointer-events-none"></div>
@@ -293,7 +305,7 @@
       <div class="h-14"></div>
 
       <!-- Center Stark Architectural Wordmark & Program Bar -->
-      <div class="relative z-10 text-center px-6 max-w-5xl mx-auto">
+      <div class="relative z-10 text-center px-6 max-w-5xl mx-auto" data-hero-content>
         <!-- Giant Official Wordmark: D H Y A N A _ Y O G A -->
         <h1 class="text-white select-none leading-none">
           <span class="block text-[24px] sm:text-[54px] lg:text-[78px] font-bold tracking-[0.2em] sm:tracking-[0.28em] uppercase whitespace-nowrap pl-[0.2em] sm:pl-[0.28em]">
@@ -316,7 +328,7 @@
       </div>
 
       <!-- Bottom-Center Minimalist Mouse + Down-Arrow Scroll Cue -->
-      <div class="relative z-10 pb-8 sm:pb-11 flex flex-col items-center">
+      <div class="relative z-10 pb-8 sm:pb-11 flex flex-col items-center" data-hero-cue>
         <a
           href="#philosophy"
           aria-label="아래 섹션으로 스크롤"
@@ -346,7 +358,7 @@
         </div>
 
         <!-- 2) Focal Monochrome Editorial Photo -->
-        <div class="w-full max-w-[1040px] mx-auto ed-reveal">
+        <div class="w-full max-w-[1040px] mx-auto ed-curtain">
           <div class="ed-photo-frame aspect-[16/10] w-full bg-[#111111]">
             <img
               src="images/director-kapotasana.jpg?v=2"
@@ -384,6 +396,7 @@
         src="images/mysore-hands-on.jpg"
         alt="디야나요가 동탄점 1:1 마이솔 핸즈온 정렬 교정 장면"
         class="absolute inset-0 w-full h-full object-cover object-center opacity-70"
+        data-parallax="44"
       />
       <div class="absolute inset-0 bg-gradient-to-b from-[#111111]/65 via-[#111111]/40 to-[#111111]/75 pointer-events-none"></div>
 
@@ -420,7 +433,7 @@
     <section id="programs" class="bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-10 lg:py-14">
       <div class="max-w-[1440px] mx-auto">
         <!-- 4-Card Static Grid Stage -->
-        <div id="programCarouselTrack" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-7 ed-reveal">
+        <div id="programCarouselTrack" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-7 ed-stagger">
           <!-- Rendered dynamically by app.js -->
         </div>
       </div>
@@ -431,12 +444,13 @@
       <div class="max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-7">
 
         <!-- Left Story: 새벽 5시 20분, 호흡으로 여는 하루 -->
-        <div class="flex flex-col ed-reveal">
+        <div class="flex flex-col ed-stagger ed-stagger-story">
           <div class="ed-photo-frame aspect-[16/11] bg-[#111111]">
             <img
               src="images/promo-dawn.jpg"
               alt="새벽 5시 20분 호흡으로 여는 디야나요가 마이솔 수련 흑백 사진"
               class="w-full h-full object-cover object-center"
+              data-parallax="18" data-parallax-desktop
             />
           </div>
           <div class="py-8 px-4 sm:px-6 text-center bg-[#F6F6F6] flex flex-col items-center flex-1 justify-between">
@@ -455,12 +469,13 @@
         </div>
 
         <!-- Right Story: 크리스마스 연말 바자회 -->
-        <div class="flex flex-col ed-reveal" style="transition-delay: 100ms;">
+        <div class="flex flex-col ed-stagger ed-stagger-story" style="--stagger-base: 140ms;">
           <div class="ed-photo-frame aspect-[16/11] bg-[#111111]">
             <img
               src="images/promo-bazaar.jpg"
               alt="디야나요가 동탄점 12월 크리스마스 연말 바자회 흑백 사진"
               class="w-full h-full object-cover object-center"
+              data-parallax="-18" data-parallax-desktop
             />
           </div>
           <div class="py-8 px-4 sm:px-6 text-center bg-[#F6F6F6] flex flex-col items-center flex-1 justify-between">
@@ -528,12 +543,12 @@
         </div>
 
         <!-- DESKTOP: Luminous White Time-Aligned Matrix + Weekend Band -->
-        <div id="timetableDesktop" class="hidden lg:block space-y-3">
+        <div id="timetableDesktop" class="hidden lg:block space-y-3 ed-reveal">
           <!-- Rendered dynamically by app.js -->
         </div>
 
         <!-- MOBILE / TABLET: Crisp 7-Day Selector Tabs + Luminous White Schedule -->
-        <div id="timetableMobile" class="lg:hidden space-y-4">
+        <div id="timetableMobile" class="lg:hidden space-y-4 ed-reveal">
           <!-- Rendered dynamically by app.js -->
         </div>
 
@@ -555,7 +570,7 @@
           </p>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 border-l border-t border-[#E2E2E2] mt-6 ed-reveal">
+        <div class="grid grid-cols-2 lg:grid-cols-4 border-l border-t border-[#E2E2E2] mt-6 ed-stagger ed-stagger-tight">
           <!-- 01. YAMA -->
           <div class="ed-price-tile p-4 sm:p-6 border-r border-b border-[#E2E2E2] flex flex-col justify-between">
             <div>
@@ -630,7 +645,7 @@
 
           <!-- 07. DHYANA (Signature Highlight) -->
           <div class="relative overflow-hidden p-4 sm:p-6 border-r border-b border-[#111111] bg-[#141414] text-white flex flex-col justify-between">
-            <img src="images/dhyana-emblem-dark.png" alt="" aria-hidden="true" class="pointer-events-none select-none absolute -right-5 -bottom-6 w-32 sm:w-36 h-32 sm:h-36 object-contain invert opacity-[0.09]" />
+            <img src="images/dhyana-emblem-dark.png" alt="" aria-hidden="true" class="pointer-events-none select-none absolute -right-5 -bottom-6 w-32 sm:w-36 h-32 sm:h-36 object-contain invert ed-emblem" />
             <div class="relative z-10">
               <div class="flex items-center justify-between gap-1">
                 <span class="text-[10px] sm:text-[11px] font-extrabold tracking-[0.16em] text-[#CFCFCF]">07</span>
@@ -662,7 +677,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-7 items-stretch">
 
           <!-- Left 50%: Monochrome Tea Ceremony Fine-Art Photo -->
-          <div class="ed-photo-frame relative min-h-[340px] lg:min-h-[500px] bg-[#111111] ed-reveal">
+          <div class="ed-photo-frame ed-curtain relative min-h-[340px] lg:min-h-[500px] bg-[#111111]">
             <img
               src="images/concierge-tea.jpg"
               alt="디야나요가 동탄점 차와 고요한 휴식 흑백 화보"
@@ -923,7 +938,12 @@
             <text x="380" y="346" text-anchor="middle" fill="#606060" font-size="11" font-weight="500" font-family="Noto Sans KR, sans-serif">동탄감배산로</text>
 
             <!-- Walking Dotted Line: DHYANA -> GTX-A Dongtan Station -->
-            <path d="M312 272 L 420 272 L 598 214" stroke="#9E9E9E" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="4 5" />
+            <defs>
+              <mask id="edRouteMask" maskUnits="userSpaceOnUse" x="0" y="0" width="760" height="540">
+                <path class="ed-route-draw" d="M312 272 L 420 272 L 598 214" stroke="#FFFFFF" stroke-width="6" fill="none" pathLength="1" />
+              </mask>
+            </defs>
+            <path d="M312 272 L 420 272 L 598 214" stroke="#9E9E9E" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="4 5" mask="url(#edRouteMask)" />
 
             <!-- Oslo Avenue Landmark -->
             <circle cx="408" cy="272" r="3.5" fill="#7A7A7A" />
@@ -951,7 +971,7 @@
           <!-- Centered-Left DHYANA Logo Marker Pin (Aligned with Studio Coordinates) -->
           <div class="pointer-events-none relative z-10 flex-1 flex items-center justify-center">
             <div class="flex flex-col items-center -translate-x-14 sm:-translate-x-20 -translate-y-2">
-              <div class="w-16 h-16 rounded-full bg-[#111111] border-2 border-white shadow-[0_12px_34px_rgba(0,0,0,0.9)] flex items-center justify-center p-2.5">
+              <div class="ed-map-pin relative w-16 h-16 rounded-full bg-[#111111] border-2 border-white shadow-[0_12px_34px_rgba(0,0,0,0.9)] flex items-center justify-center p-2.5">
                 <img
                   src="images/dhyana-emblem-dark.png"
                   alt="디야나요가 동탄점 위치"
@@ -1120,6 +1140,8 @@
   </div>
 
   <!-- Interactive Controller -->
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
   <script src="app.js?v=5"></script>
+  <script src="motion.js?v=1"></script>
 </body>
 </html>

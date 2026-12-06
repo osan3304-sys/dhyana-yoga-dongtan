@@ -280,11 +280,11 @@ img {
 }
 
 .ed-photo-frame img {
-  transition: transform 1.1s var(--ed-ease);
+  transition: scale 1.1s var(--ed-ease), transform 1.6s var(--ed-ease);
 }
 
 .ed-photo-frame:hover img {
-  transform: scale(1.035);
+  scale: 1.035;
 }
 
 /* ==========================================================================
@@ -530,11 +530,11 @@ img {
   animation: edPinPulse 2.8s ease-in-out infinite;
 }
 
-/* Scroll Reveal Choreography */
+/* Scroll Reveal Choreography (Breath Rhythm: slow exhale settle) */
 .ed-reveal {
   opacity: 0;
   transform: translateY(20px);
-  transition: opacity 0.8s var(--ed-ease), transform 0.8s var(--ed-ease);
+  transition: opacity 1s var(--ed-ease), transform 1.1s var(--ed-ease);
 }
 
 .ed-reveal.is-visible {
@@ -558,4 +558,189 @@ img {
 }
 .ed-scroll-arrow {
   animation: edScrollArrow 1.9s ease-in-out infinite;
+}
+
+
+/* ==========================================================================
+   SIGNATURE BREATH MOTION SYSTEM (들숨 · 멈춤 · 날숨)
+   Hidden states only apply under html.motion-on (added in <head>),
+   so content always stays visible if JS fails or reduced-motion is set.
+   ========================================================================== */
+:root {
+  --ed-breath: cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* 1px Scroll Breath Line (bottom edge of fixed header) */
+.ed-breath-line {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.72);
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Hero: scroll-driven parallax replaces the ambient drift loop */
+.motion-on .ed-hero-img {
+  animation: none;
+  scale: 1.04;
+  will-change: translate, scale;
+}
+.motion-on [data-hero-content],
+.motion-on [data-hero-cue] {
+  will-change: opacity, translate;
+}
+
+/* Hero intro: a slow first inhale on page load */
+.motion-on [data-hero-content] > * {
+  animation: edInhale 1.6s var(--ed-ease) both;
+}
+.motion-on [data-hero-content] > *:nth-child(2) { animation-delay: 0.18s; }
+.motion-on [data-hero-content] > *:nth-child(3) { animation-delay: 0.36s; }
+@keyframes edInhale {
+  from { opacity: 0; translate: 0 18px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* Parallax images get a little extra canvas so edges never show */
+.motion-on [data-parallax] {
+  transform: scale(1.12);
+  will-change: translate;
+}
+
+/* Curtain Reveal (photo opens top -> bottom like a studio curtain) */
+.motion-on .ed-curtain > .ed-photo-frame,
+.motion-on .ed-photo-frame.ed-curtain {
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 1.5s var(--ed-breath);
+}
+.motion-on .ed-curtain > .ed-photo-frame img,
+.motion-on .ed-photo-frame.ed-curtain > img {
+  transform: scale(1.08);
+  transition: scale 1.1s var(--ed-ease), transform 2.2s var(--ed-ease);
+}
+.motion-on .ed-curtain.is-visible > .ed-photo-frame,
+.motion-on .ed-photo-frame.ed-curtain.is-visible {
+  clip-path: inset(0 0 0 0);
+}
+.motion-on .ed-curtain.is-visible > .ed-photo-frame img,
+.motion-on .ed-photo-frame.ed-curtain.is-visible > img {
+  transform: scale(1);
+}
+/* Text over the tea photo settles after the curtain opens */
+.motion-on .ed-photo-frame.ed-curtain > .relative {
+  opacity: 0;
+  translate: 0 16px;
+  transition: opacity 1s var(--ed-ease) 0.7s, translate 1.1s var(--ed-ease) 0.7s;
+}
+.motion-on .ed-photo-frame.ed-curtain.is-visible > .relative {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* Stagger Sequence (asanas flowing one after another) */
+.motion-on .ed-stagger > * {
+  opacity: 0;
+  translate: 0 22px;
+  transition: opacity 1s var(--ed-ease), translate 1.1s var(--ed-ease);
+  transition-delay: calc(var(--stagger-base, 0ms) + var(--i, 0) * var(--stagger-step, 90ms));
+}
+.motion-on .ed-stagger.is-visible > * {
+  opacity: 1;
+  translate: 0 0;
+}
+.ed-stagger-tight { --stagger-step: 65ms; }
+.ed-stagger-story { --stagger-step: 180ms; }
+.ed-stagger > *:nth-child(1) { --i: 0; }
+.ed-stagger > *:nth-child(2) { --i: 1; }
+.ed-stagger > *:nth-child(3) { --i: 2; }
+.ed-stagger > *:nth-child(4) { --i: 3; }
+.ed-stagger > *:nth-child(5) { --i: 4; }
+.ed-stagger > *:nth-child(6) { --i: 5; }
+.ed-stagger > *:nth-child(7) { --i: 6; }
+.ed-stagger > *:nth-child(8) { --i: 7; }
+/* Mobile: 2-column grids light up row by row */
+@media (max-width: 1023px) {
+  .ed-stagger-tight > *:nth-child(1) { --i: 0; }
+  .ed-stagger-tight > *:nth-child(2) { --i: 0.6; }
+  .ed-stagger-tight > *:nth-child(3) { --i: 1.6; }
+  .ed-stagger-tight > *:nth-child(4) { --i: 2.2; }
+  .ed-stagger-tight > *:nth-child(5) { --i: 3.2; }
+  .ed-stagger-tight > *:nth-child(6) { --i: 3.8; }
+  .ed-stagger-tight > *:nth-child(7) { --i: 4.8; }
+  .ed-stagger-tight > *:nth-child(8) { --i: 5.4; }
+}
+
+/* 07 DHYANA Emblem: brightens slowly, then breathes */
+.ed-emblem {
+  opacity: 0.09;
+}
+.motion-on .ed-emblem {
+  opacity: 0.02;
+  transition: opacity 2.4s var(--ed-ease) 0.6s;
+}
+.motion-on .is-visible .ed-emblem {
+  opacity: 0.09;
+  animation: edEmblemBreath 9s ease-in-out 3s infinite;
+}
+@keyframes edEmblemBreath {
+  0%, 100% { opacity: 0.09; scale: 1; }
+  50% { opacity: 0.14; scale: 1.035; }
+}
+
+/* Timetable: soft crossfade whenever the schedule re-renders (filter / day tabs) */
+.motion-on #timetableMobile > div + div,
+.motion-on #timetableDesktop > * {
+  animation: edSoftSwap 0.7s var(--ed-ease) both;
+}
+@keyframes edSoftSwap {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* Location: walking route draws itself from studio to GTX-A station */
+.motion-on .ed-route-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 2.4s var(--ed-breath) 0.4s;
+}
+.motion-on #access.is-drawn .ed-route-draw {
+  stroke-dashoffset: 0;
+}
+.ed-map-pin::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  opacity: 0;
+  pointer-events: none;
+}
+.motion-on #access.is-drawn .ed-map-pin::after {
+  animation: edPinRipple 2.2s var(--ed-ease) 0.3s 2 both;
+}
+@keyframes edPinRipple {
+  0% { opacity: 0.7; scale: 1; }
+  100% { opacity: 0; scale: 1.9; }
+}
+
+/* Accessibility: respect reduced motion everywhere */
+@media (prefers-reduced-motion: reduce) {
+  .ed-hero-img,
+  .ed-emblem,
+  .ed-pin-ring,
+  .ed-scroll-wheel,
+  .ed-scroll-arrow {
+    animation: none !important;
+  }
+  .ed-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  html { scroll-behavior: auto; }
 }
