@@ -18,7 +18,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- EDITION Style Architectural Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body class="bg-[#F6F6F6] text-[#525252] selection:bg-[#111111] selection:text-white">
 
@@ -332,47 +332,46 @@
       </div>
     </section>
 
-    <!-- ==================== 2. ASYMMETRIC 50/50 BRAND PHILOSOPHY + SINGLE LARGE MONOCHROME PHOTO ==================== -->
-    <section id="philosophy" class="bg-[#F6F6F6] border-b border-[#E2E2E2]">
-      <div class="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12">
+    <!-- ==================== 2. EDITORIAL BRAND PHILOSOPHY (INTRO -> IMAGE -> QUOTE & CTA) ==================== -->
+    <section id="philosophy" class="bg-[#F6F6F6] border-b border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-16 lg:py-22">
+      <div class="max-w-[1440px] mx-auto flex flex-col items-center text-center space-y-12 lg:space-y-14">
 
-        <!-- Left 6 Cols: Centered High-Contrast Typography Stack -->
-        <div class="lg:col-span-6 px-5 sm:px-14 lg:px-20 py-16 lg:py-24 flex flex-col items-center justify-center text-center ed-reveal">
-          <div class="flex flex-col items-center">
-            <span class="text-[26px] sm:text-[34px] font-bold tracking-[0.28em] text-[#111111] leading-none block pl-[0.28em]">DHYANA_YOGA</span>
-
-            <p class="text-[14px] sm:text-[15px] font-light text-[#525252] leading-[1.9] max-w-md mt-7">
-              디야나요가는 <strong class="font-bold text-[#111111]">아쉬탕가의 에너지</strong>와 <strong class="font-bold text-[#111111]">하타의 균형</strong>, 그리고 <strong class="font-bold text-[#111111]">명상의 평온함</strong>을 바탕으로 몸과 마음을 돌보는 수련 공간입니다.
-              15년간 꾸준히 수련해 온 지도자가 초보자부터 오랜 수련자까지 각자의 몸과 호흡에 맞는 수련을 안내합니다.
-            </p>
-
-            <!-- High-Contrast Pull Quote -->
-            <blockquote class="mt-9 max-w-lg">
-              <p class="text-[22px] sm:text-[28px] font-extralight text-[#111111] leading-[1.4] tracking-[-0.02em]">
-                “요가는 유연한 사람만을 위한<br />운동이 아닙니다.<br />
-                <strong class="font-extrabold">오늘보다 조금 더 나은 나를<br />만나기 위해 수련합니다.</strong>”
-              </p>
-              <footer class="mt-3 text-xs font-medium tracking-[0.08em] text-[#767676]">
-                — 도연 원장
-              </footer>
-            </blockquote>
-
-            <div class="mt-10">
-              <a href="#programs" class="ed-btn-black">
-                <span>프로그램 보기</span>
-              </a>
-            </div>
-          </div>
+        <!-- 1) Brand Intro -->
+        <div class="max-w-2xl mx-auto ed-reveal">
+          <span class="text-[24px] sm:text-[34px] font-bold tracking-[0.28em] text-[#111111] leading-none block pl-[0.28em]">DHYANA_YOGA</span>
+          <p class="text-[14px] sm:text-[15.5px] font-light text-[#525252] leading-[1.9] mt-6">
+            디야나요가는 <strong class="font-bold text-[#111111]">아쉬탕가의 에너지</strong>와 <strong class="font-bold text-[#111111]">하타의 균형</strong>, 그리고 <strong class="font-bold text-[#111111]">명상의 평온함</strong>을 바탕으로 몸과 마음을 돌보는 수련 공간입니다.
+            15년간 꾸준히 수련해 온 지도자가 초보자부터 오랜 수련자까지 각자의 몸과 호흡에 맞는 수련을 안내합니다.
+          </p>
         </div>
 
-        <!-- Right 6 Cols: Single Large Fine-Art Monochrome Photo -->
-        <div class="lg:col-span-6 bg-[#111111] min-h-[420px] lg:min-h-[560px] ed-reveal">
-          <div class="ed-photo-frame w-full h-full">
+        <!-- 2) Focal Monochrome Editorial Photo -->
+        <div class="w-full max-w-[1040px] mx-auto ed-reveal">
+          <div class="ed-photo-frame aspect-[16/10] w-full bg-[#111111]">
             <img
               src="images/director-kapotasana.jpg?v=2"
               alt="파쉬마 나마스카라사나 등 뒤 합장 흑백 수련 화보"
               class="w-full h-full object-cover object-center"
             />
+          </div>
+        </div>
+
+        <!-- 3) Director Quote & CTA -->
+        <div class="max-w-lg mx-auto ed-reveal">
+          <blockquote>
+            <p class="text-[22px] sm:text-[28px] font-extralight text-[#111111] leading-[1.42] tracking-[-0.02em]">
+              “요가는 유연한 사람만을 위한<br />운동이 아닙니다.<br />
+              <strong class="font-extrabold">오늘보다 조금 더 나은 나를<br />만나기 위해 수련합니다.</strong>”
+            </p>
+            <footer class="mt-3 text-xs font-medium tracking-[0.08em] text-[#767676]">
+              — 도연 원장
+            </footer>
+          </blockquote>
+
+          <div class="mt-8">
+            <a href="#programs" class="ed-btn-black">
+              <span>프로그램 보기</span>
+            </a>
           </div>
         </div>
 
@@ -938,47 +937,48 @@
           </div>
         </div>
 
-        <!-- Right 7 Cols: Clean Architectural Monochrome Map (Key Landmarks + DHYANA Logo Pin + Naver Map Link) -->
+        <!-- Right 7 Cols: Balanced Architectural Monochrome Map (Yeoul Park Left -> DHYANA Center -> Dongtan Station & Lotte Dept Right) -->
         <div class="lg:col-span-7 relative min-h-[440px] lg:min-h-[540px] bg-[#111111] flex flex-col justify-between p-6 sm:p-8 overflow-hidden">
-          <svg class="absolute inset-0 w-full h-full pointer-events-none select-none" viewBox="0 0 880 540" fill="none" preserveAspectRatio="xMidYMid slice">
-            <rect width="880" height="540" fill="#111111" />
+          <svg class="absolute inset-0 w-full h-full pointer-events-none select-none" viewBox="0 0 760 540" fill="none" preserveAspectRatio="xMidYMid meet">
+            <rect width="760" height="540" fill="#111111" />
 
-            <!-- Osancheon Stream (Far Left) -->
-            <path d="M88 -10 C 66 130, 108 240, 82 370 C 64 455, 86 500, 74 550" stroke="#1B1B1B" stroke-width="34" stroke-linecap="round" />
+            <!-- Dongtan Yeoul Park (Shifted Cleanly to Far Left) -->
+            <rect x="20" y="136" width="132" height="260" rx="16" fill="#181818" stroke="#262626" stroke-width="1" />
+            <text x="86" y="272" text-anchor="middle" fill="#7A7A7A" font-size="12.5" font-weight="500" font-family="Noto Sans KR, sans-serif">동탄여울공원</text>
 
-            <!-- Dongtan Yeoul Park (Left) -->
-            <rect x="148" y="150" width="168" height="235" rx="18" fill="#181818" stroke="#242424" stroke-width="1" />
-            <text x="232" y="274" text-anchor="middle" fill="#6E6E6E" font-size="13" font-weight="500" font-family="Noto Sans KR, sans-serif">동탄여울공원</text>
+            <!-- Road Grid: Dongtancheonggye-ro / 311 / 317 / Gyeongbu Expy -->
+            <path d="M188 0 L 188 540" stroke="#222222" stroke-width="10" />
+            <path d="M294 0 L 294 540" stroke="#262626" stroke-width="14" />
+            <path d="M466 0 L 466 540" stroke="#222222" stroke-width="12" />
+            <path d="M532 0 L 520 540" stroke="#2B2B2B" stroke-width="22" />
 
-            <!-- Real Road Geometry: Dongtancheonggye-ro, Dongtanosan-ro, Dongtangambaesan-ro, Gyeongbu Expy -->
-            <!-- Vertical: Dongtancheonggye-ro & 311 -->
-            <path d="M352 -10 L 352 550" stroke="#222222" stroke-width="12" />
-            <path d="M462 -10 L 462 550" stroke="#262626" stroke-width="16" />
-            <!-- Vertical: 317 / Gyeongbu Expressway (Right) -->
-            <path d="M652 -10 L 652 550" stroke="#222222" stroke-width="14" />
-            <path d="M722 -10 L 708 550" stroke="#2A2A2A" stroke-width="24" />
-            <!-- Horizontal: Dongtan Giheung-ro / Osan-ro / Gambaesan-ro -->
-            <path d="M352 126 L 880 126" stroke="#202020" stroke-width="10" />
-            <path d="M352 248 L 652 248" stroke="#262626" stroke-width="12" />
-            <path d="M352 346 L 652 346" stroke="#242424" stroke-width="12" />
-            <path d="M352 444 L 880 444" stroke="#1E1E1E" stroke-width="10" />
+            <!-- Horizontal Roads: Dongtan Giheung-ro / Osan-ro / Gambaesan-ro -->
+            <path d="M188 128 L 760 128" stroke="#202020" stroke-width="10" />
+            <path d="M188 248 L 466 248" stroke="#262626" stroke-width="12" />
+            <path d="M188 352 L 466 352" stroke="#242424" stroke-width="12" />
+            <path d="M188 450 L 760 450" stroke="#1E1E1E" stroke-width="10" />
 
-            <!-- Road Name Labels (Subtle Architectural Typography) -->
-            <text x="556" y="341" text-anchor="middle" fill="#5A5A5A" font-size="11" font-weight="500" font-family="Noto Sans KR, sans-serif">동탄감배산로</text>
-            <text x="556" y="242" text-anchor="middle" fill="#5A5A5A" font-size="11" font-weight="500" font-family="Noto Sans KR, sans-serif">동탄오산로</text>
+            <!-- Road Labels -->
+            <text x="380" y="242" text-anchor="middle" fill="#606060" font-size="11" font-weight="500" font-family="Noto Sans KR, sans-serif">동탄오산로</text>
+            <text x="380" y="346" text-anchor="middle" fill="#606060" font-size="11" font-weight="500" font-family="Noto Sans KR, sans-serif">동탄감배산로</text>
 
-            <!-- Walking Route Dotted Path: DHYANA -> GTX-A Dongtan Station -->
-            <path d="M456 268 L 580 268 L 764 198" stroke="#9E9E9E" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="4 5" />
+            <!-- Walking Dotted Line: DHYANA -> GTX-A Dongtan Station -->
+            <path d="M312 272 L 420 272 L 598 214" stroke="#9E9E9E" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="4 5" />
 
-            <!-- Key Landmark: Megabox / Oslo Avenue -->
-            <circle cx="566" cy="272" r="4" fill="#6E6E6E" />
-            <text x="566" y="294" text-anchor="middle" fill="#7A7A7A" font-size="11.5" font-weight="500" font-family="Noto Sans KR, sans-serif">오슬로 애비뉴</text>
+            <!-- Oslo Avenue Landmark -->
+            <circle cx="408" cy="272" r="3.5" fill="#7A7A7A" />
+            <text x="408" y="294" text-anchor="middle" fill="#8A8A8A" font-size="11" font-weight="500" font-family="Noto Sans KR, sans-serif">오슬로 애비뉴</text>
 
-            <!-- Key Landmark: GTX-A Dongtan Station -->
-            <circle cx="764" cy="198" r="14" fill="#1C1C1C" stroke="#888888" stroke-width="1.5" />
-            <circle cx="764" cy="198" r="4.5" fill="#CFCFCF" />
-            <text x="764" y="228" text-anchor="middle" fill="#CFCFCF" font-size="12" font-weight="700" font-family="Noto Sans KR, sans-serif">GTX-A 동탄역</text>
-            <text x="764" y="244" text-anchor="middle" fill="#7A7A7A" font-size="10.5" font-weight="400" font-family="Noto Sans KR, sans-serif">4번 출구 665m</text>
+            <!-- GTX-A Dongtan Station (Cleanly Visible on Right) -->
+            <circle cx="598" cy="214" r="13" fill="#1C1C1C" stroke="#9E9E9E" stroke-width="1.5" />
+            <circle cx="598" cy="214" r="4.5" fill="#FFFFFF" />
+            <text x="598" y="244" text-anchor="middle" fill="#E5E5E5" font-size="12" font-weight="700" font-family="Noto Sans KR, sans-serif">GTX-A 동탄역</text>
+            <text x="598" y="260" text-anchor="middle" fill="#8A8A8A" font-size="10.5" font-weight="400" font-family="Noto Sans KR, sans-serif">4번 출구 665m</text>
+
+            <!-- Lotte Department Store Dongtan (Cleanly Visible Below-Right of Station) -->
+            <rect x="606" y="286" width="124" height="58" rx="6" fill="#1A1A1A" stroke="#3A3A3A" stroke-width="1" />
+            <text x="668" y="313" text-anchor="middle" fill="#CFCFCF" font-size="11.5" font-weight="700" font-family="Noto Sans KR, sans-serif">롯데백화점</text>
+            <text x="668" y="330" text-anchor="middle" fill="#8A8A8A" font-size="10.5" font-weight="400" font-family="Noto Sans KR, sans-serif">동탄점</text>
           </svg>
 
           <!-- Top-Right Naver Map Trigger -->
@@ -988,9 +988,9 @@
             </a>
           </div>
 
-          <!-- Centered DHYANA Logo Marker Pin -->
+          <!-- Centered-Left DHYANA Logo Marker Pin (Aligned with Studio Coordinates) -->
           <div class="pointer-events-none relative z-10 flex-1 flex items-center justify-center">
-            <div class="flex flex-col items-center -translate-x-2 -translate-y-2">
+            <div class="flex flex-col items-center -translate-x-14 sm:-translate-x-20 -translate-y-2">
               <div class="w-16 h-16 rounded-full bg-[#111111] border-2 border-white shadow-[0_12px_34px_rgba(0,0,0,0.9)] flex items-center justify-center p-2.5">
                 <img
                   src="images/dhyana-emblem-dark.png"

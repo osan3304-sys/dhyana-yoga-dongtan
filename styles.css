@@ -461,19 +461,6 @@ img {
   transition: background-color 0.2s var(--ed-ease), color 0.12s ease-out, box-shadow 0.24s var(--ed-ease);
 }
 
-.ed-price-tile::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background-color: var(--ed-gold);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.3s var(--ed-ease);
-}
-
 .ed-price-tile:hover,
 .ed-price-tile:focus-visible {
   background-color: var(--ed-black);
@@ -481,11 +468,6 @@ img {
   z-index: 5;
   box-shadow: 0 22px 44px -18px rgba(17, 17, 17, 0.36);
   outline: none;
-}
-
-.ed-price-tile:hover::before,
-.ed-price-tile:focus-visible::before {
-  transform: scaleX(1);
 }
 
 .ed-price-tile .pt-title,
