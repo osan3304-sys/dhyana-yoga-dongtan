@@ -2637,3 +2637,15 @@ textarea {
 
 .cms-diff-before { text-decoration: line-through; text-decoration-color: rgba(185, 28, 28, 0.35); }
 .cms-diff-thumb { width: 54px; height: 54px; object-fit: cover; display: block; margin-top: 6px; border: 1px solid var(--cms-border); background: #141414; }
+
+@media (min-width: 861px) {
+  .cms-table td.cms-m-footer {
+    white-space: nowrap;
+  }
+
+  .cms-table td.cms-m-footer .cms-row-gap {
+    display: inline-flex;
+    margin-left: 14px;
+    vertical-align: middle;
+  }
+}

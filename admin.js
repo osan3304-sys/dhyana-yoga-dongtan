@@ -2650,7 +2650,7 @@
                           <th>한마디 수련 메시지</th>
                           <th style="width:170px;">인스타그램</th>
                           <th style="width:80px;">톤</th>
-                          <th style="width:270px;">노출 · 정렬 · 관리</th>
+                          <th style="width:310px;">노출 · 정렬 · 관리</th>
                         </tr>
                       </thead>
                       <tbody>${list.map(rowHtml).join('')}</tbody>
