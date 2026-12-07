@@ -744,15 +744,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const dayData = getMobileSessionsForDay(activeMobileDayKey);
 
     const renderGroup = (title, items) => {
-      const filtered = activeFilter === 'all' ? items : items.filter((s) => s.category === activeFilter);
-      if (filtered.length === 0) return '';
+      if (items.length === 0) return '';
       return `
         <div class="bg-white border border-[#E5E5E5]">
           <div class="px-4 py-2.5 bg-[#F4F4F4] border-b border-[#E5E5E5]">
             <span class="text-[11px] font-extrabold tracking-[0.18em] uppercase text-black">${title}</span>
           </div>
           <div class="divide-y divide-[#EEEEEE]">
-            ${filtered
+            ${items
               .map((s) => {
                 const slotKey = `${activeMobileDayKey}-${s.time}-${s.title}`;
                 const isSelected = activeSlotKey === slotKey;
@@ -801,7 +800,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const contentHtml =
       amHtml || pmHtml
         ? `${amHtml}${pmHtml}`
-        : `<div class="bg-white border border-[#E5E5E5] py-12 text-center text-sm font-light text-[#888888]">선택하신 필터에 해당하는 수련이 없습니다.</div>`;
+        : `<div class="bg-white border border-[#E5E5E5] py-12 text-center text-sm font-light text-[#888888]">이 요일에는 예정된 수련이 없습니다.</div>`;
 
     timetableMobile.innerHTML = `
       <div class="grid grid-cols-7 gap-1.5">${tabsHtml}</div>

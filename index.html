@@ -497,17 +497,17 @@
     </section>
 
     <!-- ==================== 7. OFFICIAL TIMETABLE (DARK WALNUT WOOD BACKDROP + LUMINOUS WHITE CONTENT) ==================== -->
-    <section id="timetable" class="scroll-mt-14 ed-wood-surface border-t border-white/10 px-5 sm:px-10 lg:px-14 py-12 lg:py-14">
+    <section id="timetable" class="scroll-mt-14 ed-wood-surface border-t border-white/10 px-4 sm:px-5 lg:px-14 pt-6 pb-8 lg:py-14">
       <div class="max-w-[1440px] mx-auto">
 
         <!-- Luminous Header + Warm Brass Filter Tabs -->
-        <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4 pb-4 border-b border-white/15">
-          <div class="flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-5">
-            <h2 class="ed-display text-[26px] sm:text-[34px] text-white leading-none flex items-baseline gap-2.5">
+        <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4 lg:pb-4 lg:border-b lg:border-white/15">
+          <div class="flex flex-col items-center gap-2 lg:flex-row lg:items-baseline lg:gap-5">
+            <h2 class="ed-display text-[26px] sm:text-[34px] text-white leading-none flex items-baseline justify-center gap-2.5 text-center lg:justify-start lg:text-left">
               <span id="timetableMonthLabel" class="text-[#CFCFCF] font-extrabold">12월</span>
               <span>정규 수련 <strong class="font-extrabold text-white">시간표</strong></span>
             </h2>
-            <p id="timetableHoursLine" class="text-[12.5px] font-light text-white/75">
+            <p id="timetableHoursLine" class="hidden lg:block text-[12.5px] font-light text-white/75">
               <strong class="font-bold text-[#CFCFCF]">평일 05:00–22:00</strong> · <strong class="font-bold text-[#CFCFCF]">토·일 06:00–11:00</strong> <span class="text-white/55">(일 19:00 주말요가)</span>
             </p>
             <a id="timetablePreviewBadge" href="admin.html" class="hidden text-[10px] font-bold tracking-[0.12em] uppercase px-2.5 py-0.5 border border-[#CFCFCF] text-[#CFCFCF] hover:bg-[#CFCFCF] hover:text-[#111111] transition-colors">
@@ -516,7 +516,7 @@
           </div>
 
           <!-- Filter Tabs -->
-          <div class="flex flex-wrap items-center gap-5 sm:gap-6">
+          <div class="hidden lg:flex flex-wrap items-center gap-6">
             <button type="button" data-filter="all" class="ed-filter-tab ritual-filter-tab active py-1.5">전체</button>
             <button type="button" data-filter="mysore" class="ed-filter-tab ritual-filter-tab py-1.5">마이솔</button>
             <button type="button" data-filter="hatha" class="ed-filter-tab ritual-filter-tab py-1.5">하타</button>
@@ -527,7 +527,7 @@
         </div>
 
         <!-- Luminous Category Legend on Dark Walnut -->
-        <div class="py-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11.5px] text-white/85">
+        <div class="py-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11.5px] text-white/85 sm:gap-x-5 lg:justify-start">
           <span class="inline-flex items-center gap-1.5 font-medium text-white">
             <span class="w-2 h-2 bg-white inline-block"></span> 마이솔
           </span>
@@ -558,7 +558,7 @@
     <!-- ==================== 8. ASHTANGA 8 LIMBS OF YOGA (COMPACT 8-BLOCK MONOCHROME GRID) ==================== -->
     <section id="membership" class="scroll-mt-14 bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16">
       <div class="max-w-[1440px] mx-auto">
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E2E2E2] ed-reveal">
+        <div class="flex flex-col items-center justify-between gap-4 pb-6 text-center lg:flex-row lg:items-end lg:text-left border-b border-[#E2E2E2] ed-reveal">
           <div>
             <p class="text-[10.5px] font-bold tracking-[0.22em] uppercase text-[#767676] mb-1.5">ASHTANGA · EIGHT LIMBS OF YOGA</p>
             <h2 class="ed-display text-[26px] sm:text-[34px] text-[#111111] leading-none">
@@ -1141,7 +1141,7 @@
 
   <!-- Interactive Controller -->
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
   <script src="motion.js?v=2"></script>
 </body>
 </html>
