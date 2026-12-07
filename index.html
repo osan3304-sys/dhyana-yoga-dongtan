@@ -35,7 +35,7 @@
 
   <!-- ==================== EDITION FIXED 56PX HEADER (Transparent -> Stark #000000) ==================== -->
   <header id="siteHeader" class="fixed top-0 left-0 right-0 z-40 h-14 text-white">
-    <div class="max-w-[1440px] mx-auto h-full px-5 sm:px-10 lg:px-14 flex sm:grid sm:grid-cols-3 items-center justify-between gap-2">
+    <div class="max-w-[1440px] mx-auto h-full px-5 sm:px-10 lg:px-14 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:grid-cols-3 items-center gap-2">
 
       <!-- Left: Minimal 2-Line Hamburger Menu Trigger -->
       <div class="flex items-center">
@@ -47,13 +47,13 @@
 
       <!-- Center: Revealed Stark White Wordmark on Scroll (EDITION Pattern) -->
       <div class="flex justify-center">
-        <a href="#" class="header-center-logo text-[11px] sm:text-[15px] font-bold tracking-[0.15em] sm:tracking-[0.28em] text-white whitespace-nowrap">
+        <a href="#" class="header-center-logo text-[13.2px] sm:text-[15px] font-bold tracking-[0.15em] sm:tracking-[0.28em] text-white whitespace-nowrap">
           DHYANA_YOGA
         </a>
       </div>
 
-      <!-- Right: Monochrome Instagram & Naver Cafe Icons + Naver RESERVE Link -->
-      <div class="flex justify-end items-center gap-3 sm:gap-5">
+      <!-- Right: Instagram, Naver Cafe and Naver Booking links -->
+      <div class="flex justify-end items-center gap-2.5 sm:gap-5">
         <a
           href="https://www.instagram.com/dhyana.yoga_dongtan"
           target="_blank"
@@ -87,9 +87,15 @@
           href="https://naver.me/xHgIwiOy"
           target="_blank"
           rel="noopener noreferrer"
-          class="ed-micro text-white border-b border-white/60 pb-0.5 hover:border-white transition-colors"
+          aria-label="네이버 예약"
+          title="네이버 예약"
+          class="group inline-flex min-h-8 min-w-6 shrink-0 items-center justify-center text-white/80 hover:text-white transition-colors sm:min-h-0 sm:min-w-0"
         >
-          RESERVE
+          <svg class="w-[18px] h-[18px] sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="19" height="19" rx="5"></rect>
+            <path d="M7.5 7.25h2.8l3.4 5v-5h2.8v9.5h-2.8l-3.4-5v5H7.5z" fill="currentColor" stroke="none"></path>
+          </svg>
+          <span class="hidden sm:inline ed-micro text-white border-b border-white/60 pb-0.5 group-hover:border-white transition-colors">RESERVE</span>
         </a>
       </div>
     </div>
@@ -1010,22 +1016,11 @@
         </h2>
       </div>
 
-      <div class="lg:col-span-5 lg:col-start-8 space-y-6 lg:pt-2">
+      <div class="lg:col-span-5 lg:col-start-8 lg:pt-2">
         <p class="text-[13.5px] sm:text-[14.5px] font-light text-white/80 leading-[1.85]">
           몸과 호흡을 길잡이 삼아 오늘보다 조금 더 나은 나를 만나는 시간.
           새벽 5시 20분 마이솔부터 하타 심화, 주말 수련까지 디야나요가 동탄점에서 온전한 고요를 경험하세요.
         </p>
-        <div>
-          <a
-            href="https://naver.me/xHgIwiOy"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-black/55 backdrop-blur-sm border border-white/30 text-[12px] font-bold tracking-[0.1em] text-white hover:bg-white hover:text-[#0B0B0B] hover:border-white transition-all"
-          >
-            <span>네이버 예약 바로가기</span>
-            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-          </a>
-        </div>
       </div>
     </div>
 
@@ -1033,7 +1028,7 @@
     <div class="relative z-10 max-w-[1440px] w-full mx-auto mt-16 lg:mt-24 pt-10 border-t border-white/15">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-end">
 
-        <!-- Left 4 Cols: Transparent White Cutout Logo + Tagline + Copyright -->
+        <!-- Left 4 Cols: Transparent White Cutout Logo and Address -->
         <div class="lg:col-span-4 space-y-5">
           <a href="#" class="inline-block" aria-label="DHYANA YOGA 맨 위로">
             <img
@@ -1045,10 +1040,6 @@
           <p class="text-[12px] font-light text-white/60 leading-relaxed max-w-xs">
             경기 화성시 동탄구 동탄감배산로 143 203동 2층 219, 220호 · GTX-A 동탄역 4번 출구 665m
           </p>
-          <div class="flex flex-wrap items-center gap-3 text-[11px] font-light text-white/45">
-            <span>© 2026 DHYANA_YOGA DONGTAN.</span>
-            <a href="admin.html" class="text-[10px] font-bold tracking-[0.14em] uppercase text-white/40 hover:text-white transition-colors">ADMIN</a>
-          </div>
         </div>
 
         <!-- Right 8 Cols: 3 Structured Columns (STUDIO / SOCIAL / MEMBER APP) -->
@@ -1125,6 +1116,22 @@
           </div>
 
         </div>
+      </div>
+      <div class="mt-8 flex justify-end">
+        <a
+          href="https://naver.me/xHgIwiOy"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-black/55 backdrop-blur-sm border border-white/30 text-[12px] font-bold tracking-[0.1em] text-white hover:bg-white hover:text-[#0B0B0B] hover:border-white transition-all"
+        >
+          <span>네이버 예약 바로가기</span>
+          <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+        </a>
+      </div>
+
+      <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-white/15 pt-5 text-[11px] font-light text-white/60">
+        <span>© 2026 DHYANA_YOGA DONGTAN.</span>
+        <a href="admin.html" class="text-[10px] font-bold tracking-[0.14em] uppercase text-white/70 hover:text-white transition-colors">ADMIN</a>
       </div>
     </div>
   </footer>
