@@ -89,6 +89,40 @@ document.addEventListener('DOMContentLoaded', () => {
     return res.json();
   }
 
+  function revealSequentially(elements, stepMs = 100) {
+    if (!elements || !elements.length) return;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (typeof IntersectionObserver === 'undefined') {
+          elements.forEach((el) => el.classList.add('is-visible'));
+          return;
+        }
+        const obs = new IntersectionObserver(
+          (entries) => {
+            const incoming = entries
+              .filter((entry) => entry.isIntersecting)
+              .sort((a, b) => {
+                const rectA = a.boundingClientRect;
+                const rectB = b.boundingClientRect;
+                if (Math.abs(rectA.top - rectB.top) > 40) return rectA.top - rectB.top;
+                return rectA.left - rectB.left;
+              });
+
+            incoming.forEach((entry, orderInBatch) => {
+              const target = entry.target;
+              obs.unobserve(target);
+              setTimeout(() => {
+                target.classList.add('is-visible');
+              }, orderInBatch * stepMs);
+            });
+          },
+          { threshold: 0.04, rootMargin: '0px 0px -2% 0px' }
+        );
+        elements.forEach((el) => obs.observe(el));
+      });
+    });
+  }
+
   // -------------------------------------------------------------------------
   // 2. STORIES PAGE (stories.html — Wide Smooth-Scroll Reader Modal)
   // -------------------------------------------------------------------------
@@ -188,7 +222,7 @@ document.addEventListener('DOMContentLoaded', () => {
       featuredEl.innerHTML = `
         <article
           data-story-id="${escapeHtml(featured.id)}"
-          class="group bg-white border border-[#E2E2E2] grid grid-cols-1 lg:grid-cols-12 overflow-hidden cursor-pointer"
+          class="ed-sub-reveal group bg-white border border-[#E2E2E2] grid grid-cols-1 lg:grid-cols-12 overflow-hidden cursor-pointer"
         >
           <div class="lg:col-span-7 ed-photo-frame aspect-[16/10] bg-[#111111]">
             <img
@@ -224,7 +258,7 @@ document.addEventListener('DOMContentLoaded', () => {
         (item) => `
         <article
           data-story-id="${escapeHtml(item.id)}"
-          class="group bg-white border border-[#E2E2E2] flex flex-col justify-between cursor-pointer"
+          class="ed-sub-reveal group bg-white border border-[#E2E2E2] flex flex-col justify-between cursor-pointer"
         >
           <div>
             <div class="ed-photo-frame aspect-[16/11] bg-[#111111]">
@@ -254,12 +288,14 @@ document.addEventListener('DOMContentLoaded', () => {
       )
       .join('');
 
-    document.querySelectorAll('[data-story-id]').forEach((card) => {
+    const storyCards = Array.from(document.querySelectorAll('[data-story-id]'));
+    storyCards.forEach((card) => {
       card.addEventListener('click', () => {
         const found = allItems.find((x) => x.id === card.dataset.storyId);
         if (found) openStoryModal(found);
       });
     });
+    revealSequentially(storyCards, 120);
   }
 
   // -------------------------------------------------------------------------
@@ -397,32 +433,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Sequential breath-like reveal as cards enter viewport (PC + Mobile)
-    if (typeof IntersectionObserver !== 'undefined') {
-      const galObserver = new IntersectionObserver(
-        (entries) => {
-          const incoming = entries
-            .filter((entry) => entry.isIntersecting)
-            .sort((a, b) => {
-              const rectA = a.boundingClientRect;
-              const rectB = b.boundingClientRect;
-              if (Math.abs(rectA.top - rectB.top) > 40) return rectA.top - rectB.top;
-              return rectA.left - rectB.left;
-            });
-
-          incoming.forEach((entry, orderInBatch) => {
-            const target = entry.target;
-            galObserver.unobserve(target);
-            setTimeout(() => {
-              target.classList.add('is-visible');
-            }, orderInBatch * 115);
-          });
-        },
-        { threshold: 0.06, rootMargin: '0px 0px -3% 0px' }
-      );
-      galCards.forEach((card) => galObserver.observe(card));
-    } else {
-      galCards.forEach((card) => card.classList.add('is-visible'));
-    }
+    revealSequentially(galCards, 115);
   }
 
   // -------------------------------------------------------------------------
@@ -478,7 +489,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const isOpen = idx === 0;
         const num = String(idx + 1).padStart(2, '0');
         return `
-          <article class="ed-faq-item border-b border-[#DCDCDC] ${isOpen ? 'is-open' : ''}" data-q-item="${escapeHtml(item.id)}">
+          <article class="ed-sub-reveal ed-faq-item border-b border-[#DCDCDC] ${isOpen ? 'is-open' : ''}" data-q-item="${escapeHtml(item.id)}">
             <h3>
               <button
                 type="button"
@@ -529,6 +540,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       });
     });
+
+    revealSequentially(Array.from(listEl.querySelectorAll('.ed-faq-item')), 55);
   }
 
   // -------------------------------------------------------------------------
