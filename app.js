@@ -967,7 +967,6 @@ document.addEventListener('DOMContentLoaded', () => {
         body: JSON.stringify({
           _subject: `[디야나요가 동탄점] 방문 상담 예약 — ${payload.name}`,
           _template: 'table',
-          _cc: 'dy110526.dhyanayoga@gmail.com',
           _captcha: 'false',
           성함: payload.name,
           연락처: payload.phone,
