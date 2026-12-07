@@ -99,6 +99,24 @@
       io.observe(el);
     }
   });
+  // Program cards are rendered by app.js and can be replaced by the carousel.
+  var programs = document.getElementById('programCarouselTrack');
+  if (programs) {
+    Array.prototype.forEach.call(programs.children, function (card) {
+      io.observe(card);
+    });
+    new MutationObserver(function (records) {
+      records.forEach(function (record) {
+        record.removedNodes.forEach(function (node) {
+          if (node.nodeType === 1) io.unobserve(node);
+        });
+        record.addedNodes.forEach(function (node) {
+          if (node.nodeType === 1) io.observe(node);
+        });
+      });
+    }).observe(programs, { childList: true });
+  }
+
   var access = document.getElementById('access');
   if (access) io.observe(access);
 
@@ -150,8 +168,8 @@
       hero.img.style.scale = desktop ? (1.04 + progress * 0.06).toFixed(4) : '';
 
       if (hero.content) {
-        hero.content.style.opacity = Math.max(0, 1 - progress * 1.5).toFixed(3);
-        hero.content.style.translate = '0 ' + (-progress * (desktop ? 48 : 24)).toFixed(1) + 'px';
+        hero.content.style.opacity = Math.max(0, 1 - progress / 0.85).toFixed(3);
+        hero.content.style.translate = '0 ' + (-progress * (desktop ? 48 : 8)).toFixed(1) + 'px';
       }
       if (hero.cue) hero.cue.style.opacity = Math.max(0, 1 - progress * 3).toFixed(3);
     });
