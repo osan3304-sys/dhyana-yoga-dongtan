@@ -19,7 +19,7 @@
 
   <!-- EDITION Style Architectural Stylesheet -->
   <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 
   <!-- Breath Motion System: enable choreography early (falls back safely if motion.js fails) -->
   <script>
@@ -509,7 +509,7 @@
         <!-- Luminous Header + Warm Brass Filter Tabs -->
         <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4 lg:pb-4 lg:border-b lg:border-white/15">
           <div class="flex flex-col items-center gap-2 lg:flex-row lg:items-baseline lg:gap-5">
-            <h2 class="ed-display text-[26px] sm:text-[34px] text-white leading-none flex items-baseline justify-center gap-2.5 text-center lg:justify-start lg:text-left">
+            <h2 class="ed-display text-[26px] sm:text-[34px] lg:text-[40.8px] text-white leading-none flex items-baseline justify-center gap-2.5 text-center lg:shrink-0 lg:justify-start lg:whitespace-nowrap lg:text-left">
               <span id="timetableMonthLabel" class="text-[#CFCFCF] font-extrabold">12월</span>
               <span>정규 수련 <strong class="font-extrabold text-white">시간표</strong></span>
             </h2>
@@ -522,7 +522,7 @@
           </div>
 
           <!-- Filter Tabs -->
-          <div class="hidden lg:flex flex-wrap items-center gap-6">
+          <div class="hidden lg:flex flex-wrap items-center gap-x-4 gap-y-2 min-[1440px]:gap-x-6">
             <button type="button" data-filter="all" class="ed-filter-tab ritual-filter-tab active py-1.5">전체</button>
             <button type="button" data-filter="mysore" class="ed-filter-tab ritual-filter-tab py-1.5">마이솔</button>
             <button type="button" data-filter="hatha" class="ed-filter-tab ritual-filter-tab py-1.5">하타</button>
@@ -567,7 +567,7 @@
         <div class="flex flex-col items-center justify-between gap-4 pb-6 text-center lg:flex-row lg:items-end lg:text-left border-b border-[#E2E2E2] ed-reveal">
           <div>
             <p class="text-[10.5px] font-bold tracking-[0.22em] uppercase text-[#767676] mb-1.5">ASHTANGA · EIGHT LIMBS OF YOGA</p>
-            <h2 class="ed-display text-[26px] sm:text-[34px] text-[#111111] leading-none">
+            <h2 class="ed-display text-[31.2px] sm:text-[40.8px] text-[#111111] leading-none">
               아쉬탕가 <strong class="font-extrabold">8지 수련</strong>
             </h2>
           </div>
@@ -1146,7 +1146,7 @@
 
   <!-- Interactive Controller -->
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
   <script src="motion.js?v=2"></script>
 </body>
 </html>

@@ -485,7 +485,7 @@ document.addEventListener('DOMContentLoaded', () => {
       .map((d) => {
         const isToday = d.jsDay === todayJsDay;
         return `
-          <div class="px-4 py-2.5 border-l border-white/15 flex items-center justify-between">
+          <div class="px-4 py-[15px] border-l border-white/15 flex items-center justify-between">
             <div class="flex items-baseline gap-2">
               <span class="text-[16px] font-extrabold text-white leading-none">${d.kr}</span>
               <span class="text-[10.5px] font-light tracking-[0.2em] uppercase text-white/55">${d.key}</span>
@@ -669,7 +669,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <!-- MON-FRI Luminous White Architectural Matrix on Dark Walnut Backdrop -->
       <div class="border border-white/15 bg-white overflow-hidden shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)]">
         <div class="grid grid-cols-[142px_repeat(5,minmax(0,1fr))] bg-[#222222] text-white">
-          <div class="px-4 py-2.5 flex items-center">
+          <div class="px-4 py-[15px] flex items-center">
             <span class="ed-micro text-[#CFCFCF]">TIME · 평일</span>
           </div>
           ${dayHeaderCells}
