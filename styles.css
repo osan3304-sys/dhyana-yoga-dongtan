@@ -554,65 +554,27 @@ img {
   z-index: 3;
 }
 
-/* ==========================================================================
-   Membership 6-Block Interactive Hover Tiles (Luminous White -> Deep Walnut)
-   ========================================================================== */
+/* Static cards for the eight limbs of yoga. */
 .ed-price-tile {
   position: relative;
   background-color: #ffffff;
   color: var(--ed-ink-strong);
-  cursor: pointer;
   text-align: left;
-  transition: background-color 0.2s var(--ed-ease), color 0.12s ease-out, box-shadow 0.24s var(--ed-ease);
-}
-
-.ed-price-tile:hover,
-.ed-price-tile:focus-visible {
-  background-color: var(--ed-black);
-  color: #ffffff;
-  z-index: 5;
-  box-shadow: 0 22px 44px -18px rgba(17, 17, 17, 0.36);
-  outline: none;
 }
 
 .ed-price-tile .pt-title,
 .ed-price-tile .pt-price {
   color: var(--ed-ink-strong);
-  transition: color 0.12s ease-out;
-}
-
-.ed-price-tile:hover .pt-title,
-.ed-price-tile:hover .pt-price,
-.ed-price-tile:focus-visible .pt-title,
-.ed-price-tile:focus-visible .pt-price {
-  color: #ffffff;
 }
 
 .ed-price-tile .pt-desc,
 .ed-price-tile .pt-unit {
   color: var(--ed-ink-body);
-  transition: color 0.14s ease-out;
-}
-
-.ed-price-tile:hover .pt-desc,
-.ed-price-tile:hover .pt-unit,
-.ed-price-tile:focus-visible .pt-desc,
-.ed-price-tile:focus-visible .pt-unit {
-  color: rgba(255, 255, 255, 0.72);
 }
 
 .ed-price-tile .pt-cta {
   color: var(--ed-ink-muted);
   opacity: 0.72;
-  transform: translateX(0);
-  transition: color 0.18s ease-out, opacity 0.18s ease-out, transform 0.22s var(--ed-ease);
-}
-
-.ed-price-tile:hover .pt-cta,
-.ed-price-tile:focus-visible .pt-cta {
-  color: var(--ed-gold);
-  opacity: 1;
-  transform: translateX(4px);
 }
 
 .tt-mobile-day-btn {
