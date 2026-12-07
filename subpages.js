@@ -74,19 +74,54 @@ document.addEventListener('DOMContentLoaded', () => {
       .replace(/"/g, '&quot;');
   }
 
-  async function loadJsonWithPreview(url, previewKey) {
+  async function loadCmsPublicJson(key, fallbackUrl) {
     try {
-      const previewRaw = localStorage.getItem(previewKey);
-      if (previewRaw) {
-        const parsed = JSON.parse(previewRaw);
-        if (parsed && Array.isArray(parsed.items)) return parsed;
+      const apiRes = await fetch(`/api/public/${key}`);
+      if (apiRes.ok) {
+        const parsed = await apiRes.json();
+        if (parsed && typeof parsed === 'object') return parsed;
       }
     } catch (_) {
-      // Ignore storage access errors
+      // Fallback to static JSON seed if offline
     }
-    const res = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`Failed to load ${url}`);
+    const res = await fetch(`${fallbackUrl}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`Failed to load ${fallbackUrl}`);
     return res.json();
+  }
+
+  async function syncSubpageSettings() {
+    try {
+      const settings = await loadCmsPublicJson('settings', 'data/settings.json');
+      if (!settings) return;
+      if (settings.siteName) {
+        const headerLogo = document.querySelector('.header-center-logo');
+        if (headerLogo) headerLogo.textContent = settings.siteName;
+      }
+      const updateLinks = (matchOld, newHref) => {
+        if (!newHref) return;
+        document.querySelectorAll(`a[href*="${matchOld}"]`).forEach((a) => a.setAttribute('href', newHref));
+      };
+      updateLinks('instagram.com/dhyana', settings.instagramUrl);
+      updateLinks('cafe.naver.com/dhyanayoga', settings.naverCafeUrl);
+      updateLinks('blog.naver.com/dhyanayoga', settings.naverBlogUrl);
+      updateLinks('naver.me/xHgIwiOy', settings.naverPlaceUrl);
+      updateLinks('apps.apple.com', settings.appStoreUrl);
+      updateLinks('play.google.com', settings.googlePlayUrl);
+      if (settings.smartCall) {
+        document.querySelectorAll('a[href^="tel:0507"]').forEach((a) => {
+          a.setAttribute('href', `tel:${settings.smartCall}`);
+          a.textContent = settings.smartCall;
+        });
+      }
+      if (settings.smsPhone) {
+        document.querySelectorAll('a[href^="tel:010"]').forEach((a) => {
+          a.setAttribute('href', `tel:${settings.smsPhone}`);
+          a.textContent = settings.smsPhone;
+        });
+      }
+    } catch (_) {
+      // Ignore settings sync fallback
+    }
   }
 
   function revealSequentially(elements, stepMs = 100) {
@@ -137,7 +172,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let data;
     try {
-      data = await loadJsonWithPreview('data/stories.json', 'dhyana_stories_preview');
+      data = await loadCmsPublicJson('stories', 'data/stories.json');
     } catch (err) {
       console.error(err);
       gridEl.innerHTML = `<div class="col-span-full bg-white border border-[#E2E2E2] py-16 text-center text-sm text-[#767676]">소식 데이터를 불러오지 못했습니다.</div>`;
@@ -296,6 +331,12 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
     revealSequentially(storyCards, 180);
+
+    if (window.location.hash) {
+      const targetId = decodeURIComponent(window.location.hash.slice(1));
+      const matched = allItems.find((x) => x.id === targetId);
+      if (matched) openStoryModal(matched);
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -313,7 +354,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let data;
     try {
-      data = await loadJsonWithPreview('data/gallery.json', 'dhyana_gallery_preview');
+      data = await loadCmsPublicJson('gallery', 'data/gallery.json');
     } catch (err) {
       console.error(err);
       gridEl.innerHTML = `<div class="bg-white border border-[#E2E2E2] py-16 text-center text-sm text-[#767676]">갤러리 데이터를 불러오지 못했습니다.</div>`;
@@ -449,7 +490,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let data;
     try {
-      data = await loadJsonWithPreview('data/questions.json', 'dhyana_questions_preview');
+      data = await loadCmsPublicJson('questions', 'data/questions.json');
     } catch (err) {
       console.error(err);
       listEl.innerHTML = `<div class="py-16 text-center text-sm text-[#767676]">질문 데이터를 불러오지 못했습니다.</div>`;
@@ -551,6 +592,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.lucide.createIcons();
   }
 
+  syncSubpageSettings();
   if (pageType === 'stories') initStoriesPage();
   if (pageType === 'gallery') initGalleryPage();
   if (pageType === 'questions') initQuestionsPage();

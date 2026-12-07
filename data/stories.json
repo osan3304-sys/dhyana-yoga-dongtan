@@ -3,6 +3,7 @@
   "items": [
     {
       "id": "story-2026-12-longterm",
+      "category": "EVENT",
       "pinned": true,
       "published": true,
       "date": "2026.12",
@@ -19,6 +20,7 @@
     },
     {
       "id": "story-2026-12-bazaar",
+      "category": "EVENT",
       "pinned": false,
       "published": true,
       "date": "2026.12",
@@ -35,6 +37,7 @@
     },
     {
       "id": "story-dawn-mysore",
+      "category": "JOURNAL",
       "pinned": false,
       "published": true,
       "date": "2026.12",
@@ -49,6 +52,7 @@
     },
     {
       "id": "story-moonday-notice",
+      "category": "NOTICE",
       "pinned": false,
       "published": true,
       "date": "2026.12",
@@ -64,6 +68,7 @@
     },
     {
       "id": "story-ttc-workshop",
+      "category": "WORKSHOP",
       "pinned": false,
       "published": true,
       "date": "2026.12",

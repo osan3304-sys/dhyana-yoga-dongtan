@@ -1,0 +1,17 @@
+{
+  "updatedAt": "2026-12-08",
+  "enabled": false,
+  "id": "popup-2026-12",
+  "label": "NOTICE",
+  "title": "12월 장기 수련 이벤트 안내",
+  "body": "꾸준한 호흡과 수련을 이어가고 싶은 분들을 위해 12월 장기 수련 등록 혜택을 준비했습니다.",
+  "image": "images/promo-dawn.jpg",
+  "imageAlt": "디야나요가 동탄점 공지 팝업",
+  "monochrome": true,
+  "linkText": "자세히 보기",
+  "linkUrl": "stories.html",
+  "linkVisible": true,
+  "startDate": "2026-12-01",
+  "endDate": "2026-12-31",
+  "dismissTodayEnabled": true
+}

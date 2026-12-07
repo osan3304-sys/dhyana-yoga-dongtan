@@ -1,0 +1,14 @@
+{
+  "name": "dhyana-yoga-daram-cms",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-static.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12",
+    "@netlify/cache": "^4.2.2",
+    "@netlify/functions": "^6.2.0"
+  }
+}

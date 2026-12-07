@@ -1,5 +1,19 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
 [build]
-  publish = "."
+  publish = "dist"
+  command = "node scripts/build-static.mjs"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    X-Frame-Options = "SAMEORIGIN"
+    Cache-Control = "no-cache, no-store, must-revalidate"
 
 [[headers]]
   for = "/data/*.json"

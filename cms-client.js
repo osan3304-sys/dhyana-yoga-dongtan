@@ -1,0 +1,620 @@
+/* ==========================================================================
+   DARAM CMS 1.0 — Public Content Hydration & Real-Time Preview Bridge
+   · Single CDN-cached fetch (/api/public/bundle) with static /data fallback
+   · Zero LocalStorage content persistence (strictly Netlify Blobs)
+   · Instant postMessage live preview inside /admin.html Visual Editor
+   ========================================================================== */
+(function () {
+  const isPreviewIframe = new URLSearchParams(window.location.search).get('preview') === '1';
+  let currentBundle = null;
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function nl2brHtml(str) {
+    return escapeHtml(str).replace(/\n/g, '<br />');
+  }
+
+  function isMobileViewport() {
+    return window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
+  }
+
+  function applyImageSpec(imgEl, spec, defaultFilter = '') {
+    if (!imgEl || !spec) return;
+    const pcSrc = spec.pcImage || spec.image || '';
+    const mobSrc = spec.mobileImage || '';
+    const effectiveSrc = isMobileViewport() && mobSrc ? mobSrc : pcSrc;
+    if (effectiveSrc) {
+      imgEl.src = effectiveSrc;
+    }
+    if (pcSrc) imgEl.dataset.pcSrc = pcSrc;
+    if (mobSrc) imgEl.dataset.mobSrc = mobSrc;
+    if (spec.alt !== undefined) imgEl.alt = spec.alt;
+    if (spec.position) imgEl.style.objectPosition = spec.position;
+
+    const hasCustomFilter =
+      spec.monochrome !== undefined || spec.brightness !== undefined || spec.contrast !== undefined;
+    if (hasCustomFilter) {
+      const filters = [];
+      if (spec.monochrome) filters.push('grayscale(1)');
+      const br = Number(spec.brightness ?? 100);
+      const ct = Number(spec.contrast ?? 100);
+      if (br !== 100) filters.push(`brightness(${(br / 100).toFixed(2)})`);
+      if (ct !== 100) filters.push(`contrast(${(ct / 100).toFixed(2)})`);
+      imgEl.style.filter = filters.join(' ');
+    } else if (defaultFilter) {
+      imgEl.style.filter = defaultFilter;
+    }
+  }
+
+  function setSectionVisible(selector, visible) {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    const isVis = visible !== false;
+    el.hidden = !isVis;
+    el.style.display = isVis ? '' : 'none';
+  }
+
+  function applySettings(settings) {
+    if (!settings) return;
+    if (settings.siteTitle && !isPreviewIframe) {
+      document.title = settings.siteTitle;
+    }
+    if (settings.addressLine) {
+      window.__dhyanaCurrentAddress = settings.addressLine;
+    }
+
+    // Header wordmark
+    if (settings.siteName) {
+      const headerLogo = document.querySelector('.header-center-logo');
+      if (headerLogo) headerLogo.textContent = settings.siteName;
+    }
+
+    // Update social & booking links across header, menu overlay, and footer
+    const updateLinks = (matchOld, newHref) => {
+      if (!newHref) return;
+      document.querySelectorAll(`a[href*="${matchOld}"]`).forEach((a) => {
+        a.setAttribute('href', newHref);
+      });
+    };
+    updateLinks('instagram.com/dhyana', settings.instagramUrl);
+    updateLinks('cafe.naver.com/dhyanayoga', settings.naverCafeUrl);
+    updateLinks('blog.naver.com/dhyanayoga', settings.naverBlogUrl);
+    updateLinks('naver.me/xHgIwiOy', settings.naverPlaceUrl);
+    updateLinks('apps.apple.com', settings.appStoreUrl);
+    updateLinks('play.google.com', settings.googlePlayUrl);
+
+    if (settings.smartCall) {
+      document.querySelectorAll('a[href^="tel:0507"]').forEach((a) => {
+        a.setAttribute('href', `tel:${settings.smartCall}`);
+        a.textContent = settings.smartCall;
+      });
+    }
+    if (settings.smsPhone) {
+      document.querySelectorAll('a[href^="tel:010"]').forEach((a) => {
+        a.setAttribute('href', `tel:${settings.smsPhone}`);
+        a.textContent = settings.smsPhone;
+      });
+    }
+
+    // Location section (#access)
+    const stationEl = document.getElementById('cmsStationLine');
+    if (stationEl && settings.stationLine) stationEl.textContent = settings.stationLine;
+
+    const hintEl = document.getElementById('cmsBuildingHint');
+    if (hintEl && settings.buildingHint) hintEl.textContent = settings.buildingHint;
+
+    const addrEl = document.getElementById('cmsAddressDisplay');
+    if (addrEl && settings.addressLine) {
+      // Preserve clean architectural line formatting when default address is present
+      if (settings.addressLine.includes('동탄감배산로 143') && settings.addressLine.includes('203동')) {
+        const parts = settings.addressLine.split('203동');
+        addrEl.innerHTML = `${escapeHtml(parts[0].trim()).replace('동탄감배산로 143', '<br /><strong class="font-extrabold">동탄감배산로 143</strong>')}<br /><span class="text-[20px] sm:text-[24px] font-light text-white/85">203동${escapeHtml(parts[1] || '')}</span>`;
+      } else {
+        addrEl.innerHTML = `<strong class="font-extrabold">${nl2brHtml(settings.addressLine)}</strong>`;
+      }
+    }
+
+    const hoursEl = document.getElementById('cmsHoursDisplay');
+    if (hoursEl && (settings.hoursWeekday || settings.hoursWeekend)) {
+      hoursEl.innerHTML = `${escapeHtml(settings.hoursWeekday || '')}<br />${escapeHtml(settings.hoursWeekend || '')}`;
+    }
+
+    const contactEl = document.getElementById('cmsContactDisplay');
+    if (contactEl && (settings.smartCall || settings.smsPhone)) {
+      const sc = escapeHtml(settings.smartCall || '0507-1316-1921');
+      const sp = escapeHtml(settings.smsPhone || '010-4125-1920');
+      contactEl.innerHTML = `스마트콜 <a href="tel:${sc}" class="font-bold text-white hover:underline">${sc}</a><br />문자 상담 <a href="tel:${sp}" class="font-bold text-white hover:underline">${sp}</a>`;
+    }
+
+    const parkingEl = document.getElementById('cmsParkingDisplay');
+    if (parkingEl && settings.parkingGuide) {
+      parkingEl.textContent = settings.parkingGuide;
+    }
+
+    const mapBtn = document.getElementById('cmsMapPlaceBtn');
+    if (mapBtn && settings.naverPlaceUrl) {
+      mapBtn.setAttribute('href', settings.naverPlaceUrl);
+    }
+
+    const copyEl = document.getElementById('cmsCopyright');
+    if (copyEl && settings.copyright) {
+      copyEl.textContent = settings.copyright;
+    }
+  }
+
+  function applyHome(home, storiesDoc) {
+    if (!home) return;
+
+    // 1. Hero
+    if (home.hero) {
+      setSectionVisible('#heroSection', home.hero.visible);
+      applyImageSpec(document.getElementById('cmsHeroImg'), home.hero);
+      const wm = document.getElementById('cmsHeroWordmark');
+      if (wm && home.hero.wordmark !== undefined) wm.textContent = home.hero.wordmark;
+      const sl = document.getElementById('cmsHeroSubLight');
+      if (sl && home.hero.subheadLight !== undefined) sl.textContent = home.hero.subheadLight;
+      const sb = document.getElementById('cmsHeroSubBold');
+      if (sb && home.hero.subheadBold !== undefined) sb.textContent = home.hero.subheadBold;
+    }
+
+    // 2. Philosophy
+    if (home.philosophy) {
+      const p = home.philosophy;
+      setSectionVisible('#philosophy', p.visible);
+      const pt = document.getElementById('cmsPhilTitle');
+      if (pt && p.brandTitle !== undefined) pt.textContent = p.brandTitle;
+      const pb = document.getElementById('cmsPhilBody');
+      if (pb && p.introBody !== undefined) pb.textContent = p.introBody;
+      applyImageSpec(document.getElementById('cmsPhilImg'), p);
+
+      const pq = document.getElementById('cmsPhilQuote');
+      if (pq && (p.quoteLight !== undefined || p.quoteBold !== undefined)) {
+        pq.innerHTML = `“${nl2brHtml(p.quoteLight || '')}<br /><strong class="font-extrabold">${nl2brHtml(p.quoteBold || '')}</strong>”`;
+      }
+      const pa = document.getElementById('cmsPhilAuthor');
+      if (pa && p.quoteAuthor !== undefined) pa.textContent = p.quoteAuthor;
+
+      const btnWrap = document.getElementById('cmsPhilBtnWrap');
+      const btn = document.getElementById('cmsPhilBtn');
+      if (btnWrap) btnWrap.style.display = p.btnVisible === false ? 'none' : '';
+      if (btn) {
+        if (p.btnUrl) btn.setAttribute('href', p.btnUrl);
+        const span = btn.querySelector('span');
+        if (span && p.btnText !== undefined) span.textContent = p.btnText;
+      }
+    }
+
+    // 3. Showcase
+    if (home.showcase) {
+      const s = home.showcase;
+      setSectionVisible('#showcaseSection', s.visible);
+      applyImageSpec(document.getElementById('cmsShowcaseImg'), s);
+      const st = document.getElementById('cmsShowcaseTitle');
+      if (st && s.titlePlain !== undefined) {
+        if (s.titlePlain.includes('SANCTUARY')) {
+          st.innerHTML = escapeHtml(s.titlePlain).replace(
+            'SANCTUARY',
+            '<strong class="font-extrabold">SANCTUARY</strong>'
+          );
+        } else {
+          st.innerHTML = `<strong class="font-extrabold">${escapeHtml(s.titlePlain)}</strong>`;
+        }
+      }
+      const ss = document.getElementById('cmsShowcaseSub');
+      if (ss && s.subtitle !== undefined) ss.textContent = s.subtitle;
+
+      const sBtnWrap = document.getElementById('cmsShowcaseBtnWrap');
+      const sBtn = document.getElementById('cmsShowcaseBtn');
+      if (sBtnWrap) sBtnWrap.style.display = s.btnVisible === false ? 'none' : '';
+      if (sBtn) {
+        if (s.btnUrl) sBtn.setAttribute('href', s.btnUrl);
+        const span = sBtn.querySelector('span');
+        if (span && s.btnText !== undefined) span.textContent = s.btnText;
+      }
+    }
+
+    // 4. Manifesto
+    if (home.manifesto) {
+      const m = home.manifesto;
+      setSectionVisible('#manifestoSection', m.visible);
+      const mt = document.getElementById('cmsManifestoTitle');
+      if (mt && (m.titleLight !== undefined || m.titleBold !== undefined)) {
+        mt.innerHTML = `${escapeHtml(m.titleLight || '')}<br /><strong class="font-extrabold">${escapeHtml(m.titleBold || '')}</strong>`;
+      }
+      const mb = document.getElementById('cmsManifestoBody');
+      if (mb && m.body !== undefined) mb.textContent = m.body;
+    }
+
+    // 5. Programs
+    if (home.programs) {
+      setSectionVisible('#programs', home.programs.visible);
+      if (Array.isArray(home.programs.items) && typeof window.updateDhyanaPrograms === 'function') {
+        window.updateDhyanaPrograms(home.programs.items);
+      }
+    }
+
+    // 6. Stories Section (Shared directly with stories.json — zero duplicate entry!)
+    if (home.storiesSection) {
+      const ss = home.storiesSection;
+      setSectionVisible('#stories', ss.visible);
+      const sh = document.getElementById('cmsStoriesHeading');
+      if (sh && (ss.titleLight !== undefined || ss.titleBold !== undefined)) {
+        sh.innerHTML = `${escapeHtml(ss.titleLight || '')}<br /><strong class="font-extrabold">${escapeHtml(ss.titleBold || '')}</strong>`;
+      }
+
+      const grid = document.getElementById('cmsMainStoriesGrid');
+      const publishedStories = Array.isArray(storiesDoc?.items)
+        ? storiesDoc.items.filter((x) => x.published !== false)
+        : [];
+      if (grid && publishedStories.length > 0) {
+        const count = Math.max(1, Math.min(4, Number(ss.count) || 2));
+        let chosen = [];
+        if (Array.isArray(ss.featuredStoryIds) && ss.featuredStoryIds.length) {
+          for (const id of ss.featuredStoryIds) {
+            const found = publishedStories.find((x) => x.id === id);
+            if (found && !chosen.includes(found)) chosen.push(found);
+          }
+        }
+        // Fill remaining slots with pinned/latest stories
+        const sortedFallback = [
+          ...publishedStories.filter((x) => x.pinned),
+          ...publishedStories.filter((x) => !x.pinned)
+        ];
+        for (const item of sortedFallback) {
+          if (chosen.length >= count) break;
+          if (!chosen.includes(item)) chosen.push(item);
+        }
+        chosen = chosen.slice(0, count);
+
+        grid.innerHTML = chosen
+          .map((item) => {
+            const href = item.externalUrl || `stories.html#${encodeURIComponent(item.id)}`;
+            const isExt = /^https?:\/\//i.test(href);
+            return `
+              <div class="flex flex-col">
+                <div class="ed-photo-frame relative aspect-[16/11] bg-[#111111]">
+                  <img
+                    src="${escapeHtml(item.image)}"
+                    alt="${escapeHtml(item.title)}"
+                    class="w-full h-full object-cover object-center"
+                  />
+                  <h3 class="absolute inset-0 grid place-items-center bg-gradient-to-b from-transparent via-black/55 to-transparent px-5 text-center text-[22px] font-bold leading-tight tracking-[-0.01em] text-white min-[375px]:text-[24px] lg:text-[30px]">
+                    <span>${escapeHtml(item.title)}</span>
+                  </h3>
+                </div>
+                <div class="py-8 px-4 sm:px-6 text-center bg-[#F6F6F6] flex flex-col items-center flex-1 justify-between">
+                  <p class="mx-auto max-w-md text-sm font-normal leading-relaxed tracking-normal text-[#4A4A4A] whitespace-pre-line">
+                    ${escapeHtml(item.summary)}
+                  </p>
+                  <a href="${escapeHtml(href)}" ${isExt ? 'target="_blank" rel="noopener noreferrer"' : ''} class="ed-btn-black mt-6">
+                    <span>자세히 보기</span>
+                  </a>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    // 8. Eight Limbs (#membership)
+    if (home.eightLimbs) {
+      const el = home.eightLimbs;
+      setSectionVisible('#membership', el.visible);
+      const en = document.getElementById('cmsLimbsEnLabel');
+      if (en && el.enLabel !== undefined) en.textContent = el.enLabel;
+      const hd = document.getElementById('cmsLimbsHeading');
+      if (hd && (el.titleLight !== undefined || el.titleBold !== undefined)) {
+        hd.innerHTML = `${escapeHtml(el.titleLight || '')} <strong class="font-extrabold whitespace-nowrap">${escapeHtml(el.titleBold || '')}</strong>`;
+      }
+      const intro = document.getElementById('cmsLimbsIntro');
+      if (intro && el.intro !== undefined) intro.textContent = el.intro;
+
+      const limbsGrid = document.getElementById('cmsLimbsGrid');
+      if (limbsGrid && Array.isArray(el.items) && el.items.length) {
+        limbsGrid.innerHTML = el.items
+          .map((item) => {
+            const isDhyana = item.num === '07' || String(item.en).toUpperCase() === 'DHYANA';
+            if (isDhyana) {
+              return `
+                <div class="relative overflow-hidden p-4 sm:p-6 border-r border-b border-[#111111] bg-[#141414] text-white flex flex-col justify-between">
+                  <img src="images/dhyana-emblem-dark.png" alt="" aria-hidden="true" class="pointer-events-none select-none absolute -right-5 -bottom-6 w-32 sm:w-36 h-32 sm:h-36 object-contain invert ed-emblem" />
+                  <div class="relative z-10">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-[10px] sm:text-[11px] font-extrabold tracking-[0.16em] text-[#CFCFCF]">${escapeHtml(item.num)}</span>
+                      <span class="text-[9px] sm:text-[10px] font-bold tracking-[0.16em] uppercase text-[#CFCFCF]">${escapeHtml(item.en)}</span>
+                    </div>
+                    <h3 class="text-[14px] sm:text-[16px] font-bold text-white mt-2.5">${escapeHtml(item.kr)} <span class="text-[11px] sm:text-xs font-light text-white/65 ml-0.5">${escapeHtml(item.sub)}</span></h3>
+                    <p class="text-[11.5px] sm:text-xs font-light text-white/80 mt-1.5 leading-[1.65]">${escapeHtml(item.desc)}</p>
+                  </div>
+                </div>
+              `;
+            }
+            return `
+              <div class="ed-price-tile p-4 sm:p-6 border-r border-b border-[#E2E2E2] flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="pt-cta text-[10px] sm:text-[11px] font-extrabold tracking-[0.16em]">${escapeHtml(item.num)}</span>
+                    <span class="pt-unit text-[9px] sm:text-[10px] font-bold tracking-[0.16em] uppercase">${escapeHtml(item.en)}</span>
+                  </div>
+                  <h3 class="pt-title text-[14px] sm:text-[16px] font-bold mt-2.5">${escapeHtml(item.kr)} <span class="text-[11px] sm:text-xs font-light opacity-70 ml-0.5">${escapeHtml(item.sub)}</span></h3>
+                  <p class="pt-desc text-[11.5px] sm:text-xs font-light mt-1.5 leading-[1.65]">${escapeHtml(item.desc)}</p>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    // 9. Concierge (#concierge)
+    if (home.concierge) {
+      const c = home.concierge;
+      setSectionVisible('#concierge', c.visible);
+      applyImageSpec(document.getElementById('cmsConciergeImg'), c);
+      const cl = document.getElementById('cmsConciergeEnLabel');
+      if (cl && c.enLabel !== undefined) cl.textContent = c.enLabel;
+      const ch = document.getElementById('cmsConciergeHeading');
+      if (ch && (c.titleLight !== undefined || c.titleBold !== undefined)) {
+        ch.innerHTML = `${escapeHtml(c.titleLight || '')} <strong class="font-extrabold">${escapeHtml(c.titleBold || '')}</strong>`;
+      }
+      const cb = document.getElementById('cmsConciergeBody');
+      if (cb && c.body !== undefined) cb.textContent = c.body;
+
+      const eqGrid = document.getElementById('cmsEtiquetteGrid');
+      if (eqGrid && Array.isArray(c.etiquette) && c.etiquette.length) {
+        eqGrid.innerHTML = c.etiquette
+          .map(
+            (e) => `
+            <div>
+              <p class="font-bold text-[#111111]"><span class="text-[#767676] mr-1.5">${escapeHtml(e.num)}</span>${escapeHtml(e.title)}</p>
+              <p class="mt-1 font-normal text-[#525252]">${escapeHtml(e.desc)}</p>
+            </div>
+          `
+          )
+          .join('');
+      }
+    }
+
+    // 10. Location visibility
+    if (home.location) {
+      setSectionVisible('#access', home.location.visible);
+    }
+
+    // 11. Footer
+    if (home.footer) {
+      const f = home.footer;
+      applyImageSpec(document.getElementById('cmsFooterImg'), f);
+      const fh = document.getElementById('cmsFooterHeading');
+      if (fh && (f.titleLight !== undefined || f.titleBold !== undefined)) {
+        fh.innerHTML = `${escapeHtml(f.titleLight || '')}<br /><strong class="font-bold">${escapeHtml(f.titleBold || '')}</strong>`;
+      }
+      const fb1 = document.getElementById('cmsFooterBody1');
+      if (fb1 && f.body1 !== undefined) fb1.textContent = f.body1;
+      const fb2 = document.getElementById('cmsFooterBody2');
+      if (fb2 && f.body2 !== undefined) fb2.textContent = f.body2;
+    }
+  }
+
+  function applySchedule(schedule) {
+    if (!schedule) return;
+    setSectionVisible('#timetable', schedule.visible);
+    const monthEl = document.getElementById('timetableMonthLabel');
+    if (monthEl && schedule.periodLabel !== undefined) monthEl.textContent = schedule.periodLabel;
+
+    const titleEl = document.getElementById('timetableTitleText');
+    if (titleEl && schedule.titleText) {
+      if (schedule.titleText.includes('시간표')) {
+        titleEl.innerHTML = escapeHtml(schedule.titleText).replace(
+          '시간표',
+          '<strong class="font-extrabold text-white">시간표</strong>'
+        );
+      } else {
+        titleEl.innerHTML = `<strong class="font-extrabold text-white">${escapeHtml(schedule.titleText)}</strong>`;
+      }
+    }
+
+    const hoursEl = document.getElementById('timetableHoursLine');
+    if (hoursEl && schedule.noticeLine !== undefined) hoursEl.textContent = schedule.noticeLine;
+
+    const subEl = document.getElementById('timetableSubNotice');
+    if (subEl && schedule.subNotice !== undefined) subEl.textContent = schedule.subNotice;
+
+    applyImageSpec(document.getElementById('timetableMainImg'), schedule);
+  }
+
+  function getTodayDateStr() {
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  function applyPopup(popup, { forceShow = false } = {}) {
+    const modal = document.getElementById('daramMainPopup');
+    if (!modal || !popup) return;
+
+    const closePopup = () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    if (!forceShow) {
+      if (!popup.enabled) {
+        closePopup();
+        return;
+      }
+      const today = getTodayDateStr();
+      if (popup.startDate && today < popup.startDate) {
+        closePopup();
+        return;
+      }
+      if (popup.endDate && today > popup.endDate) {
+        closePopup();
+        return;
+      }
+      try {
+        const dismissKey = `daram_popup_hide_${popup.id || 'default'}`;
+        if (localStorage.getItem(dismissKey) === today) {
+          closePopup();
+          return;
+        }
+      } catch {
+        // Ignore storage error
+      }
+    }
+
+    const imgWrap = document.getElementById('daramPopupImgWrap');
+    const imgEl = document.getElementById('daramPopupImg');
+    if (imgWrap && imgEl) {
+      if (popup.image) {
+        imgWrap.style.display = '';
+        imgEl.src = popup.image;
+        imgEl.alt = popup.imageAlt || popup.title || '공지 팝업';
+        imgEl.style.filter = popup.monochrome ? 'grayscale(1)' : '';
+      } else {
+        imgWrap.style.display = 'none';
+      }
+    }
+
+    const lbl = document.getElementById('daramPopupLabel');
+    if (lbl) lbl.textContent = popup.label || 'NOTICE';
+    const ttl = document.getElementById('daramPopupTitle');
+    if (ttl) ttl.textContent = popup.title || '';
+    const bdy = document.getElementById('daramPopupBody');
+    if (bdy) bdy.textContent = popup.body || '';
+
+    const ctaWrap = document.getElementById('daramPopupCtaWrap');
+    const cta = document.getElementById('daramPopupCta');
+    if (ctaWrap && cta) {
+      if (popup.linkVisible === false || !popup.linkUrl) {
+        ctaWrap.style.display = 'none';
+      } else {
+        ctaWrap.style.display = '';
+        cta.setAttribute('href', popup.linkUrl);
+        if (/^https?:\/\//i.test(popup.linkUrl)) {
+          cta.setAttribute('target', '_blank');
+          cta.setAttribute('rel', 'noopener noreferrer');
+        } else {
+          cta.removeAttribute('target');
+        }
+        const sp = cta.querySelector('span');
+        if (sp) sp.textContent = popup.linkText || '자세히 보기';
+      }
+    }
+
+    const dismissBtn = document.getElementById('daramPopupDismissTodayBtn');
+    if (dismissBtn) {
+      dismissBtn.style.display = popup.dismissTodayEnabled === false ? 'none' : '';
+      dismissBtn.onclick = () => {
+        try {
+          localStorage.setItem(`daram_popup_hide_${popup.id || 'default'}`, getTodayDateStr());
+        } catch {
+          // Ignore
+        }
+        closePopup();
+      };
+    }
+
+    const closeBtn = document.getElementById('daramPopupCloseBtn');
+    if (closeBtn) closeBtn.onclick = closePopup;
+    modal.onclick = (e) => {
+      if (e.target === modal) closePopup();
+    };
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  function applyBundle(bundle, opts = {}) {
+    if (!bundle) return;
+    currentBundle = bundle;
+    if (bundle.settings) applySettings(bundle.settings);
+    if (bundle.home) applyHome(bundle.home, bundle.stories);
+    if (bundle.schedule) applySchedule(bundle.schedule);
+    if (bundle.popup && (!isPreviewIframe || opts.forcePopup)) {
+      applyPopup(bundle.popup, { forceShow: Boolean(opts.forcePopup) });
+    }
+  }
+
+  async function fetchInitialBundle() {
+    try {
+      const res = await fetch('/api/public/bundle');
+      if (res.ok) {
+        const json = await res.json();
+        applyBundle(json);
+        return;
+      }
+    } catch {
+      // Fallback to static seed JSONs when previewing static files offline
+    }
+
+    try {
+      const [home, schedule, popup, settings, stories] = await Promise.all([
+        fetch('data/home.json').then((r) => (r.ok ? r.json() : null)),
+        fetch('data/schedule.json').then((r) => (r.ok ? r.json() : null)),
+        fetch('data/popup.json').then((r) => (r.ok ? r.json() : null)),
+        fetch('data/settings.json').then((r) => (r.ok ? r.json() : null)),
+        fetch('data/stories.json').then((r) => (r.ok ? r.json() : null))
+      ]);
+      applyBundle({ home, schedule, popup, settings, stories });
+    } catch {
+      // Built-in HTML defaults remain active
+    }
+  }
+
+  // Re-evaluate responsive PC vs Mobile image when viewport width crosses 768px
+  if (window.matchMedia) {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onViewportChange = () => {
+      if (currentBundle) applyBundle(currentBundle);
+    };
+    if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onViewportChange);
+  }
+
+  // Real-Time Visual Editor Preview Bridge (Same-Origin postMessage Only)
+  if (isPreviewIframe) {
+    window.addEventListener('message', (e) => {
+      if (e.origin !== window.location.origin) return;
+      const msg = e.data;
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'DARAM_PREVIEW_BUNDLE' && msg.payload) {
+        applyBundle(msg.payload, { forcePopup: Boolean(msg.payload.forcePopup) });
+      }
+
+      if (msg.type === 'DARAM_SCROLL_SECTION' && msg.sectionKey) {
+        const target = document.querySelector(`[data-cms-section="${msg.sectionKey}"]`);
+        if (target && !target.hidden) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          target.style.outline = '2px solid #141414';
+          target.style.outlineOffset = '-2px';
+          setTimeout(() => {
+            target.style.outline = '';
+            target.style.outlineOffset = '';
+          }, 900);
+        }
+      }
+    });
+
+    // Notify parent Visual Editor when iframe is ready
+    window.addEventListener('load', () => {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'DARAM_PREVIEW_READY' }, window.location.origin);
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', fetchInitialBundle);
+  } else {
+    fetchInitialBundle();
+  }
+})();

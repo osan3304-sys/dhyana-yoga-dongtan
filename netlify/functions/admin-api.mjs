@@ -1,0 +1,488 @@
+import crypto from 'node:crypto';
+import {
+  appendAuditLog,
+  cloneSeed,
+  collectMediaReferences,
+  CONTENT_KEYS,
+  createBackupAndPrune,
+  getCmsStore,
+  getDraftWithMeta,
+  getLiveWithMeta,
+  jsonResponse,
+  listBackups,
+  purgeCmsCache,
+  requireAdmin,
+  validateUrlsDeep
+} from './_lib.mjs';
+
+const BUILTIN_IMAGES = [
+  { url: 'images/hero-studio-watch-removed.jpg', name: '메인 히어로 마이솔 핸즈온' },
+  { url: 'images/director-kapotasana.jpg', name: '브랜드 철학 등 뒤 합장' },
+  { url: 'images/mysore-hands-on.jpg', name: '1:1 마이솔 후굴 교정' },
+  { url: 'images/mysore-adjust.jpg', name: '아쉬탕가 정렬 교정' },
+  { url: 'images/program-mysore.jpg', name: '프로그램 마이솔' },
+  { url: 'images/program-hatha.jpg', name: '프로그램 하타' },
+  { url: 'images/mudra-stillness.jpg', name: '프로그램 인요가·명상' },
+  { url: 'images/promo-dawn.jpg', name: '소식 · 장기수련 이벤트' },
+  { url: 'images/promo-bazaar.jpg', name: '소식 · 연말 바자회' },
+  { url: 'images/concierge-tea.jpg', name: '방문 상담 다담' },
+  { url: 'images/timetable-default.png', name: '기본 정규 시간표 이미지' },
+  { url: 'images/naver-studio-hall.jpg', name: '갤러리 · 메인 수련실 전경' },
+  { url: 'images/naver-kapotasana-bw.jpg', name: '갤러리 · 카포타사나 흑백' },
+  { url: 'images/naver-mudra-hands.jpg', name: '갤러리 · 무드라 손끝' },
+  { url: 'images/naver-updog-class.jpg', name: '갤러리 · 업독 그룹 수련' },
+  { url: 'images/naver-warrior-flow.jpg', name: '갤러리 · 전사 자세' },
+  { url: 'images/naver-lounge-arch.jpg', name: '갤러리 · 라운지 아치' },
+  { url: 'images/naver-forward-fold.jpg', name: '갤러리 · 파스치모타나사나' },
+  { url: 'images/naver-wheel-backbend.jpg', name: '갤러리 · 우르드바 다누라사나' },
+  { url: 'images/naver-feet-alignment.jpg', name: '갤러리 · 발끝 정렬' },
+  { url: 'images/naver-twist-balance.jpg', name: '갤러리 · 트위스트 그룹' },
+  { url: 'images/naver-workshop-gather.jpg', name: '갤러리 · 스페셜 워크숍' },
+  { url: 'images/naver-savasana-rest.jpg', name: '갤러리 · 사바아사나' },
+  { url: 'images/naver-portrait-ekapada.jpg', name: '갤러리 · 세로 집중 흑백' },
+  { url: 'images/naver-portrait-lotus.jpg', name: '갤러리 · 세로 좌법 균형' },
+  { url: 'images/naver-portrait-twist.jpg', name: '갤러리 · 세로 트위스트' },
+  { url: 'images/footer-bg.jpg', name: '푸터 기본 배경' },
+  { url: 'images/og-image.jpg', name: '카카오톡 공유 대표 OG 이미지' }
+];
+
+function verifyImageMagicBytes(buf, mime) {
+  if (!buf || buf.length < 12) return false;
+  if (mime === 'image/jpeg') {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mime === 'image/png') {
+    return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  }
+  if (mime === 'image/webp') {
+    const riff = buf.slice(0, 4).toString('ascii') === 'RIFF';
+    const webp = buf.slice(8, 12).toString('ascii') === 'WEBP';
+    return riff && webp;
+  }
+  return false;
+}
+
+async function scanAllMediaUsage(store) {
+  const refsMap = new Map();
+  for (const key of CONTENT_KEYS) {
+    const [live, draft] = await Promise.all([
+      getLiveWithMeta(store, key),
+      getDraftWithMeta(store, key)
+    ]);
+    collectMediaReferences(live?.data, `공개:${key}`, refsMap);
+    if (draft?.data) collectMediaReferences(draft.data, `임시:${key}`, refsMap);
+  }
+  return refsMap;
+}
+
+export default async (req, context) => {
+  const action = context.params?.action || '';
+  const isMutating = req.method !== 'GET';
+  const authCheck = requireAdmin(req, { mutating: isMutating });
+  if (!authCheck.ok) return authCheck.response;
+
+  const actor = authCheck.actor;
+  const store = getCmsStore();
+  const url = new URL(req.url);
+
+  // 1. Dashboard Overview
+  if (action === 'overview' && req.method === 'GET') {
+    const sections = {};
+    for (const key of CONTENT_KEYS) {
+      const [live, draft, backups] = await Promise.all([
+        getLiveWithMeta(store, key),
+        getDraftWithMeta(store, key),
+        listBackups(store, key)
+      ]);
+      sections[key] = {
+        updatedAt: live.metadata?.updatedAt || live.data?.updatedAt || '-',
+        seeded: Boolean(live.metadata?.seeded),
+        hasDraft: Boolean(draft),
+        draftUpdatedAt: draft?.metadata?.updatedAt || null,
+        backupCount: backups.length,
+        itemCount: Array.isArray(live.data?.items) ? live.data.items.length : null
+      };
+    }
+
+    const mediaIndex = (await store.get('media/index', { type: 'json' })) || [];
+    const mediaList = Array.isArray(mediaIndex) ? mediaIndex : [];
+    const totalBytes = mediaList.reduce((acc, m) => acc + (Number(m.size) || 0), 0);
+    const auditLogs = ((await store.get('logs/audit', { type: 'json' })) || []).slice(0, 25);
+
+    return jsonResponse({
+      adminId: actor,
+      sections,
+      mediaCount: mediaList.length,
+      mediaTotalBytes: totalBytes,
+      auditLogs
+    });
+  }
+
+  // 2. Read Single Content Key (live + draft + backups)
+  if (action === 'content' && req.method === 'GET') {
+    const key = url.searchParams.get('key') || '';
+    if (!CONTENT_KEYS.includes(key)) {
+      return jsonResponse({ error: 'INVALID_KEY', message: '유효하지 않은 콘텐츠 키입니다.' }, 400);
+    }
+
+    const [live, draft, backups] = await Promise.all([
+      getLiveWithMeta(store, key),
+      getDraftWithMeta(store, key),
+      listBackups(store, key)
+    ]);
+
+    return jsonResponse({
+      key,
+      live: live.data,
+      liveEtag: live.etag,
+      liveMeta: live.metadata,
+      draft: draft ? draft.data : null,
+      draftEtag: draft ? draft.etag : null,
+      draftMeta: draft ? draft.metadata : null,
+      hasDraft: Boolean(draft),
+      backups
+    });
+  }
+
+  // 3. Read Specific Backup Payload (for preview/diff)
+  if (action === 'backup-detail' && req.method === 'GET') {
+    const key = url.searchParams.get('key') || '';
+    const ts = url.searchParams.get('ts') || '';
+    if (!CONTENT_KEYS.includes(key) || !ts) {
+      return jsonResponse({ error: 'BAD_PARAMS' }, 400);
+    }
+    const snap = await store.get(`backups/${key}/${ts}.json`, { type: 'json' });
+    if (!snap) return jsonResponse({ error: 'NOT_FOUND' }, 404);
+    return jsonResponse(snap);
+  }
+
+  // 4. Save Draft (does NOT affect live public site)
+  if (action === 'draft' && req.method === 'POST') {
+    const body = await req.json();
+    const key = body.key || '';
+    const data = body.data;
+    const expectedDraftEtag = body.expectedDraftEtag || '';
+
+    if (!CONTENT_KEYS.includes(key) || !data || typeof data !== 'object') {
+      return jsonResponse({ error: 'BAD_PAYLOAD', message: '잘못된 저장 데이터입니다.' }, 400);
+    }
+
+    const urlErr = validateUrlsDeep(data);
+    if (urlErr) return jsonResponse({ error: 'INVALID_URL', message: urlErr }, 400);
+
+    if (expectedDraftEtag) {
+      const existingDraft = await getDraftWithMeta(store, key);
+      if (existingDraft && existingDraft.etag && existingDraft.etag !== expectedDraftEtag) {
+        return jsonResponse(
+          { error: 'CONFLICT', message: '다른 창에서 임시저장본이 먼저 수정되었습니다. 새로고침 후 확인해 주세요.' },
+          409
+        );
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    data.updatedAt = nowIso.slice(0, 10);
+    const writeRes = await store.setJSON(`draft/${key}`, data, {
+      metadata: { updatedAt: nowIso, updatedBy: actor }
+    });
+
+    await appendAuditLog(store, actor, 'DRAFT_SAVE', key, `${key} 임시저장`);
+    return jsonResponse({
+      ok: true,
+      draftEtag: writeRes?.etag || '',
+      updatedAt: nowIso
+    });
+  }
+
+  // 5. Discard Draft
+  if (action === 'discard-draft' && req.method === 'POST') {
+    const body = await req.json();
+    const key = body.key || '';
+    if (!CONTENT_KEYS.includes(key)) {
+      return jsonResponse({ error: 'INVALID_KEY' }, 400);
+    }
+    await store.delete(`draft/${key}`);
+    await appendAuditLog(store, actor, 'DRAFT_DISCARD', key, `${key} 임시저장 취소`);
+    return jsonResponse({ ok: true });
+  }
+
+  // 6. Publish to Live (auto-backup previous live -> keep 10 -> update live -> delete draft -> purge CDN)
+  if (action === 'publish' && req.method === 'POST') {
+    const body = await req.json();
+    const key = body.key || '';
+    const data = body.data;
+    const expectedLiveEtag = body.expectedLiveEtag || '';
+
+    if (!CONTENT_KEYS.includes(key) || !data || typeof data !== 'object') {
+      return jsonResponse({ error: 'BAD_PAYLOAD', message: '잘못된 공개 데이터입니다.' }, 400);
+    }
+
+    const urlErr = validateUrlsDeep(data);
+    if (urlErr) return jsonResponse({ error: 'INVALID_URL', message: urlErr }, 400);
+
+    const currentLive = await getLiveWithMeta(store, key);
+    if (
+      expectedLiveEtag &&
+      expectedLiveEtag !== 'seed' &&
+      currentLive.etag !== 'seed' &&
+      currentLive.etag &&
+      currentLive.etag !== expectedLiveEtag
+    ) {
+      return jsonResponse(
+        { error: 'CONFLICT', message: '다른 관리자가 먼저 공개본을 변경했습니다. 새로고침 후 다시 시도해 주세요.' },
+        409
+      );
+    }
+
+    await createBackupAndPrune(store, key, currentLive.data, actor);
+
+    const nowIso = new Date().toISOString();
+    data.updatedAt = nowIso.slice(0, 10);
+    const writeRes = await store.setJSON(`live/${key}`, data, {
+      metadata: { updatedAt: nowIso, updatedBy: actor }
+    });
+    await store.delete(`draft/${key}`);
+    await purgeCmsCache(['daram-public', `daram-${key}`]);
+    await appendAuditLog(store, actor, 'PUBLISH', key, `${key} 홈페이지 실제 공개 반영`);
+
+    const backups = await listBackups(store, key);
+    return jsonResponse({
+      ok: true,
+      liveEtag: writeRes?.etag || '',
+      updatedAt: nowIso,
+      backups
+    });
+  }
+
+  // 7. Reset to Factory Seed (into Draft for safe preview)
+  if (action === 'reset-default' && req.method === 'POST') {
+    const body = await req.json();
+    const key = body.key || '';
+    if (!CONTENT_KEYS.includes(key)) {
+      return jsonResponse({ error: 'INVALID_KEY' }, 400);
+    }
+    const seedData = cloneSeed(key);
+    const nowIso = new Date().toISOString();
+    const writeRes = await store.setJSON(`draft/${key}`, seedData, {
+      metadata: { updatedAt: nowIso, updatedBy: actor }
+    });
+    await appendAuditLog(store, actor, 'RESET_SEED', key, `${key} 초기 기본값을 임시저장본으로 불러옴`);
+    return jsonResponse({ ok: true, draft: seedData, draftEtag: writeRes?.etag || '' });
+  }
+
+  // 8. Restore Previous Backup Version (into Live or Draft)
+  if (action === 'restore' && req.method === 'POST') {
+    const body = await req.json();
+    const key = body.key || '';
+    const ts = body.ts || '';
+    const mode = body.mode === 'publish' ? 'publish' : 'draft';
+
+    if (!CONTENT_KEYS.includes(key) || !ts) {
+      return jsonResponse({ error: 'BAD_PARAMS' }, 400);
+    }
+
+    const snap = await store.get(`backups/${key}/${ts}.json`, { type: 'json' });
+    if (!snap || !snap.data) {
+      return jsonResponse({ error: 'NOT_FOUND', message: '선택한 백업 버전을 찾을 수 없습니다.' }, 404);
+    }
+
+    const nowIso = new Date().toISOString();
+    if (mode === 'publish') {
+      const currentLive = await getLiveWithMeta(store, key);
+      await createBackupAndPrune(store, key, currentLive.data, actor);
+      const writeRes = await store.setJSON(`live/${key}`, snap.data, {
+        metadata: { updatedAt: nowIso, updatedBy: actor, restoredFrom: ts }
+      });
+      await store.delete(`draft/${key}`);
+      await purgeCmsCache(['daram-public', `daram-${key}`]);
+      await appendAuditLog(store, actor, 'RESTORE_PUBLISH', key, `${ts} 버전으로 즉시 복원 공개`);
+      return jsonResponse({ ok: true, data: snap.data, liveEtag: writeRes?.etag || '' });
+    }
+
+    const writeRes = await store.setJSON(`draft/${key}`, snap.data, {
+      metadata: { updatedAt: nowIso, updatedBy: actor, restoredFrom: ts }
+    });
+    await appendAuditLog(store, actor, 'RESTORE_DRAFT', key, `${ts} 버전을 임시저장본으로 복원`);
+    return jsonResponse({ ok: true, data: snap.data, draftEtag: writeRes?.etag || '' });
+  }
+
+  // 9. Media List + Usage Reference Tracking
+  if (action === 'media' && req.method === 'GET') {
+    const rawList = (await store.get('media/index', { type: 'json' })) || [];
+    const uploaded = Array.isArray(rawList) ? rawList : [];
+    const usageMap = await scanAllMediaUsage(store);
+
+    const items = uploaded.map((m) => ({
+      ...m,
+      usedIn: Array.from(usageMap.get(m.id) || [])
+    }));
+
+    return jsonResponse({
+      uploaded: items,
+      builtin: BUILTIN_IMAGES
+    });
+  }
+
+  // 10. Media Upload (Base64 JSON after client Canvas WebP/JPEG optimization)
+  if (action === 'media' && req.method === 'POST') {
+    const body = await req.json();
+    const mime = String(body.mime || '').toLowerCase();
+    const allowedMimes = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' };
+    if (!allowedMimes[mime]) {
+      return jsonResponse({ error: 'UNSUPPORTED_TYPE', message: 'JPG, PNG, WEBP 이미지만 업로드할 수 있습니다.' }, 400);
+    }
+
+    const b64 = String(body.base64 || '').replace(/^data:image\/[a-z+]+;base64,/i, '');
+    if (!b64) {
+      return jsonResponse({ error: 'EMPTY_FILE', message: '업로드할 파일 데이터가 없습니다.' }, 400);
+    }
+
+    const buf = Buffer.from(b64, 'base64');
+    if (buf.length > 4.5 * 1024 * 1024) {
+      return jsonResponse({ error: 'FILE_TOO_LARGE', message: '최적화 후 이미지 용량은 4.5MB 이하여야 합니다.' }, 413);
+    }
+
+    if (!verifyImageMagicBytes(buf, mime)) {
+      return jsonResponse({ error: 'CORRUPT_IMAGE', message: '유효한 이미지 파일 형식이 아닙니다.' }, 400);
+    }
+
+    const ext = allowedMimes[mime];
+    const id = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
+    const originalName = String(body.name || id).slice(0, 80);
+    const width = Number(body.width) || 0;
+    const height = Number(body.height) || 0;
+
+    const arrayBuf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    await store.set(`media/${id}`, arrayBuf, {
+      metadata: { mime, originalName, width, height, uploadedBy: actor }
+    });
+
+    const rawList = (await store.get('media/index', { type: 'json' })) || [];
+    const list = Array.isArray(rawList) ? rawList : [];
+    const entry = {
+      id,
+      url: `/api/media-file/${id}`,
+      name: originalName,
+      mime,
+      size: buf.length,
+      width,
+      height,
+      uploadedAt: new Date().toISOString()
+    };
+    list.unshift(entry);
+    await store.setJSON('media/index', list);
+    await appendAuditLog(store, actor, 'MEDIA_UPLOAD', id, `${originalName} (${Math.round(buf.length / 1024)}KB)`);
+
+    return jsonResponse({ ok: true, media: entry });
+  }
+
+  // 11. Media Delete (strictly blocks if currently referenced in live or draft!)
+  if (action === 'media' && req.method === 'DELETE') {
+    const id = url.searchParams.get('id') || '';
+    if (!id) return jsonResponse({ error: 'MISSING_ID' }, 400);
+
+    const usageMap = await scanAllMediaUsage(store);
+    const refs = Array.from(usageMap.get(id) || []);
+    if (refs.length > 0) {
+      return jsonResponse(
+        {
+          error: 'MEDIA_IN_USE',
+          message: `현재 사용 중인 이미지는 삭제할 수 없습니다. 사용 위치: ${refs.join(', ')}`,
+          usedIn: refs
+        },
+        409
+      );
+    }
+
+    await store.delete(`media/${id}`);
+    const rawList = (await store.get('media/index', { type: 'json' })) || [];
+    const nextList = (Array.isArray(rawList) ? rawList : []).filter((m) => m.id !== id);
+    await store.setJSON('media/index', nextList);
+    await purgeCmsCache([`media-${id}`]);
+    await appendAuditLog(store, actor, 'MEDIA_DELETE', id, '미사용 미디어 삭제');
+
+    return jsonResponse({ ok: true });
+  }
+
+  // 12. Full Client Netlify Account Migration Export
+  if (action === 'export' && req.method === 'GET') {
+    const live = {};
+    const draft = {};
+    for (const key of CONTENT_KEYS) {
+      const l = await getLiveWithMeta(store, key);
+      const d = await getDraftWithMeta(store, key);
+      live[key] = l.data;
+      if (d?.data) draft[key] = d.data;
+    }
+
+    const mediaIndex = (await store.get('media/index', { type: 'json' })) || [];
+    const mediaFiles = [];
+    for (const m of Array.isArray(mediaIndex) ? mediaIndex : []) {
+      const bin = await store.get(`media/${m.id}`, { type: 'arrayBuffer' });
+      if (bin) {
+        mediaFiles.push({
+          id: m.id,
+          mime: m.mime,
+          base64: Buffer.from(bin).toString('base64')
+        });
+      }
+    }
+
+    await appendAuditLog(store, actor, 'EXPORT_BUNDLE', 'system', '클라이언트 이관용 전체 백업 패키지 내보내기');
+    return jsonResponse({
+      cms: 'DARAM CMS 1.0 — Netlify Edition',
+      exportedAt: new Date().toISOString(),
+      live,
+      draft,
+      mediaIndex,
+      mediaFiles
+    });
+  }
+
+  // 13. Full Client Netlify Account Migration Import
+  if (action === 'import' && req.method === 'POST') {
+    const pkg = await req.json();
+    if (!pkg || !pkg.live || typeof pkg.live !== 'object') {
+      return jsonResponse({ error: 'INVALID_PACKAGE', message: '유효한 DARAM CMS 백업 파일이 아닙니다.' }, 400);
+    }
+
+    const nowIso = new Date().toISOString();
+    for (const key of CONTENT_KEYS) {
+      if (pkg.live[key]) {
+        const err = validateUrlsDeep(pkg.live[key]);
+        if (err) return jsonResponse({ error: 'INVALID_URL', message: err }, 400);
+        await store.setJSON(`live/${key}`, pkg.live[key], {
+          metadata: { updatedAt: nowIso, updatedBy: actor, imported: true }
+        });
+      }
+      if (pkg.draft?.[key]) {
+        await store.setJSON(`draft/${key}`, pkg.draft[key], {
+          metadata: { updatedAt: nowIso, updatedBy: actor, imported: true }
+        });
+      }
+    }
+
+    if (Array.isArray(pkg.mediaIndex)) {
+      await store.setJSON('media/index', pkg.mediaIndex);
+    }
+    if (Array.isArray(pkg.mediaFiles)) {
+      for (const f of pkg.mediaFiles) {
+        if (!f.id || !f.base64 || !/^[a-zA-Z0-9_\-\.]+$/.test(f.id)) continue;
+        const buf = Buffer.from(f.base64, 'base64');
+        const arrayBuf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+        await store.set(`media/${f.id}`, arrayBuf, { metadata: { mime: f.mime || 'image/webp' } });
+      }
+    }
+
+    await purgeCmsCache(['daram-public', 'daram-media']);
+    await appendAuditLog(store, actor, 'IMPORT_BUNDLE', 'system', '전체 백업 패키지 가져오기 및 복원 완료');
+
+    return jsonResponse({ ok: true });
+  }
+
+  return jsonResponse({ error: 'UNKNOWN_ACTION' }, 404);
+};
+
+export const config = {
+  path: '/api/admin/:action'
+};

@@ -1,4 +1,5 @@
-.DS_Store
-Thumbs.db
-*.zip
-*.log
+node_modules/
+dist/
+.netlify/
+.env
+.env.*

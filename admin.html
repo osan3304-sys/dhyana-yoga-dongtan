@@ -3,649 +3,213 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>D H Y A N A _ Y O G A | 시간표 관리자 어드민</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@200;300;400;500;700;800;900&display=swap" rel="stylesheet" />
-  <style>
-    body {
-      font-family: 'Noto Sans KR', sans-serif;
-      background-color: #F4F4F4;
-      color: #111111;
-    }
-    .mono-input {
-      width: 100%;
-      background: #F4F4F4;
-      border: 1px solid #DCDCDC;
-      padding: 0.6rem 0.85rem;
-      font-size: 0.875rem;
-      color: #111111;
-      outline: none;
-      transition: border-color 0.2s, background-color 0.2s;
-    }
-    .mono-input:focus {
-      background: #FFFFFF;
-      border-color: #111111;
-    }
-    .mono-btn-dark {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.4rem;
-      background: #111111;
-      color: #FFFFFF;
-      border: 1px solid #111111;
-      padding: 0.6rem 1.1rem;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      transition: all 0.2s;
-      cursor: pointer;
-    }
-    .mono-btn-dark:hover {
-      background: #2C2C2C;
-      border-color: #2C2C2C;
-    }
-    .mono-btn-outline {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.4rem;
-      background: #FFFFFF;
-      color: #111111;
-      border: 1px solid #CCCCCC;
-      padding: 0.6rem 1.1rem;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      transition: all 0.2s;
-      cursor: pointer;
-    }
-    .mono-btn-outline:hover {
-      border-color: #111111;
-      background: #F9F9F9;
-    }
-  </style>
-</head>
-<body class="min-h-screen flex flex-col">
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>DARAM CMS 1.0 — 디야나요가 동탄점 관리자</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="/images/dhyana-favicon.png" />
 
-  <!-- PIN LOGIN GATE -->
-  <div id="pinGate" class="fixed inset-0 z-50 bg-[#111111] text-white flex items-center justify-center p-6">
-    <div class="w-full max-w-sm bg-[#1A1A1A] border border-white/15 p-8 sm:p-10 space-y-6 text-center">
-      <div>
-        <p class="text-[11px] font-bold tracking-[0.28em] text-[#A3A3A3] uppercase">DHYANA_YOGA</p>
-        <h1 class="text-2xl font-extralight text-white mt-2">
-          시간표 <strong class="font-extrabold">관리자</strong>
-        </h1>
-        <p class="text-xs font-light text-white/55 mt-2">매월 정규 수련 시간표를 편집하고 배포할 수 있습니다.</p>
+  <!-- Pretendard Variable Font -->
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="admin.css?v=1" />
+</head>
+<body>
+
+  <!-- ==================== 1. AUTHENTICATION & ENV SETUP GATE ==================== -->
+  <div id="loginGate" class="cms-gate">
+    <div class="cms-gate-box">
+      <div class="cms-gate-brand">
+        <img src="images/daram-cms-logo.png" alt="DARAM CMS 1.0" class="cms-logo-img" />
+        <p class="cms-gate-target">DHYANA_YOGA DONGTAN · NETLIFY EDITION</p>
       </div>
 
-      <form id="pinForm" class="space-y-4">
-        <input
-          type="password"
-          id="pinInput"
-          maxlength="8"
-          inputmode="numeric"
-          placeholder="관리자 PIN 입력 (기본: 1920)"
-          class="w-full bg-[#111111] border border-white/20 px-4 py-3 text-center text-white tracking-[0.3em] text-sm focus:outline-none focus:border-white"
-          required
-        />
-        <p id="pinError" class="hidden text-xs text-[#D4D4D4]">PIN 번호가 올바르지 않습니다.</p>
-        <button type="submit" class="w-full bg-white text-[#111111] py-3 text-xs font-extrabold tracking-[0.14em] uppercase hover:bg-[#E5E5E5] transition-colors cursor-pointer">
+      <!-- Standard Login Form -->
+      <form id="loginForm" class="cms-login-form" autocomplete="on">
+        <div class="cms-field">
+          <label for="loginId" class="cms-label">관리자 아이디</label>
+          <input type="text" id="loginId" name="username" autocomplete="username" required placeholder="관리자 ID 입력" class="cms-input" />
+        </div>
+        <div class="cms-field">
+          <label for="loginPassword" class="cms-label">비밀번호</label>
+          <input type="password" id="loginPassword" name="password" autocomplete="current-password" required placeholder="비밀번호 입력" class="cms-input" />
+        </div>
+        <p id="loginErrorMsg" class="cms-error-msg" hidden></p>
+        <button type="submit" id="loginSubmitBtn" class="cms-btn cms-btn-primary cms-btn-block">
           관리자 로그인
         </button>
       </form>
 
-      <div class="pt-3 border-t border-white/10">
-        <a href="index.html" class="text-[11px] text-white/55 hover:text-white transition-colors">← 홈페이지로 돌아가기</a>
-      </div>
-    </div>
-  </div>
-
-  <!-- TOP ADMIN HEADER -->
-  <header class="sticky top-0 z-30 bg-[#111111] text-white border-b border-white/10">
-    <div class="max-w-[1440px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-4">
-        <a href="index.html" class="text-xs sm:text-sm font-bold tracking-[0.26em] text-white whitespace-nowrap">DHYANA_YOGA</a>
-        <span class="hidden sm:inline-block text-[11px] font-light text-white/45 border-l border-white/15 pl-4">월간 시간표 관리자</span>
-      </div>
-
-      <div class="flex items-center gap-2 sm:gap-2.5">
-        <a href="index.html#timetable" target="_blank" class="px-3 py-1.5 border border-white/25 text-[11px] font-bold text-white/85 hover:bg-white hover:text-[#111111] transition-colors">
-          홈페이지 미리보기 ↗
-        </a>
-        <button id="savePreviewBtn" type="button" class="px-3.5 py-1.5 bg-white text-[#111111] text-[11px] font-extrabold hover:bg-[#E5E5E5] transition-colors cursor-pointer">
-          미리보기 저장
-        </button>
-        <button id="downloadJsonBtn" type="button" class="px-3.5 py-1.5 bg-[#333333] text-white border border-white/20 text-[11px] font-bold hover:bg-[#4A4A4A] transition-colors cursor-pointer">
-          timetable.json 다운로드
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- STATUS TOAST -->
-  <div id="toastBar" class="hidden fixed bottom-6 right-6 z-50 bg-[#111111] text-white border border-white/20 px-5 py-3 text-xs font-medium shadow-2xl"></div>
-
-  <!-- MAIN ADMIN WORKSPACE -->
-  <main class="flex-1 max-w-[1440px] w-full mx-auto px-5 sm:px-8 py-8 space-y-8">
-
-    <!-- Guide Banner -->
-    <section class="bg-[#181818] text-white p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-      <div class="space-y-1">
-        <p class="text-[11px] font-bold tracking-[0.18em] uppercase text-[#A3A3A3]">MONTHLY TIMETABLE WORKFLOW</p>
-        <p class="text-xs sm:text-[13px] font-light text-white/85 leading-relaxed">
-          <strong class="font-bold text-white">1) 월·수업 편집</strong> → <strong class="font-bold text-white">2) [미리보기 저장]</strong>으로 홈페이지에서 바로 확인 → <strong class="font-bold text-white">3) [timetable.json 다운로드]</strong> 후 <code class="px-1.5 py-0.5 bg-white/10 text-white text-[11px]">data/timetable.json</code> 교체 배포 시 모든 방문자에게 반영됩니다.
+      <!-- Setup Guide Panel (Shown automatically if Netlify env vars are not set yet) -->
+      <div id="setupRequiredPanel" class="cms-setup-panel" hidden>
+        <p class="cms-setup-badge">초기 환경변수 설정 안내</p>
+        <p class="cms-setup-desc">
+          보안을 위해 소스코드에 비밀번호를 저장하지 않습니다.<br />
+          Netlify 대시보드 <strong>Project configuration → Environment variables</strong>에 아래 3개 변수를 등록한 뒤 재배포(또는 함수 재호출)해 주세요.
         </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <label class="px-3 py-1.5 border border-white/25 text-[11px] font-bold text-white/85 hover:bg-white hover:text-[#111111] transition-colors cursor-pointer">
-          JSON 불러오기
-          <input id="importJsonInput" type="file" accept=".json" class="hidden" />
-        </label>
-        <button id="clearPreviewBtn" type="button" class="px-3 py-1.5 border border-white/20 text-[11px] font-light text-white/70 hover:text-white hover:border-white/50 transition-colors cursor-pointer">
-          미리보기 해제
-        </button>
-        <button id="resetDefaultBtn" type="button" class="px-3 py-1.5 border border-white/20 text-[11px] font-light text-white/70 hover:text-white hover:border-white/50 transition-colors cursor-pointer">
-          12월 기본값 복원
-        </button>
-      </div>
-    </section>
-
-    <!-- 1. Monthly Meta Settings -->
-    <section class="bg-white border border-[#E2E2E2] p-6 space-y-4">
-      <div class="flex items-center justify-between pb-3 border-b border-[#EAEAEA]">
-        <h2 class="text-base font-extrabold text-[#111111]">1. 적용 월 및 운영시간 설정</h2>
-        <span id="previewStateTag" class="text-[11px] font-medium text-[#767676]">불러오는 중...</span>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div>
-          <label for="monthLabelInput" class="block text-[11px] font-bold tracking-[0.08em] text-[#525252] mb-1.5">적용 월 (예: 12월, 1월)</label>
-          <select id="monthLabelInput" class="mono-input cursor-pointer">
-            <option value="1월">1월</option>
-            <option value="2월">2월</option>
-            <option value="3월">3월</option>
-            <option value="4월">4월</option>
-            <option value="5월">5월</option>
-            <option value="6월">6월</option>
-            <option value="7월">7월</option>
-            <option value="8월">8월</option>
-            <option value="9월">9월</option>
-            <option value="10월">10월</option>
-            <option value="11월">11월</option>
-            <option value="12월" selected>12월</option>
-          </select>
+        <div class="cms-setup-vars">
+          <div><code>DARAM_ADMIN_ID</code><span>관리자 로그인 아이디 (예: <code>dhyana</code>)</span></div>
+          <div><code>DARAM_ADMIN_PASSWORD</code><span>관리자 비밀번호 평문 <em>또는</em> <code>DARAM_ADMIN_PASS_HASH</code>(SHA-256)</span></div>
+          <div><code>DARAM_SESSION_SECRET</code><span>16자 이상의 임의 비밀 문자열 (쿠키 서명용)</span></div>
         </div>
-        <div>
-          <label for="hoursWeekdayInput" class="block text-[11px] font-bold tracking-[0.08em] text-[#525252] mb-1.5">평일 운영시간</label>
-          <input id="hoursWeekdayInput" type="text" class="mono-input" value="평일 05:00–22:00" />
-        </div>
-        <div>
-          <label for="hoursWeekendInput" class="block text-[11px] font-bold tracking-[0.08em] text-[#525252] mb-1.5">주말 운영시간</label>
-          <input id="hoursWeekendInput" type="text" class="mono-input" value="토·일 06:00–11:00" />
-        </div>
-        <div>
-          <label for="hoursNoteInput" class="block text-[11px] font-bold tracking-[0.08em] text-[#525252] mb-1.5">보조 안내 문구</label>
-          <input id="hoursNoteInput" type="text" class="mono-input" value="(일 19:00 주말요가)" />
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. Weekday Matrix Editor -->
-    <section class="bg-white border border-[#E2E2E2] p-6 space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#EAEAEA]">
-        <div>
-          <h2 class="text-base font-extrabold text-[#111111]">2. 평일 시간표 편집 (월 ~ 금)</h2>
-          <p class="text-xs font-light text-[#767676] mt-0.5">각 요일 칸을 클릭하면 수업명·시간·카테고리를 바로 수정하거나 비울 수 있습니다.</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="addTimeRow(0)" class="mono-btn-outline">+ AM 행 추가</button>
-          <button type="button" onclick="addTimeRow(1)" class="mono-btn-outline">+ PM 행 추가</button>
-        </div>
-      </div>
-
-      <div id="adminWeekdayContainer" class="space-y-6 overflow-x-auto"></div>
-    </section>
-
-    <!-- 3. Weekend Schedule Editor -->
-    <section class="bg-white border border-[#E2E2E2] p-6 space-y-5">
-      <div class="pb-3 border-b border-[#EAEAEA]">
-        <h2 class="text-base font-extrabold text-[#111111]">3. 주말 · 특강 시간표 편집 (토 · 일)</h2>
-        <p class="text-xs font-light text-[#767676] mt-0.5">주말 오전/저녁 요가 및 월간 특강·키즈요가 일정을 추가·수정할 수 있습니다.</p>
-      </div>
-
-      <div id="adminWeekendContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
-    </section>
-
-  </main>
-
-  <!-- CELL EDIT MODAL -->
-  <div id="cellModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-    <div class="bg-white border border-[#CCCCCC] w-full max-w-md p-6 sm:p-8 space-y-5 shadow-2xl">
-      <div class="flex items-center justify-between pb-3 border-b border-[#EAEAEA]">
-        <h3 id="cellModalTitle" class="text-base font-extrabold text-[#111111]">수업 편집</h3>
-        <button type="button" onclick="closeCellModal()" class="text-[#767676] hover:text-[#111111] text-lg font-light cursor-pointer">✕</button>
-      </div>
-
-      <form id="cellForm" class="space-y-4">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="cellTime" class="block text-[11px] font-bold text-[#525252] mb-1">시작 시간 *</label>
-            <input id="cellTime" type="text" required placeholder="05:20" class="mono-input" />
+        <div class="cms-hash-helper">
+          <label class="cms-label">SHA-256 해시 생성 도우미 (클라이언트 이관용)</label>
+          <div class="cms-row-gap">
+            <input type="text" id="gateHashInput" placeholder="변환할 비밀번호 입력 (서버로 전송되지 않음)" class="cms-input" />
+            <button type="button" id="gateHashBtn" class="cms-btn cms-btn-outline">해시 생성</button>
           </div>
-          <div>
-            <label for="cellCategory" class="block text-[11px] font-bold text-[#525252] mb-1">카테고리 *</label>
-            <select id="cellCategory" class="mono-input cursor-pointer">
-              <option value="mysore">마이솔</option>
-              <option value="hatha">하타 · 심화</option>
-              <option value="ashtanga">아쉬탕가</option>
-              <option value="alignment">인지 · 아비야사</option>
-              <option value="weekend">주말 · 특강</option>
-            </select>
-          </div>
+          <input type="text" id="gateHashOutput" readonly placeholder="생성된 DARAM_ADMIN_PASS_HASH 값" class="cms-input cms-mono" hidden />
         </div>
+      </div>
 
-        <div>
-          <label for="cellTitle" class="block text-[11px] font-bold text-[#525252] mb-1">수업명 *</label>
-          <input id="cellTitle" type="text" required placeholder="예: 하타-심화, 마이솔, 아쉬탕가" class="mono-input" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="cellMeta" class="block text-[11px] font-bold text-[#525252] mb-1">부가 설명 (선택)</label>
-            <input id="cellMeta" type="text" placeholder="예: 70분, 정렬 / 균형" class="mono-input" />
-          </div>
-          <div>
-            <label for="cellBadge" class="block text-[11px] font-bold text-[#525252] mb-1">배지 (선택)</label>
-            <input id="cellBadge" type="text" placeholder="예: 90분, NEW, MONTHLY" class="mono-input" />
-          </div>
-        </div>
-
-        <div class="pt-2 flex items-center justify-between gap-2">
-          <button type="button" id="deleteCellBtn" class="px-3.5 py-2.5 border border-[#CCCCCC] text-xs font-bold text-[#666666] hover:border-[#111111] hover:text-[#111111] transition-colors cursor-pointer">
-            비우기 (휴강)
-          </button>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="closeCellModal()" class="mono-btn-outline">취소</button>
-            <button type="submit" class="mono-btn-dark">적용</button>
-          </div>
-        </div>
-      </form>
+      <div class="cms-gate-footer">
+        <a href="index.html" target="_blank" rel="noopener noreferrer">홈페이지 바로가기 ↗</a>
+        <span>보안 쿠키 인증 (HttpOnly · SameSite=Strict)</span>
+      </div>
     </div>
   </div>
 
-  <script>
-    const ADMIN_PIN = '1920';
-    const STORAGE_KEY = 'dhyana_timetable_v1';
-    const DAYS = [
-      { key: 'MON', kr: '월' },
-      { key: 'TUE', kr: '화' },
-      { key: 'WED', kr: '수' },
-      { key: 'THU', kr: '목' },
-      { key: 'FRI', kr: '금' }
-    ];
-    const CATEGORY_LABELS = {
-      mysore: '마이솔',
-      hatha: '하타·심화',
-      ashtanga: '아쉬탕가',
-      alignment: '인지·아비야사',
-      weekend: '주말·특강'
-    };
+  <!-- ==================== 2. EXTENSIBLE 3-ZONE APP SHELL ==================== -->
+  <div id="cmsShell" class="cms-shell" hidden>
 
-    let state = null;
-    let editContext = null;
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="cms-sidebar-backdrop" hidden></div>
 
-    // PIN Gate
-    const pinGate = document.getElementById('pinGate');
-    if (sessionStorage.getItem('dhyana_admin_unlocked') === '1') {
-      pinGate.classList.add('hidden');
-    }
-    document.getElementById('pinForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const val = document.getElementById('pinInput').value.trim();
-      if (val === ADMIN_PIN) {
-        sessionStorage.setItem('dhyana_admin_unlocked', '1');
-        pinGate.classList.add('hidden');
-      } else {
-        document.getElementById('pinError').classList.remove('hidden');
-      }
-    });
+    <!-- ZONE 1: Left Fixed Dark Sidebar (248px, #141414) -->
+    <aside id="cmsSidebar" class="cms-sidebar" aria-label="관리자 메뉴">
+      <div class="cms-sidebar-header">
+        <a href="#/dashboard" class="cms-sidebar-logo-link" aria-label="DARAM CMS 1.0 대시보드">
+          <img src="images/daram-cms-logo.png" alt="DARAM CMS 1.0" class="cms-sidebar-logo" />
+        </a>
+        <button type="button" id="closeSidebarMobileBtn" class="cms-icon-btn cms-mobile-only" aria-label="메뉴 닫기">✕</button>
+      </div>
 
-    function showToast(msg) {
-      const bar = document.getElementById('toastBar');
-      bar.textContent = msg;
-      bar.classList.remove('hidden');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => bar.classList.add('hidden'), 3200);
-    }
+      <div class="cms-sidebar-site">
+        <span class="cms-site-dot"></span>
+        <span class="cms-site-name">디야나요가 동탄점</span>
+      </div>
 
-    async function loadInitialData(forceServer = false) {
-      const tag = document.getElementById('previewStateTag');
-      if (!forceServer) {
-        try {
-          const localRaw = localStorage.getItem(STORAGE_KEY);
-          if (localRaw) {
-            state = JSON.parse(localRaw);
-            tag.textContent = '브라우저 미리보기 데이터 편집 중';
-            syncMetaInputs();
-            renderAll();
-            return;
-          }
-        } catch (e) {}
-      }
+      <nav id="cmsNavGroups" class="cms-nav" aria-label="모듈 내비게이션">
+        <!-- Populated dynamically from DARAM_MODULES registry -->
+      </nav>
 
-      try {
-        const res = await fetch(`data/timetable.json?ts=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        state = await res.json();
-        tag.textContent = `라이브 data/timetable.json 기준 (${state.monthLabel || '12월'})`;
-      } catch (e) {
-        showToast('data/timetable.json을 불러오지 못했습니다.');
-        return;
-      }
-      syncMetaInputs();
-      renderAll();
-    }
-
-    function syncMetaInputs() {
-      document.getElementById('monthLabelInput').value = state.monthLabel || '12월';
-      document.getElementById('hoursWeekdayInput').value = state.hoursWeekday || '평일 05:00–22:00';
-      document.getElementById('hoursWeekendInput').value = state.hoursWeekend || '토·일 06:00–11:00';
-      document.getElementById('hoursNoteInput').value = state.hoursNote || '(일 19:00 주말요가)';
-    }
-
-    function collectMetaInputs() {
-      state.monthLabel = document.getElementById('monthLabelInput').value.trim() || '12월';
-      state.hoursWeekday = document.getElementById('hoursWeekdayInput').value.trim();
-      state.hoursWeekend = document.getElementById('hoursWeekendInput').value.trim();
-      state.hoursNote = document.getElementById('hoursNoteInput').value.trim();
-      state.updatedAt = new Date().toISOString().slice(0, 10);
-    }
-
-    function renderAll() {
-      renderWeekdayEditor();
-      renderWeekendEditor();
-    }
-
-    function renderWeekdayEditor() {
-      const container = document.getElementById('adminWeekdayContainer');
-      container.innerHTML = state.weekdayMatrix.map((group, gIdx) => `
-        <div class="border border-[#E2E2E2]">
-          <div class="bg-[#181818] text-white px-4 py-2.5 flex items-center justify-between">
-            <span class="text-xs font-extrabold tracking-[0.14em] uppercase">${group.periodLabel}</span>
-            <span class="text-[11px] font-light text-white/55">${group.rows.length}개 시간대</span>
-          </div>
-          <table class="w-full min-w-[760px] border-collapse text-left">
-            <thead>
-              <tr class="bg-[#F4F4F4] border-b border-[#E2E2E2] text-[11px] font-bold text-[#525252]">
-                <th class="p-3 w-[160px] border-r border-[#E2E2E2]">시간대</th>
-                ${DAYS.map((d) => `<th class="p-3 border-r border-[#E2E2E2] text-center">${d.kr} (${d.key})</th>`).join('')}
-                <th class="p-3 w-[56px] text-center">삭제</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#EAEAEA]">
-              ${group.rows.map((row, rIdx) => `
-                <tr>
-                  <td class="p-2.5 border-r border-[#EAEAEA] bg-[#FAFAFA] align-top">
-                    <input
-                      type="text"
-                      value="${row.timeLabel || ''}"
-                      onchange="updateRowField(${gIdx}, ${rIdx}, 'timeLabel', this.value)"
-                      class="w-full bg-white border border-[#DCDCDC] px-2 py-1 text-xs font-extrabold text-[#111111]"
-                      placeholder="10:00"
-                    />
-                    <input
-                      type="text"
-                      value="${row.subLabel || ''}"
-                      onchange="updateRowField(${gIdx}, ${rIdx}, 'subLabel', this.value)"
-                      class="w-full bg-white border border-[#E5E5E5] px-2 py-1 text-[11px] text-[#666666] mt-1"
-                      placeholder="오전 정규"
-                    />
-                  </td>
-                  ${DAYS.map((d) => {
-                    const cell = row.cells[d.key];
-                    if (!cell) {
-                      return `
-                        <td class="p-2 border-r border-[#EAEAEA] text-center align-middle">
-                          <button type="button" onclick="openWeekdayCell(${gIdx}, ${rIdx}, '${d.key}')" class="w-full py-4 border border-dashed border-[#D4D4D4] text-[11px] text-[#999999] hover:border-[#111111] hover:text-[#111111] transition-colors cursor-pointer">
-                            + 수업 추가
-                          </button>
-                        </td>
-                      `;
-                    }
-                    return `
-                      <td class="p-2 border-r border-[#EAEAEA] align-top">
-                        <button type="button" onclick="openWeekdayCell(${gIdx}, ${rIdx}, '${d.key}')" class="w-full text-left p-2.5 bg-[#F8F8F8] hover:bg-[#111111] hover:text-white border border-[#E5E5E5] transition-colors group cursor-pointer">
-                          <div class="flex items-center justify-between gap-1">
-                            <span class="text-[10px] font-bold text-[#767676] group-hover:text-[#CFCFCF]">${cell.time}</span>
-                            ${cell.badge ? `<span class="text-[9px] font-bold px-1.5 py-0.5 border border-[#CCCCCC] group-hover:border-white/40">${cell.badge}</span>` : ''}
-                          </div>
-                          <p class="text-[13px] font-bold mt-1">${cell.title}</p>
-                          ${cell.meta ? `<p class="text-[11px] font-light text-[#666666] group-hover:text-white/70 mt-0.5">${cell.meta}</p>` : ''}
-                          <p class="text-[9.5px] tracking-wider uppercase text-[#888888] group-hover:text-white/55 mt-1.5">${CATEGORY_LABELS[cell.category] || cell.category}</p>
-                        </button>
-                      </td>
-                    `;
-                  }).join('')}
-                  <td class="p-2 text-center align-middle">
-                    <button type="button" onclick="deleteTimeRow(${gIdx}, ${rIdx})" title="행 삭제" class="text-xs text-[#999999] hover:text-[#111111] px-2 py-1 cursor-pointer">✕</button>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
+      <div class="cms-sidebar-footer">
+        <a href="index.html" target="_blank" rel="noopener noreferrer" class="cms-sidebar-ext">
+          <span>실제 홈페이지 열기</span>
+          <span>↗</span>
+        </a>
+        <div class="cms-sidebar-account">
+          <span id="adminActorLabel" class="cms-actor-id">admin</span>
+          <button type="button" id="logoutBtn" class="cms-logout-btn">로그아웃</button>
         </div>
-      `).join('');
-    }
+      </div>
+    </aside>
 
-    function renderWeekendEditor() {
-      const container = document.getElementById('adminWeekendContainer');
-      container.innerHTML = state.weekendSchedule.map((day, dIdx) => `
-        <div class="border border-[#E2E2E2]">
-          <div class="bg-[#181818] text-white px-4 py-2.5 flex items-center justify-between">
-            <span class="text-xs font-extrabold">${day.fullKr} (${day.key})</span>
-            <button type="button" onclick="openWeekendSession(${dIdx}, -1)" class="text-[11px] font-bold text-[#CFCFCF] hover:text-white cursor-pointer">+ 수업 추가</button>
-          </div>
-          <div class="divide-y divide-[#EAEAEA]">
-            ${day.sessions.length === 0 ? `<div class="p-6 text-center text-xs text-[#888888]">등록된 주말 수업이 없습니다.</div>` : day.sessions.map((s, sIdx) => `
-              <div class="p-4 flex items-center justify-between gap-4 hover:bg-[#FAFAFA]">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-sm font-extrabold text-[#111111]">${s.time}</span>
-                    <span class="text-sm font-bold text-[#111111]">${s.title}</span>
-                    ${s.badge ? `<span class="text-[10px] font-bold px-1.5 py-0.5 border border-[#CCCCCC] text-[#525252]">${s.badge}</span>` : ''}
-                  </div>
-                  <p class="text-xs font-light text-[#666666] mt-0.5">${s.meta || ''}</p>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <button type="button" onclick="openWeekendSession(${dIdx}, ${sIdx})" class="mono-btn-outline !py-1.5 !px-3">편집</button>
-                  <button type="button" onclick="deleteWeekendSession(${dIdx}, ${sIdx})" class="px-2.5 py-1.5 text-xs text-[#888888] hover:text-[#111111] cursor-pointer">✕</button>
-                </div>
-              </div>
-            `).join('')}
+    <!-- MAIN COLUMN (ZONE 2 + ZONE 3) -->
+    <div class="cms-main-col">
+
+      <!-- ZONE 2: Sticky Context Action Bar (60px, #FFFFFF, 1px solid #E2E2E2) -->
+      <header class="cms-topbar">
+        <div class="cms-topbar-left">
+          <button type="button" id="openSidebarMobileBtn" class="cms-mobile-menu-btn cms-mobile-only" aria-label="메뉴 열기">
+            <span></span><span></span>
+          </button>
+          <div class="cms-title-wrap">
+            <h1 id="topbarTitle" class="cms-page-title">대시보드</h1>
+            <span id="topbarStatusBadge" class="cms-status-badge" data-state="clean">공개됨</span>
           </div>
         </div>
-      `).join('');
-    }
 
-    window.updateRowField = function (gIdx, rIdx, field, val) {
-      state.weekdayMatrix[gIdx].rows[rIdx][field] = val.trim();
-    };
+        <div id="topbarActions" class="cms-topbar-actions">
+          <button type="button" id="btnOpenVersions" class="cms-btn cms-btn-ghost" hidden>버전 복원</button>
+          <button type="button" id="btnOpenDiff" class="cms-btn cms-btn-ghost" hidden>전후 비교</button>
+          <a id="btnPreviewSite" href="index.html" target="_blank" rel="noopener noreferrer" class="cms-btn cms-btn-outline">홈페이지 보기 ↗</a>
+          <button type="button" id="btnSaveDraft" class="cms-btn cms-btn-outline" hidden>임시저장</button>
+          <button type="button" id="btnPublishLive" class="cms-btn cms-btn-primary" hidden>공개하기</button>
+        </div>
+      </header>
 
-    window.addTimeRow = function (gIdx) {
-      const isPm = gIdx === 1;
-      state.weekdayMatrix[gIdx].rows.push({
-        timeLabel: isPm ? '19:00' : '09:00',
-        subLabel: isPm ? '저녁 추가' : '오전 추가',
-        showExactTime: isPm,
-        cells: { MON: null, TUE: null, WED: null, THU: null, FRI: null }
-      });
-      renderWeekdayEditor();
-      showToast('새 시간대 행이 추가되었습니다.');
-    };
+      <!-- ZONE 3: Modular Workspace (#F6F6F6) -->
+      <main id="cmsWorkspace" class="cms-workspace">
+        <!-- Active module renders here -->
+      </main>
 
-    window.deleteTimeRow = function (gIdx, rIdx) {
-      if (!confirm('이 시간대 행을 삭제하시겠습니까?')) return;
-      state.weekdayMatrix[gIdx].rows.splice(rIdx, 1);
-      renderWeekdayEditor();
-    };
+      <!-- Mobile Sticky Bottom Action Bar (< 1024px, shown on editable modules) -->
+      <div id="mobileActionBar" class="cms-mobile-actionbar" hidden>
+        <button type="button" id="btnMobileVersions" class="cms-btn cms-btn-ghost">복원</button>
+        <button type="button" id="btnMobileDraft" class="cms-btn cms-btn-outline">임시저장</button>
+        <button type="button" id="btnMobilePublish" class="cms-btn cms-btn-primary">공개하기</button>
+      </div>
+    </div>
+  </div>
 
-    window.deleteWeekendSession = function (dIdx, sIdx) {
-      if (!confirm('이 주말 수업을 삭제하시겠습니까?')) return;
-      state.weekendSchedule[dIdx].sessions.splice(sIdx, 1);
-      renderWeekendEditor();
-    };
+  <!-- ==================== 3. SHARED REUSABLE PRIMITIVE OVERLAYS ==================== -->
 
-    window.openWeekdayCell = function (gIdx, rIdx, dayKey) {
-      const row = state.weekdayMatrix[gIdx].rows[rIdx];
-      const cell = row.cells[dayKey];
-      editContext = { type: 'weekday', gIdx, rIdx, dayKey };
-      const dayKr = DAYS.find((d) => d.key === dayKey)?.kr || dayKey;
-      document.getElementById('cellModalTitle').textContent = `${dayKr}요일 · ${row.timeLabel} 수업 편집`;
-      document.getElementById('cellTime').value = cell ? cell.time : (row.timeLabel.split('/')[0].trim() || '10:00');
-      document.getElementById('cellTitle').value = cell ? cell.title : '';
-      document.getElementById('cellMeta').value = cell ? (cell.meta || '') : '';
-      document.getElementById('cellBadge').value = cell ? (cell.badge || '') : '';
-      document.getElementById('cellCategory').value = cell ? (cell.category || 'hatha') : 'hatha';
-      document.getElementById('deleteCellBtn').classList.toggle('hidden', !cell);
-      document.getElementById('cellModal').classList.remove('hidden');
-    };
+  <!-- Slide-Over Item Editor Drawer (Used by STORIES & QUESTIONS) -->
+  <div id="itemDrawerOverlay" class="cms-overlay" hidden>
+    <div class="cms-drawer">
+      <div class="cms-drawer-header">
+        <h2 id="itemDrawerTitle" class="cms-drawer-title">항목 편집</h2>
+        <button type="button" id="closeItemDrawerBtn" class="cms-close-btn">닫기 ✕</button>
+      </div>
+      <div id="itemDrawerBody" class="cms-drawer-body"></div>
+      <div id="itemDrawerFooter" class="cms-drawer-footer"></div>
+    </div>
+  </div>
 
-    window.openWeekendSession = function (dIdx, sIdx) {
-      const day = state.weekendSchedule[dIdx];
-      const session = sIdx >= 0 ? day.sessions[sIdx] : null;
-      editContext = { type: 'weekend', dIdx, sIdx };
-      document.getElementById('cellModalTitle').textContent = `${day.fullKr} 수업 ${session ? '편집' : '추가'}`;
-      document.getElementById('cellTime').value = session ? session.time : '09:00';
-      document.getElementById('cellTitle').value = session ? session.title : '';
-      document.getElementById('cellMeta').value = session ? (session.meta || '') : '매주 강사 로테이션';
-      document.getElementById('cellBadge').value = session ? (session.badge || '') : '';
-      document.getElementById('cellCategory').value = session ? (session.category || 'weekend') : 'weekend';
-      document.getElementById('deleteCellBtn').classList.toggle('hidden', !session);
-      document.getElementById('cellModal').classList.remove('hidden');
-    };
+  <!-- Backup Version Restore Drawer (Latest 10 Versions) -->
+  <div id="versionDrawerOverlay" class="cms-overlay" hidden>
+    <div class="cms-drawer">
+      <div class="cms-drawer-header">
+        <h2 id="versionDrawerTitle" class="cms-drawer-title">이전 공개 버전 복원 (최근 10개)</h2>
+        <button type="button" id="closeVersionDrawerBtn" class="cms-close-btn">닫기 ✕</button>
+      </div>
+      <div id="versionDrawerBody" class="cms-drawer-body"></div>
+    </div>
+  </div>
 
-    window.closeCellModal = function () {
-      document.getElementById('cellModal').classList.add('hidden');
-      editContext = null;
-    };
+  <!-- Media Library Picker Modal (Canvas Optimized Upload + Blobs + Builtin) -->
+  <div id="mediaPickerOverlay" class="cms-overlay cms-overlay-center" hidden>
+    <div class="cms-modal cms-modal-xl">
+      <div class="cms-drawer-header">
+        <h2 class="cms-drawer-title">미디어 선택 및 이미지 업로드</h2>
+        <button type="button" id="closeMediaPickerBtn" class="cms-close-btn">닫기 ✕</button>
+      </div>
+      <div id="mediaPickerBody" class="cms-modal-body"></div>
+    </div>
+  </div>
 
-    document.getElementById('cellForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (!editContext) return;
-      const time = document.getElementById('cellTime').value.trim();
-      const title = document.getElementById('cellTitle').value.trim();
-      const meta = document.getElementById('cellMeta').value.trim();
-      const badge = document.getElementById('cellBadge').value.trim();
-      const category = document.getElementById('cellCategory').value;
+  <!-- Before / After Diff Comparison Modal -->
+  <div id="diffModalOverlay" class="cms-overlay cms-overlay-center" hidden>
+    <div class="cms-modal cms-modal-lg">
+      <div class="cms-drawer-header">
+        <h2 class="cms-drawer-title">수정 전(현재 공개본) · 수정 후(편집본) 비교</h2>
+        <button type="button" id="closeDiffModalBtn" class="cms-close-btn">닫기 ✕</button>
+      </div>
+      <div id="diffModalBody" class="cms-modal-body"></div>
+      <div class="cms-drawer-footer">
+        <button type="button" id="closeDiffModalFooterBtn" class="cms-btn cms-btn-outline">닫기</button>
+        <button type="button" id="publishFromDiffBtn" class="cms-btn cms-btn-primary">이 내용으로 즉시 공개하기</button>
+      </div>
+    </div>
+  </div>
 
-      if (editContext.type === 'weekday') {
-        const row = state.weekdayMatrix[editContext.gIdx].rows[editContext.rIdx];
-        const entry = {
-          time,
-          title,
-          meta,
-          category,
-          slot: `${row.subLabel || '수련'} (${row.timeLabel})`,
-          booking: '[원데이] 새벽/오전/저녁 (35,000원)'
-        };
-        if (badge) entry.badge = badge;
-        row.cells[editContext.dayKey] = entry;
-      } else {
-        const day = state.weekendSchedule[editContext.dIdx];
-        const entry = {
-          time,
-          title,
-          meta,
-          category,
-          slot: `${day.fullKr} (${time})`,
-          booking: '[주말요가] 토/일요일 (35,000원)'
-        };
-        if (badge) entry.badge = badge;
-        if (editContext.sIdx >= 0) day.sessions[editContext.sIdx] = entry;
-        else day.sessions.push(entry);
-      }
+  <!-- 2-Step Confirm Modal -->
+  <div id="confirmModalOverlay" class="cms-overlay cms-overlay-center" hidden>
+    <div class="cms-modal cms-modal-sm">
+      <div class="cms-drawer-header">
+        <h2 id="confirmModalTitle" class="cms-drawer-title">작업 확인</h2>
+      </div>
+      <div class="cms-modal-body">
+        <p id="confirmModalMessage" class="cms-confirm-text"></p>
+      </div>
+      <div class="cms-drawer-footer">
+        <button type="button" id="confirmCancelBtn" class="cms-btn cms-btn-outline">취소</button>
+        <button type="button" id="confirmAcceptBtn" class="cms-btn cms-btn-primary">확인</button>
+      </div>
+    </div>
+  </div>
 
-      closeCellModal();
-      renderAll();
-      showToast('수업이 반영되었습니다. 상단 [미리보기 저장] 또는 [timetable.json 다운로드]를 눌러주세요.');
-    });
+  <!-- Toast Stack -->
+  <div id="cmsToastStack" class="cms-toast-stack" aria-live="polite"></div>
 
-    document.getElementById('deleteCellBtn').addEventListener('click', () => {
-      if (!editContext) return;
-      if (editContext.type === 'weekday') {
-        state.weekdayMatrix[editContext.gIdx].rows[editContext.rIdx].cells[editContext.dayKey] = null;
-      } else if (editContext.sIdx >= 0) {
-        state.weekendSchedule[editContext.dIdx].sessions.splice(editContext.sIdx, 1);
-      }
-      closeCellModal();
-      renderAll();
-      showToast('해당 수업을 비웠습니다.');
-    });
-
-    // Save Preview
-    document.getElementById('savePreviewBtn').addEventListener('click', () => {
-      collectMetaInputs();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      document.getElementById('previewStateTag').textContent = `미리보기 저장됨 (${state.monthLabel})`;
-      showToast(`${state.monthLabel} 시간표가 브라우저 미리보기에 저장되었습니다. [홈페이지 미리보기 ↗]로 확인하세요.`);
-    });
-
-    // Download JSON
-    document.getElementById('downloadJsonBtn').addEventListener('click', () => {
-      collectMetaInputs();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'timetable.json';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showToast('timetable.json 다운로드 완료! data/timetable.json 교체 후 배포하면 전 방문자에게 반영됩니다.');
-    });
-
-    // Import JSON
-    document.getElementById('importJsonInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (!parsed.weekdayMatrix || !parsed.weekendSchedule) throw new Error('Invalid format');
-          state = parsed;
-          syncMetaInputs();
-          renderAll();
-          showToast(`${file.name} 불러오기 완료 (${state.monthLabel || ''})`);
-        } catch (err) {
-          showToast('올바른 timetable.json 형식이 아닙니다.');
-        }
-      };
-      reader.readAsText(file, 'utf-8');
-      e.target.value = '';
-    });
-
-    // Clear Preview
-    document.getElementById('clearPreviewBtn').addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY);
-      loadInitialData(true);
-      showToast('브라우저 미리보기를 해제하고 라이브 시간표로 복귀했습니다.');
-    });
-
-    // Reset Default
-    document.getElementById('resetDefaultBtn').addEventListener('click', () => {
-      if (!confirm('편집 중인 내용을 버리고 서버의 기본 12월 시간표로 복원할까요?')) return;
-      localStorage.removeItem(STORAGE_KEY);
-      loadInitialData(true);
-      showToast('기본 시간표로 복원되었습니다.');
-    });
-
-    loadInitialData();
-  </script>
+  <script src="admin.js?v=1"></script>
 </body>
 </html>

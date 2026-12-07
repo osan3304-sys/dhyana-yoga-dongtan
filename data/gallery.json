@@ -3,6 +3,8 @@
   "items": [
     {
       "id": "gal-01",
+      "category": "SPACE",
+      "wide": true,
       "published": true,
       "order": 1,
       "image": "images/naver-studio-hall.jpg",
@@ -35,6 +37,8 @@
     },
     {
       "id": "gal-05",
+      "category": "SPACE",
+      "wide": false,
       "published": true,
       "order": 5,
       "image": "images/naver-lounge-arch.jpg",
@@ -107,6 +111,8 @@
     },
     {
       "id": "gal-14",
+      "category": "MOMENTS",
+      "wide": false,
       "published": true,
       "order": 14,
       "image": "images/naver-workshop-gather.jpg",

@@ -1,0 +1,4046 @@
+/* ==========================================================================
+   DARAM CMS 1.0 — Netlify Edition Admin Application
+   · Extensible Plug-in Ready Module Registry (DARAM_MODULES)
+   · Server Cookie Auth + CSRF Header + ETag Conflict Protection
+   · Client Canvas WebP/JPEG Image Optimizer (< 1MB)
+   · Real-Time postMessage Visual Editor (PC / Tablet / Mobile)
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  // ==================== 1. EXTENSIBLE MODULE REGISTRY ====================
+  const DARAM_MODULES = [
+    {
+      id: 'dashboard',
+      group: 'OVERVIEW',
+      title: '대시보드',
+      contentKey: null,
+      previewUrl: 'index.html'
+    },
+    {
+      id: 'home',
+      group: 'CONTENT',
+      title: '메인 홈페이지 관리',
+      contentKey: 'home',
+      previewUrl: 'index.html'
+    },
+    {
+      id: 'stories',
+      group: 'CONTENT',
+      title: 'STORIES — 소식·공지',
+      contentKey: 'stories',
+      previewUrl: 'stories.html'
+    },
+    {
+      id: 'gallery',
+      group: 'CONTENT',
+      title: 'GALLERY — 사진 갤러리',
+      contentKey: 'gallery',
+      previewUrl: 'gallery.html'
+    },
+    {
+      id: 'questions',
+      group: 'CONTENT',
+      title: 'QUESTIONS — FAQ',
+      contentKey: 'questions',
+      previewUrl: 'questions.html'
+    },
+    {
+      id: 'schedule',
+      group: 'STUDIO',
+      title: '수련 시간표',
+      contentKey: 'schedule',
+      previewUrl: 'index.html#timetable'
+    },
+    {
+      id: 'popup',
+      group: 'STUDIO',
+      title: '팝업 관리',
+      contentKey: 'popup',
+      previewUrl: 'index.html'
+    },
+    {
+      id: 'media',
+      group: 'STUDIO',
+      title: '미디어 관리',
+      contentKey: null,
+      previewUrl: 'gallery.html'
+    },
+    {
+      id: 'settings',
+      group: 'SYSTEM',
+      title: '환경설정',
+      contentKey: 'settings',
+      previewUrl: 'index.html#access'
+    }
+  ];
+
+  const CONTENT_LABELS = {
+    home: '메인 홈페이지',
+    stories: 'STORIES (소식·공지)',
+    gallery: 'GALLERY (사진 갤러리)',
+    questions: 'QUESTIONS (FAQ)',
+    schedule: '수련 시간표',
+    popup: '메인 팝업',
+    settings: '환경설정 · 공통정보'
+  };
+
+  const HOME_SECTIONS = [
+    { key: 'headerInfo', num: '01', label: '헤더 · 메뉴', scrollKey: 'hero' },
+    { key: 'hero', num: '02', label: '메인 비주얼', scrollKey: 'hero' },
+    { key: 'philosophy', num: '03', label: '브랜드 소개', scrollKey: 'philosophy' },
+    { key: 'showcase', num: '04', label: '마이솔 쇼케이스', scrollKey: 'showcase' },
+    { key: 'manifesto', num: '05', label: '매니페스토', scrollKey: 'manifesto' },
+    { key: 'programs', num: '06', label: '수련 프로그램', scrollKey: 'programs' },
+    { key: 'storiesSection', num: '07', label: '최근 소식', scrollKey: 'storiesSection' },
+    { key: 'scheduleLink', num: '08', label: '수련 시간표', scrollKey: 'schedule' },
+    { key: 'eightLimbs', num: '09', label: '아쉬탕가 8지', scrollKey: 'eightLimbs' },
+    { key: 'concierge', num: '10', label: '방문 및 상담', scrollKey: 'concierge' },
+    { key: 'location', num: '11', label: '오시는 길', scrollKey: 'location' },
+    { key: 'footer', num: '12', label: '푸터', scrollKey: 'footer' }
+  ];
+
+  const OBJECT_POSITIONS = [
+    { val: 'left top', label: '좌상' },
+    { val: 'center top', label: '상단' },
+    { val: 'right top', label: '우상' },
+    { val: 'left center', label: '좌측' },
+    { val: 'center center', label: '중앙' },
+    { val: 'right center', label: '우측' },
+    { val: 'left bottom', label: '좌하' },
+    { val: 'center bottom', label: '하단' },
+    { val: 'right bottom', label: '우하' }
+  ];
+
+  // ==================== 2. GLOBAL RUNTIME STATE ====================
+  const state = {
+    authenticated: false,
+    adminId: '',
+    activeModuleId: 'dashboard',
+    overview: null,
+    // Current editable content key state
+    contentKey: null,
+    liveData: null,
+    liveEtag: '',
+    draftData: null,
+    draftEtag: '',
+    hasDraft: false,
+    workingData: null,
+    backups: [],
+    isDirty: false,
+    isBusy: false,
+    // Visual Editor companion docs
+    companion: {
+      stories: null,
+      schedule: null,
+      settings: null
+    },
+    activeHomeSection: 'hero',
+    activeHomeViewport: 'pc',
+    activeProgramIdx: 0,
+    storiesFilter: 'ALL',
+    galleryFilter: 'ALL',
+    questionsFilter: 'all',
+    showJsonLdPreview: false,
+    mediaTab: 'uploaded',
+    mediaMaxDim: 1600,
+    mediaCache: null,
+    settingsTab: 'general'
+  };
+
+  // ==================== 3. UTILITIES & API CLIENT ====================
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj ?? {}));
+  }
+
+  function formatBytes(bytes) {
+    const b = Number(bytes) || 0;
+    if (b < 1024) return `${b} B`;
+    if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+    return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function formatDateTime(iso) {
+    if (!iso || iso === '-') return '-';
+    const normalized = String(iso).replace(
+      /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z$/,
+      '$1T$2:$3:$4.$5Z'
+    );
+    const d = new Date(normalized);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mi = String(d.getMinutes()).padStart(2, '0');
+    return `${yyyy}.${mm}.${dd} ${hh}:${mi}`;
+  }
+
+  async function browserSha256Hex(text) {
+    const data = new TextEncoder().encode(String(text));
+    const hashBuf = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(hashBuf))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+
+  function showToast(message, type = 'info') {
+    const stack = document.getElementById('cmsToastStack');
+    if (!stack) return;
+    const el = document.createElement('div');
+    el.className = 'cms-toast';
+    el.dataset.type = type;
+    el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+    stack.appendChild(el);
+    setTimeout(() => {
+      el.remove();
+    }, 3400);
+  }
+
+  function openConfirmModal({ title = '작업 확인', message = '', confirmText = '확인', danger = false }) {
+    return new Promise((resolve) => {
+      const overlay = document.getElementById('confirmModalOverlay');
+      const titleEl = document.getElementById('confirmModalTitle');
+      const msgEl = document.getElementById('confirmModalMessage');
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      const acceptBtn = document.getElementById('confirmAcceptBtn');
+
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+      acceptBtn.textContent = confirmText;
+      acceptBtn.className = danger ? 'cms-btn cms-btn-danger' : 'cms-btn cms-btn-primary';
+      overlay.hidden = false;
+
+      const cleanup = (result) => {
+        overlay.hidden = true;
+        cancelBtn.onclick = null;
+        acceptBtn.onclick = null;
+        resolve(result);
+      };
+
+      cancelBtn.onclick = () => cleanup(false);
+      acceptBtn.onclick = () => cleanup(true);
+    });
+  }
+
+  async function cmsFetch(path, { method = 'GET', body = null } = {}) {
+    const headers = {
+      Accept: 'application/json',
+      'X-Daram-CMS': '1'
+    };
+    const opts = {
+      method,
+      headers,
+      credentials: 'same-origin'
+    };
+    if (body !== null) {
+      headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+
+    const res = await fetch(path, opts);
+    let json = {};
+    try {
+      json = await res.json();
+    } catch {
+      json = {};
+    }
+
+    if (!res.ok) {
+      if (res.status === 401 && !path.includes('/api/auth/login')) {
+        state.authenticated = false;
+        showLoginGate();
+      }
+      const err = new Error(json.message || `요청 처리 중 오류가 발생했습니다 (${res.status})`);
+      err.status = res.status;
+      err.code = json.error || 'HTTP_ERROR';
+      err.payload = json;
+      throw err;
+    }
+    return json;
+  }
+
+  // ==================== 4. CANVAS IMAGE OPTIMIZER (< 1MB) ====================
+  function loadFileAsImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('이미지를 읽을 수 없습니다. 손상되지 않은 JPG/PNG/WEBP 파일을 선택해 주세요.'));
+      };
+      img.src = url;
+    });
+  }
+
+  async function optimizeImageFile(file, maxDim = 1600) {
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      throw new Error(`지원하지 않는 형식입니다 (${file.name}). JPG, PNG, WEBP만 업로드 가능합니다.`);
+    }
+    if (file.size > 18 * 1024 * 1024) {
+      throw new Error(`원본 파일 용량이 너무 큽니다 (${file.name}). 18MB 이하 파일을 선택해 주세요.`);
+    }
+
+    const img = await loadFileAsImage(file);
+    let targetW = img.naturalWidth || img.width;
+    let targetH = img.naturalHeight || img.height;
+
+    if (targetW > maxDim || targetH > maxDim) {
+      if (targetW >= targetH) {
+        targetH = Math.round((targetH * maxDim) / targetW);
+        targetW = maxDim;
+      } else {
+        targetW = Math.round((targetW * maxDim) / targetH);
+        targetH = maxDim;
+      }
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    // Prefer WebP for crisp quality under 1MB; fallback to JPEG if browser returns PNG data URL
+    let mime = 'image/webp';
+    let quality = 0.86;
+    let dataUrl = canvas.toDataURL(mime, quality);
+    if (!dataUrl.startsWith('data:image/webp')) {
+      mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+      dataUrl = canvas.toDataURL(mime, quality);
+    }
+
+    // Step down quality if output exceeds ~980KB (except lossless PNG fallback)
+    while (dataUrl.length * 0.75 > 980 * 1024 && quality > 0.56 && mime !== 'image/png') {
+      quality -= 0.1;
+      dataUrl = canvas.toDataURL(mime, quality);
+    }
+
+    const cleanName = file.name.replace(/\.[^.]+$/, '');
+    const ext = mime === 'image/webp' ? 'webp' : mime === 'image/png' ? 'png' : 'jpg';
+    return {
+      name: `${cleanName}.${ext}`,
+      mime,
+      width: targetW,
+      height: targetH,
+      base64: dataUrl.split(',')[1]
+    };
+  }
+
+  async function uploadImageFiles(fileList, maxDim = 1600) {
+    const files = Array.from(fileList || []).filter(Boolean);
+    if (!files.length) return [];
+    const uploaded = [];
+    for (let i = 0; i < files.length; i++) {
+      showToast(`이미지 최적화 및 업로드 중 (${i + 1}/${files.length})...`);
+      const optimized = await optimizeImageFile(files[i], maxDim);
+      const res = await cmsFetch('/api/admin/media', {
+        method: 'POST',
+        body: optimized
+      });
+      if (res.media) uploaded.push(res.media);
+    }
+    state.mediaCache = null;
+    showToast(`${uploaded.length}개 이미지가 업로드되었습니다.`);
+    return uploaded;
+  }
+
+  // ==================== 5. MEDIA PICKER & IMAGE STUDIO WIDGET ====================
+  async function fetchMediaCatalog(force = false) {
+    if (state.mediaCache && !force) return state.mediaCache;
+    const data = await cmsFetch('/api/admin/media');
+    state.mediaCache = data;
+    return data;
+  }
+
+  function openMediaPicker({ onSelect, maxDim = 1600 }) {
+    const overlay = document.getElementById('mediaPickerOverlay');
+    const bodyEl = document.getElementById('mediaPickerBody');
+    const closeBtn = document.getElementById('closeMediaPickerBtn');
+    overlay.hidden = false;
+
+    let pickerTab = 'uploaded';
+    let searchQuery = '';
+
+    const close = () => {
+      overlay.hidden = true;
+    };
+    closeBtn.onclick = close;
+    overlay.onclick = (e) => {
+      if (e.target === overlay) close();
+    };
+
+    const renderPicker = async (forceRefresh = false) => {
+      bodyEl.innerHTML = `<div class="cms-skeleton"></div>`;
+      let catalog;
+      try {
+        catalog = await fetchMediaCatalog(forceRefresh);
+      } catch (err) {
+        bodyEl.innerHTML = `<div class="cms-empty">${escapeHtml(err.message)}</div>`;
+        return;
+      }
+
+      const rawItems = pickerTab === 'uploaded' ? catalog.uploaded || [] : catalog.builtin || [];
+      const items = searchQuery
+        ? rawItems.filter((x) =>
+            `${x.name || ''} ${x.url || ''}`.toLowerCase().includes(searchQuery.toLowerCase())
+          )
+        : rawItems;
+
+      bodyEl.innerHTML = `
+        <div class="cms-stack">
+          <div class="cms-dropzone" id="pickerDropzone">
+            <input type="file" id="pickerFileInput" accept="image/jpeg,image/png,image/webp" hidden />
+            <p class="cms-dropzone-title">+ 새 이미지 파일 선택 또는 여기에 끌어다 놓기</p>
+            <p class="cms-dropzone-sub">자동으로 WebP 최적화(최대 ${maxDim}px) 후 업로드되어 즉시 선택됩니다.</p>
+          </div>
+
+          <div class="cms-row-between">
+            <div class="cms-tabs">
+              <button type="button" class="cms-tab ${pickerTab === 'uploaded' ? 'is-active' : ''}" data-ptab="uploaded">
+                업로드 미디어 (${(catalog.uploaded || []).length})
+              </button>
+              <button type="button" class="cms-tab ${pickerTab === 'builtin' ? 'is-active' : ''}" data-ptab="builtin">
+                스튜디오 기본 사진 (${(catalog.builtin || []).length})
+              </button>
+            </div>
+            <input type="search" id="pickerSearchInput" value="${escapeHtml(searchQuery)}" placeholder="파일명 검색..." class="cms-input" style="max-width:220px;" />
+          </div>
+
+          ${
+            items.length === 0
+              ? `<div class="cms-empty">표시할 이미지가 없습니다. 위 영역을 클릭해 새 이미지를 업로드해 보세요.</div>`
+              : `<div class="cms-media-grid">
+                  ${items
+                    .map(
+                      (m) => `
+                    <button type="button" class="cms-media-card" data-pick-url="${escapeHtml(m.url)}" style="text-align:left;cursor:pointer;padding:0;">
+                      <div class="cms-media-thumb">
+                        <img src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || '')}" loading="lazy" />
+                      </div>
+                      <div class="cms-media-card-body">
+                        <strong style="font-size:12.5px;word-break:break-all;">${escapeHtml(m.name || m.id || '')}</strong>
+                        ${
+                          m.size
+                            ? `<span class="cms-hint cms-tabular">${m.width ? `${m.width}×${m.height} · ` : ''}${formatBytes(m.size)}</span>`
+                            : `<span class="cms-hint">${escapeHtml(m.url)}</span>`
+                        }
+                      </div>
+                    </button>
+                  `
+                    )
+                    .join('')}
+                </div>`
+          }
+        </div>
+      `;
+
+      const dz = bodyEl.querySelector('#pickerDropzone');
+      const fi = bodyEl.querySelector('#pickerFileInput');
+      dz.onclick = () => fi.click();
+      dz.ondragover = (e) => {
+        e.preventDefault();
+        dz.classList.add('is-dragover');
+      };
+      dz.ondragleave = () => dz.classList.remove('is-dragover');
+      dz.ondrop = async (e) => {
+        e.preventDefault();
+        dz.classList.remove('is-dragover');
+        if (e.dataTransfer?.files?.length) {
+          try {
+            const list = await uploadImageFiles([e.dataTransfer.files[0]], maxDim);
+            if (list[0]) {
+              onSelect(list[0].url);
+              close();
+            }
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        }
+      };
+      fi.onchange = async () => {
+        if (fi.files?.length) {
+          try {
+            const list = await uploadImageFiles([fi.files[0]], maxDim);
+            if (list[0]) {
+              onSelect(list[0].url);
+              close();
+            }
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        }
+      };
+
+      bodyEl.querySelectorAll('[data-ptab]').forEach((btn) => {
+        btn.onclick = () => {
+          pickerTab = btn.dataset.ptab;
+          renderPicker(false);
+        };
+      });
+
+      const searchEl = bodyEl.querySelector('#pickerSearchInput');
+      searchEl.oninput = () => {
+        searchQuery = searchEl.value;
+        renderPicker(false);
+      };
+
+      bodyEl.querySelectorAll('[data-pick-url]').forEach((card) => {
+        card.onclick = () => {
+          onSelect(card.dataset.pickUrl);
+          close();
+        };
+      });
+    };
+
+    renderPicker(false);
+  }
+
+  function buildFilterCss(spec) {
+    const parts = [];
+    if (spec.monochrome) parts.push('grayscale(1)');
+    const br = Number(spec.brightness ?? 100);
+    const ct = Number(spec.contrast ?? 100);
+    if (br !== 100) parts.push(`brightness(${(br / 100).toFixed(2)})`);
+    if (ct !== 100) parts.push(`contrast(${(ct / 100).toFixed(2)})`);
+    return parts.join(' ');
+  }
+
+  function mountImageStudioWidget(container, spec, options, onChange) {
+    const {
+      title = '이미지 설정',
+      srcKey = 'pcImage',
+      mobileKey = 'mobileImage',
+      allowMobile = true,
+      allowPosition = true,
+      allowFilters = true,
+      allowAlt = true,
+      maxDim = 1600
+    } = options || {};
+
+    const render = () => {
+      const currentSrc = spec[srcKey] || '';
+      const currentMob = mobileKey ? spec[mobileKey] || '' : '';
+      const pos = spec.position || spec.imagePosition || 'center center';
+      const posKey = spec.imagePosition !== undefined && spec.position === undefined ? 'imagePosition' : 'position';
+      const br = Number(spec.brightness ?? 100);
+      const ct = Number(spec.contrast ?? 100);
+      const mono = Boolean(spec.monochrome);
+      const filterCss = buildFilterCss({ monochrome: mono, brightness: br, contrast: ct });
+
+      container.innerHTML = `
+        <div class="cms-img-widget">
+          <div class="cms-row-between">
+            <span class="cms-label">${escapeHtml(title)}</span>
+            <span class="cms-hint cms-mono">${escapeHtml(currentSrc || '미지정')}</span>
+          </div>
+
+          <div class="cms-img-preview-box">
+            ${
+              currentSrc
+                ? `<img src="${escapeHtml(currentSrc)}" alt="${escapeHtml(spec.alt || '')}" style="object-position:${escapeHtml(pos)};filter:${escapeHtml(filterCss)};" />`
+                : `<span class="cms-hint" style="color:#9E9E9E;">등록된 이미지가 없습니다</span>`
+            }
+          </div>
+
+          <div class="cms-row-gap" style="flex-wrap:wrap;">
+            <input type="file" data-img-upload accept="image/jpeg,image/png,image/webp" hidden />
+            <button type="button" data-btn-upload class="cms-btn cms-btn-primary cms-btn-sm">새 이미지 업로드</button>
+            <button type="button" data-btn-pick class="cms-btn cms-btn-outline cms-btn-sm">미디어 보관함 선택</button>
+          </div>
+
+          ${
+            allowMobile && mobileKey
+              ? `<div class="cms-field" style="padding-top:6px;border-top:1px solid #E8E8E8;">
+                  <div class="cms-label">
+                    <span>모바일 전용 이미지 (선택)</span>
+                    <span class="cms-hint">${currentMob ? '모바일 전용 적용됨' : '비워두면 PC 이미지 자동 공유'}</span>
+                  </div>
+                  <div class="cms-row-gap">
+                    <input type="text" data-mob-input value="${escapeHtml(currentMob)}" placeholder="모바일 전용 이미지 경로 (선택)" class="cms-input" style="height:32px;font-size:12px;" />
+                    <button type="button" data-btn-mob-pick class="cms-btn cms-btn-outline cms-btn-sm">선택</button>
+                    ${currentMob ? `<button type="button" data-btn-mob-clear class="cms-btn cms-btn-ghost cms-btn-sm">해제</button>` : ''}
+                  </div>
+                </div>`
+              : ''
+          }
+
+          ${
+            allowPosition
+              ? `<div class="cms-row-between" style="padding-top:6px;border-top:1px solid #E8E8E8;">
+                  <div>
+                    <span class="cms-label">크롭 표시 기준점 (Object Position)</span>
+                    <p class="cms-hint">레이아웃 비율을 유지한 채 보여줄 초점 위치를 지정합니다.</p>
+                  </div>
+                  <div class="cms-pos-grid">
+                    ${OBJECT_POSITIONS.map(
+                      (p) => `
+                      <button type="button" class="cms-pos-cell ${pos === p.val ? 'is-active' : ''}" data-pos="${p.val}" title="${p.label}"></button>
+                    `
+                    ).join('')}
+                  </div>
+                </div>`
+              : ''
+          }
+
+          ${
+            allowFilters
+              ? `<div class="cms-stack-sm" style="padding-top:6px;border-top:1px solid #E8E8E8;">
+                  <label class="cms-toggle">
+                    <input type="checkbox" data-chk-mono ${mono ? 'checked' : ''} />
+                    <span class="cms-toggle-track"></span>
+                    <span>EDITION 모노톤(흑백) 적용</span>
+                  </label>
+                  <div class="cms-grid-2">
+                    <div class="cms-field">
+                      <label class="cms-label"><span>밝기</span><span class="cms-tabular" data-lbl-br>${br}%</span></label>
+                      <input type="range" min="55" max="145" step="5" value="${br}" data-rng-br />
+                    </div>
+                    <div class="cms-field">
+                      <label class="cms-label"><span>대비</span><span class="cms-tabular" data-lbl-ct>${ct}%</span></label>
+                      <input type="range" min="70" max="140" step="5" value="${ct}" data-rng-ct />
+                    </div>
+                  </div>
+                </div>`
+              : ''
+          }
+
+          ${
+            allowAlt
+              ? `<div class="cms-field" style="padding-top:6px;border-top:1px solid #E8E8E8;">
+                  <label class="cms-label">이미지 대체 텍스트 (접근성 · SEO)</label>
+                  <input type="text" data-inp-alt value="${escapeHtml(spec.alt || '')}" placeholder="사진을 설명하는 대체 텍스트" class="cms-input" />
+                </div>`
+              : ''
+          }
+        </div>
+      `;
+
+      const fileInp = container.querySelector('[data-img-upload]');
+      container.querySelector('[data-btn-upload]').onclick = () => fileInp.click();
+      fileInp.onchange = async () => {
+        if (!fileInp.files?.length) return;
+        try {
+          const uploaded = await uploadImageFiles([fileInp.files[0]], maxDim);
+          if (uploaded[0]) {
+            spec[srcKey] = uploaded[0].url;
+            onChange();
+            render();
+          }
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+
+      container.querySelector('[data-btn-pick]').onclick = () => {
+        openMediaPicker({
+          maxDim,
+          onSelect: (url) => {
+            spec[srcKey] = url;
+            onChange();
+            render();
+          }
+        });
+      };
+
+      const mobInput = container.querySelector('[data-mob-input]');
+      if (mobInput) {
+        mobInput.oninput = () => {
+          spec[mobileKey] = mobInput.value.trim();
+          onChange();
+        };
+        container.querySelector('[data-btn-mob-pick]').onclick = () => {
+          openMediaPicker({
+            maxDim,
+            onSelect: (url) => {
+              spec[mobileKey] = url;
+              onChange();
+              render();
+            }
+          });
+        };
+        const clearBtn = container.querySelector('[data-btn-mob-clear]');
+        if (clearBtn) {
+          clearBtn.onclick = () => {
+            spec[mobileKey] = '';
+            onChange();
+            render();
+          };
+        }
+      }
+
+      container.querySelectorAll('[data-pos]').forEach((btn) => {
+        btn.onclick = () => {
+          spec[posKey] = btn.dataset.pos;
+          onChange();
+          render();
+        };
+      });
+
+      const chkMono = container.querySelector('[data-chk-mono]');
+      if (chkMono) {
+        chkMono.onchange = () => {
+          spec.monochrome = chkMono.checked;
+          onChange();
+          render();
+        };
+      }
+
+      const rngBr = container.querySelector('[data-rng-br]');
+      if (rngBr) {
+        rngBr.oninput = () => {
+          spec.brightness = Number(rngBr.value);
+          container.querySelector('[data-lbl-br]').textContent = `${spec.brightness}%`;
+          const previewImg = container.querySelector('.cms-img-preview-box img');
+          if (previewImg) previewImg.style.filter = buildFilterCss(spec);
+          onChange();
+        };
+      }
+
+      const rngCt = container.querySelector('[data-rng-ct]');
+      if (rngCt) {
+        rngCt.oninput = () => {
+          spec.contrast = Number(rngCt.value);
+          container.querySelector('[data-lbl-ct]').textContent = `${spec.contrast}%`;
+          const previewImg = container.querySelector('.cms-img-preview-box img');
+          if (previewImg) previewImg.style.filter = buildFilterCss(spec);
+          onChange();
+        };
+      }
+
+      const inpAlt = container.querySelector('[data-inp-alt]');
+      if (inpAlt) {
+        inpAlt.oninput = () => {
+          spec.alt = inpAlt.value;
+          onChange();
+        };
+      }
+    };
+
+    render();
+  }
+
+  // ==================== 6. TOPBAR, DIFF & VERSION RESTORE ====================
+  function markDirty() {
+    state.isDirty = true;
+    updateTopbarStatus();
+    broadcastLivePreview();
+  }
+
+  function updateTopbarStatus() {
+    const mod = DARAM_MODULES.find((m) => m.id === state.activeModuleId) || DARAM_MODULES[0];
+    document.getElementById('topbarTitle').textContent = mod.title;
+
+    const badge = document.getElementById('topbarStatusBadge');
+    const isEditable = Boolean(mod.contentKey);
+    const btnDraft = document.getElementById('btnSaveDraft');
+    const btnPublish = document.getElementById('btnPublishLive');
+    const btnDiff = document.getElementById('btnOpenDiff');
+    const btnVersions = document.getElementById('btnOpenVersions');
+    const btnPreview = document.getElementById('btnPreviewSite');
+    const mobileBar = document.getElementById('mobileActionBar');
+
+    btnPreview.href = mod.previewUrl || 'index.html';
+    btnDraft.hidden = !isEditable;
+    btnPublish.hidden = !isEditable;
+    btnDiff.hidden = !isEditable;
+    btnVersions.hidden = !isEditable;
+    mobileBar.hidden = !isEditable;
+
+    if (!isEditable) {
+      badge.dataset.state = 'clean';
+      badge.textContent = '운영 정상';
+      return;
+    }
+
+    if (state.isDirty) {
+      badge.dataset.state = 'dirty';
+      badge.textContent = '수정 중 (미저장)';
+    } else if (state.hasDraft) {
+      badge.dataset.state = 'draft';
+      badge.textContent = '임시저장 있음 (미공개)';
+    } else {
+      badge.dataset.state = 'clean';
+      badge.textContent = '공개됨';
+    }
+  }
+
+  function renderSidebar() {
+    const navEl = document.getElementById('cmsNavGroups');
+    if (!navEl) return;
+    const groups = ['OVERVIEW', 'CONTENT', 'STUDIO', 'SYSTEM'];
+
+    navEl.innerHTML = groups
+      .map((grp) => {
+        const mods = DARAM_MODULES.filter((m) => m.group === grp);
+        if (!mods.length) return '';
+        return `
+          <div class="cms-nav-group">
+            <div class="cms-nav-group-label">${grp}</div>
+            ${mods
+              .map((m) => {
+                const isActive = m.id === state.activeModuleId;
+                const hasDraft =
+                  (m.contentKey && state.overview?.sections?.[m.contentKey]?.hasDraft) ||
+                  (m.contentKey === state.contentKey && state.hasDraft);
+                return `
+                  <button type="button" class="cms-nav-item ${isActive ? 'is-active' : ''}" data-nav-mod="${m.id}">
+                    <span>${escapeHtml(m.title)}</span>
+                    ${hasDraft ? `<span class="cms-nav-draft-dot" title="임시저장 있음"></span>` : ''}
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+      })
+      .join('');
+
+    navEl.querySelectorAll('[data-nav-mod]').forEach((btn) => {
+      btn.onclick = () => navigateToModule(btn.dataset.navMod);
+    });
+  }
+
+  async function loadContentState(key) {
+    const res = await cmsFetch(`/api/admin/content?key=${encodeURIComponent(key)}`);
+    state.contentKey = key;
+    state.liveData = res.live || {};
+    state.liveEtag = res.liveEtag || '';
+    state.draftData = res.draft || null;
+    state.draftEtag = res.draftEtag || '';
+    state.hasDraft = Boolean(res.hasDraft);
+    state.workingData = deepClone(state.hasDraft ? state.draftData : state.liveData);
+    state.backups = Array.isArray(res.backups) ? res.backups : [];
+    state.isDirty = false;
+  }
+
+  async function handleSaveDraft() {
+    if (!state.contentKey || !state.workingData || state.isBusy) return;
+    state.isBusy = true;
+    try {
+      const res = await cmsFetch('/api/admin/draft', {
+        method: 'POST',
+        body: {
+          key: state.contentKey,
+          data: state.workingData,
+          expectedDraftEtag: state.draftEtag
+        }
+      });
+      state.draftData = deepClone(state.workingData);
+      state.draftEtag = res.draftEtag || '';
+      state.hasDraft = true;
+      state.isDirty = false;
+      if (state.overview?.sections?.[state.contentKey]) {
+        state.overview.sections[state.contentKey].hasDraft = true;
+      }
+      updateTopbarStatus();
+      renderSidebar();
+      showToast('임시저장되었습니다. (실제 홈페이지에는 아직 반영되지 않음)');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      state.isBusy = false;
+    }
+  }
+
+  async function handlePublishLive() {
+    if (!state.contentKey || !state.workingData || state.isBusy) return;
+    const label = CONTENT_LABELS[state.contentKey] || state.contentKey;
+    const confirmed = await openConfirmModal({
+      title: `${label} 실제 공개`,
+      message: `현재 편집한 내용을 실제 홈페이지에 즉시 공개하시겠습니까?\n직전 공개 버전은 자동 백업(최근 10개 보관)되며, 재배포 없이 즉시 반영됩니다.`,
+      confirmText: '즉시 공개하기'
+    });
+    if (!confirmed) return;
+
+    state.isBusy = true;
+    try {
+      const res = await cmsFetch('/api/admin/publish', {
+        method: 'POST',
+        body: {
+          key: state.contentKey,
+          data: state.workingData,
+          expectedLiveEtag: state.liveEtag
+        }
+      });
+      state.liveData = deepClone(state.workingData);
+      state.liveEtag = res.liveEtag || '';
+      state.draftData = null;
+      state.draftEtag = '';
+      state.hasDraft = false;
+      state.isDirty = false;
+      state.backups = Array.isArray(res.backups) ? res.backups : state.backups;
+      if (state.overview?.sections?.[state.contentKey]) {
+        state.overview.sections[state.contentKey].hasDraft = false;
+        state.overview.sections[state.contentKey].backupCount = state.backups.length;
+      }
+      updateTopbarStatus();
+      renderSidebar();
+      renderActiveWorkspace();
+      showToast(`${label} 콘텐츠가 홈페이지에 공개 반영되었습니다.`);
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      state.isBusy = false;
+    }
+  }
+
+  async function handleDiscardDraft() {
+    if (!state.contentKey || !state.hasDraft) return;
+    const ok = await openConfirmModal({
+      title: '임시저장본 취소',
+      message: '임시저장된 변경사항을 삭제하고 현재 실제 홈페이지에 공개 중인 내용으로 되돌리시겠습니까?',
+      confirmText: '임시저장 취소',
+      danger: true
+    });
+    if (!ok) return;
+
+    try {
+      await cmsFetch('/api/admin/discard-draft', {
+        method: 'POST',
+        body: { key: state.contentKey }
+      });
+      await loadContentState(state.contentKey);
+      if (state.overview?.sections?.[state.contentKey]) {
+        state.overview.sections[state.contentKey].hasDraft = false;
+      }
+      updateTopbarStatus();
+      renderSidebar();
+      renderActiveWorkspace();
+      showToast('임시저장본을 취소하고 현재 공개본을 불러왔습니다.');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  function renderDraftBannerHtml() {
+    if (!state.hasDraft) return '';
+    return `
+      <div class="cms-panel" style="border-color:#141414;background:#FFFFFF;margin-bottom:16px;">
+        <div class="cms-panel-body" style="padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div style="font-size:13px;">
+            <strong>임시저장 편집 중</strong> — 아직 실제 방문자 홈페이지에는 반영되지 않았습니다. 검토 후 우측 상단 <strong>[공개하기]</strong>를 눌러 반영하세요.
+          </div>
+          <button type="button" data-action="discard-draft" class="cms-btn cms-btn-outline cms-btn-sm">
+            임시저장 취소 (현재 공개본 불러오기)
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function collectDiffEntries(beforeNode, afterNode, pathPrefix = '') {
+    const diffs = [];
+    if (pathPrefix === 'updatedAt') return diffs;
+
+    const isObjA = beforeNode && typeof beforeNode === 'object';
+    const isObjB = afterNode && typeof afterNode === 'object';
+
+    if (!isObjA && !isObjB) {
+      if (String(beforeNode ?? '') !== String(afterNode ?? '')) {
+        diffs.push({
+          path: pathPrefix || '값',
+          before: String(beforeNode ?? '(비어 있음)'),
+          after: String(afterNode ?? '(비어 있음)')
+        });
+      }
+      return diffs;
+    }
+
+    if (Array.isArray(beforeNode) || Array.isArray(afterNode)) {
+      const aArr = Array.isArray(beforeNode) ? beforeNode : [];
+      const bArr = Array.isArray(afterNode) ? afterNode : [];
+      const maxLen = Math.max(aArr.length, bArr.length);
+      for (let i = 0; i < maxLen; i++) {
+        diffs.push(...collectDiffEntries(aArr[i], bArr[i], `${pathPrefix}[${i + 1}]`));
+      }
+      return diffs;
+    }
+
+    const keys = new Set([...Object.keys(beforeNode || {}), ...Object.keys(afterNode || {})]);
+    for (const k of keys) {
+      if (k === 'updatedAt') continue;
+      const nextPath = pathPrefix ? `${pathPrefix} › ${k}` : k;
+      diffs.push(...collectDiffEntries(beforeNode?.[k], afterNode?.[k], nextPath));
+    }
+    return diffs;
+  }
+
+  function openDiffModal() {
+    if (!state.contentKey) return;
+    const overlay = document.getElementById('diffModalOverlay');
+    const bodyEl = document.getElementById('diffModalBody');
+    const closeTop = document.getElementById('closeDiffModalBtn');
+    const closeFoot = document.getElementById('closeDiffModalFooterBtn');
+    const pubBtn = document.getElementById('publishFromDiffBtn');
+
+    const diffs = collectDiffEntries(state.liveData, state.workingData);
+    overlay.hidden = false;
+
+    if (diffs.length === 0) {
+      bodyEl.innerHTML = `<div class="cms-empty">현재 홈페이지에 공개된 내용과 동일합니다. (변경된 항목 없음)</div>`;
+    } else {
+      bodyEl.innerHTML = `
+        <p class="cms-hint" style="margin-bottom:14px;">총 <strong class="cms-tabular">${diffs.length}</strong>개 항목이 현재 공개본과 다릅니다.</p>
+        ${diffs
+          .map(
+            (d) => `
+          <div class="cms-diff-item">
+            <div class="cms-diff-path">${escapeHtml(d.path)}</div>
+            <div class="cms-diff-cols">
+              <div class="cms-diff-before"><div class="cms-hint" style="margin-bottom:4px;">현재 공개본</div>${escapeHtml(d.before)}</div>
+              <div class="cms-diff-after"><div class="cms-hint" style="margin-bottom:4px;">수정 후 편집본</div>${escapeHtml(d.after)}</div>
+            </div>
+          </div>
+        `
+          )
+          .join('')}
+      `;
+    }
+
+    const close = () => {
+      overlay.hidden = true;
+    };
+    closeTop.onclick = close;
+    closeFoot.onclick = close;
+    overlay.onclick = (e) => {
+      if (e.target === overlay) close();
+    };
+    pubBtn.onclick = () => {
+      close();
+      handlePublishLive();
+    };
+  }
+
+  function openVersionDrawer(targetKey = state.contentKey) {
+    if (!targetKey) return;
+    const overlay = document.getElementById('versionDrawerOverlay');
+    const titleEl = document.getElementById('versionDrawerTitle');
+    const bodyEl = document.getElementById('versionDrawerBody');
+    const closeBtn = document.getElementById('closeVersionDrawerBtn');
+
+    titleEl.textContent = `${CONTENT_LABELS[targetKey] || targetKey} — 버전 복원`;
+    overlay.hidden = false;
+    bodyEl.innerHTML = `<div class="cms-skeleton"></div>`;
+
+    const close = () => {
+      overlay.hidden = true;
+    };
+    closeBtn.onclick = close;
+    overlay.onclick = (e) => {
+      if (e.target === overlay) close();
+    };
+
+    (async () => {
+      try {
+        const res = await cmsFetch(`/api/admin/content?key=${encodeURIComponent(targetKey)}`);
+        const backups = res.backups || [];
+        bodyEl.innerHTML = `
+          <div class="cms-stack">
+            <div class="cms-panel">
+              <div class="cms-panel-body cms-row-between">
+                <div>
+                  <strong>초기 기본값 복원</strong>
+                  <p class="cms-hint">최초 구축 시점의 기본 콘텐츠를 임시저장본으로 안전하게 불러옵니다.</p>
+                </div>
+                <button type="button" id="btnResetFactorySeed" class="cms-btn cms-btn-outline cms-btn-sm">기본값 불러오기</button>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="cms-panel-title" style="margin-bottom:10px;">최근 공개 백업 목록 (최대 10개 자동 보관)</h3>
+              ${
+                backups.length === 0
+                  ? `<div class="cms-empty">아직 보관된 이전 공개 백업이 없습니다.<br />콘텐츠를 새로 [공개하기] 할 때마다 직전 공개본이 자동 저장됩니다.</div>`
+                  : `<div class="cms-stack-sm">
+                      ${backups
+                        .map(
+                          (b, idx) => `
+                        <div class="cms-panel">
+                          <div class="cms-panel-body cms-row-between" style="padding:14px 16px;">
+                            <div>
+                              <span class="cms-tag cms-tabular">#${idx + 1}</span>
+                              <strong class="cms-tabular" style="margin-left:8px;">${escapeHtml(formatDateTime(b.ts))}</strong>
+                            </div>
+                            <div class="cms-row-gap">
+                              <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-restore-draft="${escapeHtml(b.ts)}">임시저장으로 불러오기</button>
+                              <button type="button" class="cms-btn cms-btn-primary cms-btn-sm" data-restore-pub="${escapeHtml(b.ts)}">즉시 공개 복원</button>
+                            </div>
+                          </div>
+                        </div>
+                      `
+                        )
+                        .join('')}
+                    </div>`
+              }
+            </div>
+          </div>
+        `;
+
+        bodyEl.querySelector('#btnResetFactorySeed').onclick = async () => {
+          const ok = await openConfirmModal({
+            title: '초기 기본값 불러오기',
+            message: '초기 기본 데이터를 임시저장본으로 불러오시겠습니까? (공개하기 전까지 실제 사이트는 변경되지 않습니다.)',
+            confirmText: '불러오기'
+          });
+          if (!ok) return;
+          await cmsFetch('/api/admin/reset-default', { method: 'POST', body: { key: targetKey } });
+          close();
+          if (state.contentKey === targetKey) {
+            await loadContentState(targetKey);
+            updateTopbarStatus();
+            renderActiveWorkspace();
+          }
+          showToast('초기 기본값을 임시저장본으로 불러왔습니다.');
+        };
+
+        bodyEl.querySelectorAll('[data-restore-draft]').forEach((btn) => {
+          btn.onclick = async () => {
+            const ts = btn.dataset.restoreDraft;
+            await cmsFetch('/api/admin/restore', {
+              method: 'POST',
+              body: { key: targetKey, ts, mode: 'draft' }
+            });
+            close();
+            if (state.contentKey === targetKey) {
+              await loadContentState(targetKey);
+              updateTopbarStatus();
+              renderActiveWorkspace();
+            }
+            showToast('선택한 백업 버전을 임시저장본으로 불러왔습니다.');
+          };
+        });
+
+        bodyEl.querySelectorAll('[data-restore-pub]').forEach((btn) => {
+          btn.onclick = async () => {
+            const ts = btn.dataset.restorePub;
+            const ok = await openConfirmModal({
+              title: '이전 버전 즉시 공개 복원',
+              message: `${formatDateTime(ts)} 버전으로 실제 홈페이지를 즉시 복원하시겠습니까?`,
+              confirmText: '즉시 복원하기'
+            });
+            if (!ok) return;
+            await cmsFetch('/api/admin/restore', {
+              method: 'POST',
+              body: { key: targetKey, ts, mode: 'publish' }
+            });
+            close();
+            if (state.contentKey === targetKey) {
+              await loadContentState(targetKey);
+              updateTopbarStatus();
+              renderActiveWorkspace();
+            }
+            showToast('이전 공개 버전으로 즉시 복원되었습니다.');
+          };
+        });
+      } catch (err) {
+        bodyEl.innerHTML = `<div class="cms-empty">${escapeHtml(err.message)}</div>`;
+      }
+    })();
+  }
+
+  // ==================== 7. MODULE 1: DASHBOARD ====================
+  async function renderDashboardModule(ws) {
+    ws.innerHTML = `<div class="cms-skeleton"></div>`;
+    try {
+      const ov = await cmsFetch('/api/admin/overview');
+      state.overview = ov;
+      renderSidebar();
+
+      const secKeys = Object.keys(CONTENT_LABELS);
+      const draftCount = secKeys.filter((k) => ov.sections?.[k]?.hasDraft).length;
+      const lastLog = ov.auditLogs?.[0];
+
+      ws.innerHTML = `
+        <div class="cms-stack">
+          <!-- KPI Strip -->
+          <div class="cms-kpi-grid">
+            <div class="cms-kpi-cell">
+              <p class="cms-kpi-label">관리 콘텐츠 모듈</p>
+              <p class="cms-kpi-val">${secKeys.length}개</p>
+              <p class="cms-kpi-sub">Netlify Blobs 운영 저장소</p>
+            </div>
+            <div class="cms-kpi-cell">
+              <p class="cms-kpi-label">미공개 임시저장</p>
+              <p class="cms-kpi-val">${draftCount}건</p>
+              <p class="cms-kpi-sub">${draftCount > 0 ? '검토 후 공개 대기 중' : '모든 변경사항 공개 완료'}</p>
+            </div>
+            <div class="cms-kpi-cell">
+              <p class="cms-kpi-label">업로드 미디어</p>
+              <p class="cms-kpi-val">${ov.mediaCount || 0}개</p>
+              <p class="cms-kpi-sub">총 용량 ${formatBytes(ov.mediaTotalBytes || 0)}</p>
+            </div>
+            <div class="cms-kpi-cell">
+              <p class="cms-kpi-label">최근 관리자 활동</p>
+              <p class="cms-kpi-val" style="font-size:17px;line-height:1.4;">${lastLog ? escapeHtml(formatDateTime(lastLog.ts)) : '기록 없음'}</p>
+              <p class="cms-kpi-sub">${lastLog ? escapeHtml(lastLog.detail || lastLog.action) : '첫 작업을 시작해 보세요'}</p>
+            </div>
+          </div>
+
+          <!-- Quick Shortcuts -->
+          <div class="cms-panel">
+            <div class="cms-panel-header">
+              <h2 class="cms-panel-title">빠른 운영 바로가기</h2>
+              <span class="cms-hint">콘텐츠 공개 즉시 GitHub 재배포 없이 홈페이지에 반영됩니다.</span>
+            </div>
+            <div class="cms-panel-body cms-grid-4">
+              <button type="button" class="cms-btn cms-btn-primary" data-jump="schedule">이번 달 시간표 이미지 교체</button>
+              <button type="button" class="cms-btn cms-btn-outline" data-jump="home">메인 홈페이지 비주얼 편집</button>
+              <button type="button" class="cms-btn cms-btn-outline" data-jump="stories">새 소식 · 공지사항 등록</button>
+              <button type="button" class="cms-btn cms-btn-outline" data-jump="gallery">갤러리 사진 다중 업로드</button>
+            </div>
+          </div>
+
+          <!-- Content Modules Status Table -->
+          <div class="cms-panel">
+            <div class="cms-panel-header">
+              <h2 class="cms-panel-title">콘텐츠 영역별 공개 · 백업 현황</h2>
+            </div>
+            <div class="cms-table-wrap">
+              <table class="cms-table">
+                <thead>
+                  <tr>
+                    <th>영역명</th>
+                    <th>상태</th>
+                    <th>등록 항목</th>
+                    <th>보관 백업</th>
+                    <th>최근 공개일</th>
+                    <th style="text-align:right;">관리</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${secKeys
+                    .map((k) => {
+                      const info = ov.sections?.[k] || {};
+                      const modId = k;
+                      return `
+                        <tr>
+                          <td><strong>${escapeHtml(CONTENT_LABELS[k])}</strong></td>
+                          <td>
+                            ${
+                              info.hasDraft
+                                ? `<span class="cms-tag cms-tag-muted">임시저장 있음</span>`
+                                : `<span class="cms-tag cms-tag-dark">공개됨</span>`
+                            }
+                          </td>
+                          <td class="cms-tabular">${info.itemCount !== null && info.itemCount !== undefined ? `${info.itemCount}건` : '단일 구성'}</td>
+                          <td class="cms-tabular">${info.backupCount || 0} / 10</td>
+                          <td class="cms-tabular">${escapeHtml(formatDateTime(info.updatedAt))}</td>
+                          <td style="text-align:right;">
+                            <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-jump="${modId}">편집하기 →</button>
+                          </td>
+                        </tr>
+                      `;
+                    })
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Recent Audit Logs -->
+          <div class="cms-panel">
+            <div class="cms-panel-header">
+              <h2 class="cms-panel-title">최근 작업 이력</h2>
+              <button type="button" class="cms-btn cms-btn-ghost cms-btn-sm" data-jump="settings" data-set-tab="audit">전체 이력 보기</button>
+            </div>
+            ${
+              !ov.auditLogs?.length
+                ? `<div class="cms-panel-body cms-hint">아직 기록된 관리자 작업 이력이 없습니다.</div>`
+                : `<div class="cms-table-wrap">
+                    <table class="cms-table">
+                      <thead>
+                        <tr>
+                          <th>일시</th>
+                          <th>계정</th>
+                          <th>구분</th>
+                          <th>대상</th>
+                          <th>상세 내역</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${ov.auditLogs
+                          .slice(0, 8)
+                          .map(
+                            (log) => `
+                          <tr>
+                            <td class="cms-tabular">${escapeHtml(formatDateTime(log.ts))}</td>
+                            <td>${escapeHtml(log.actor || '-')}</td>
+                            <td><span class="cms-tag">${escapeHtml(log.action)}</span></td>
+                            <td>${escapeHtml(log.target || '-')}</td>
+                            <td>${escapeHtml(log.detail || '')}</td>
+                          </tr>
+                        `
+                          )
+                          .join('')}
+                      </tbody>
+                    </table>
+                  </div>`
+            }
+          </div>
+        </div>
+      `;
+
+      ws.querySelectorAll('[data-jump]').forEach((btn) => {
+        btn.onclick = () => {
+          if (btn.dataset.setTab) state.settingsTab = btn.dataset.setTab;
+          navigateToModule(btn.dataset.jump);
+        };
+      });
+    } catch (err) {
+      ws.innerHTML = `<div class="cms-empty">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  // ==================== 8. MODULE 2: MAIN HOMEPAGE VISUAL EDITOR ====================
+  function broadcastLivePreview(scrollKey = null) {
+    if (state.activeModuleId !== 'home') return;
+    const iframe = document.getElementById('homePreviewIframe');
+    if (!iframe || !iframe.contentWindow) return;
+
+    iframe.contentWindow.postMessage(
+      {
+        type: 'DARAM_PREVIEW_BUNDLE',
+        payload: {
+          home: state.workingData,
+          stories: state.companion.stories,
+          schedule: state.companion.schedule,
+          settings: state.companion.settings
+        }
+      },
+      window.location.origin
+    );
+
+    if (scrollKey) {
+      iframe.contentWindow.postMessage(
+        {
+          type: 'DARAM_SCROLL_SECTION',
+          sectionKey: scrollKey
+        },
+        window.location.origin
+      );
+    }
+  }
+
+  function renderMainVisualEditor(ws) {
+    const home = state.workingData;
+    const isSectionVisible = (secKey) => {
+      if (secKey === 'headerInfo' || secKey === 'footer') return true;
+      if (secKey === 'scheduleLink') return state.companion.schedule?.visible !== false;
+      return home[secKey]?.visible !== false;
+    };
+
+    ws.innerHTML = `
+      ${renderDraftBannerHtml()}
+
+      <!-- Section Thumbnail Bar (Exact index.html Order) -->
+      <div class="cms-section-strip" id="homeSectionStrip">
+        ${HOME_SECTIONS.map((s) => {
+          const active = s.key === state.activeHomeSection;
+          const vis = isSectionVisible(s.key);
+          return `
+            <button type="button" class="cms-sec-thumb ${active ? 'is-active' : ''}" data-hsec="${s.key}" data-scroll="${s.scrollKey}">
+              <div class="cms-sec-thumb-top">
+                <span class="cms-tabular">${s.num}</span>
+                <span>${vis ? '공개' : '숨김'}</span>
+              </div>
+              <div class="cms-sec-thumb-name">${escapeHtml(s.label)}</div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      <!-- Split Screen: Left Live Site Preview + Right Contextual Section Form -->
+      <div class="cms-visual-split">
+        <div class="cms-preview-stage">
+          <div class="cms-preview-toolbar">
+            <div class="cms-tabs">
+              <button type="button" class="cms-tab ${state.activeHomeViewport === 'pc' ? 'is-active' : ''}" data-vp="pc">PC (100%)</button>
+              <button type="button" class="cms-tab ${state.activeHomeViewport === 'tablet' ? 'is-active' : ''}" data-vp="tablet">태블릿 (768px)</button>
+              <button type="button" class="cms-tab ${state.activeHomeViewport === 'mobile' ? 'is-active' : ''}" data-vp="mobile">모바일 (390px)</button>
+            </div>
+            <button type="button" id="btnReloadPreview" class="cms-btn cms-btn-ghost cms-btn-sm">미리보기 새로고침</button>
+          </div>
+          <div class="cms-viewport-Wrap">
+            <iframe id="homePreviewIframe" src="index.html?preview=1" data-vp="${state.activeHomeViewport}" class="cms-preview-iframe" title="실시간 홈페이지 미리보기"></iframe>
+          </div>
+        </div>
+
+        <div class="cms-editor-pane" id="homeSectionFormPane"></div>
+      </div>
+    `;
+
+    const discardBtn = ws.querySelector('[data-action="discard-draft"]');
+    if (discardBtn) discardBtn.onclick = handleDiscardDraft;
+
+    const iframe = ws.querySelector('#homePreviewIframe');
+    iframe.onload = () => {
+      const curSec = HOME_SECTIONS.find((x) => x.key === state.activeHomeSection);
+      broadcastLivePreview(curSec?.scrollKey || null);
+    };
+
+    ws.querySelector('#btnReloadPreview').onclick = () => {
+      iframe.contentWindow?.location.reload();
+    };
+
+    ws.querySelectorAll('[data-vp]').forEach((btn) => {
+      btn.onclick = () => {
+        state.activeHomeViewport = btn.dataset.vp;
+        ws.querySelectorAll('[data-vp]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        iframe.dataset.vp = state.activeHomeViewport;
+        setTimeout(() => broadcastLivePreview(), 120);
+      };
+    });
+
+    ws.querySelectorAll('[data-hsec]').forEach((btn) => {
+      btn.onclick = () => {
+        state.activeHomeSection = btn.dataset.hsec;
+        ws.querySelectorAll('[data-hsec]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        renderHomeSectionForm(ws.querySelector('#homeSectionFormPane'));
+        broadcastLivePreview(btn.dataset.scroll);
+      };
+    });
+
+    renderHomeSectionForm(ws.querySelector('#homeSectionFormPane'));
+  }
+
+  function renderHomeSectionForm(pane) {
+    if (!pane) return;
+    const secKey = state.activeHomeSection;
+    const home = state.workingData;
+    const meta = HOME_SECTIONS.find((x) => x.key === secKey) || HOME_SECTIONS[0];
+
+    const refreshThumbBadge = () => {
+      const stripBtn = document.querySelector(`[data-hsec="${secKey}"] .cms-sec-thumb-top span:last-child`);
+      if (stripBtn && home[secKey]) {
+        stripBtn.textContent = home[secKey].visible === false ? '숨김' : '공개';
+      }
+    };
+
+    // 01. Header & Shared Links
+    if (secKey === 'headerInfo') {
+      const st = state.companion.settings || {};
+      pane.innerHTML = `
+        <div class="cms-panel-header">
+          <h2 class="cms-panel-title">01. 헤더 · 로고 및 상단 링크</h2>
+        </div>
+        <div class="cms-panel-body cms-stack">
+          <p class="cms-hint">상단 고정 헤더의 워드마크와 좌측 인스타그램·네이버 카페·네이버 예약 아이콘 링크는 사이트 전체(메인+서브 3종)에 공통 적용되므로 <strong>[환경설정]</strong> 데이터와 자동 연동됩니다.</p>
+          <div class="cms-field">
+            <label class="cms-label">현재 헤더 브랜드 워드마크</label>
+            <input type="text" readonly value="${escapeHtml(st.siteName || 'DHYANA_YOGA')}" class="cms-input" style="background:#F6F6F6;" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">인스타그램 URL</label>
+            <input type="text" readonly value="${escapeHtml(st.instagramUrl || '')}" class="cms-input" style="background:#F6F6F6;" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">네이버 예약 URL</label>
+            <input type="text" readonly value="${escapeHtml(st.naverPlaceUrl || '')}" class="cms-input" style="background:#F6F6F6;" />
+          </div>
+          <button type="button" id="jumpToSettingsFromHeader" class="cms-btn cms-btn-primary">환경설정에서 공통 링크·연락처 수정하기 →</button>
+        </div>
+      `;
+      pane.querySelector('#jumpToSettingsFromHeader').onclick = () => navigateToModule('settings');
+      return;
+    }
+
+    // 02. Hero
+    if (secKey === 'hero') {
+      home.hero = home.hero || {};
+      const d = home.hero;
+      pane.innerHTML = `
+        <div class="cms-panel-header">
+          <h2 class="cms-panel-title">${meta.num}. ${meta.label}</h2>
+          <label class="cms-toggle">
+            <input type="checkbox" id="secVisToggle" ${d.visible !== false ? 'checked' : ''} />
+            <span class="cms-toggle-track"></span>
+            <span>섹션 공개</span>
+          </label>
+        </div>
+        <div class="cms-panel-body cms-stack">
+          <div id="heroImgMount"></div>
+          <div class="cms-field">
+            <label class="cms-label">메인 워드마크 타이틀</label>
+            <input type="text" id="heroWordmark" value="${escapeHtml(d.wordmark || '')}" class="cms-input" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">서브 카피 (상단 라이트 톤)</label>
+            <input type="text" id="heroSubLight" value="${escapeHtml(d.subheadLight || '')}" class="cms-input" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">서브 카피 (하단 볼드 강조)</label>
+            <input type="text" id="heroSubBold" value="${escapeHtml(d.subheadBold || '')}" class="cms-input" />
+          </div>
+        </div>
+      `;
+      pane.querySelector('#secVisToggle').onchange = (e) => {
+        d.visible = e.target.checked;
+        refreshThumbBadge();
+        markDirty();
+      };
+      mountImageStudioWidget(pane.querySelector('#heroImgMount'), d, { title: '메인 히어로 배경 화보' }, markDirty);
+      pane.querySelector('#heroWordmark').oninput = (e) => {
+        d.wordmark = e.target.value;
+        markDirty();
+      };
+      pane.querySelector('#heroSubLight').oninput = (e) => {
+        d.subheadLight = e.target.value;
+        markDirty();
+      };
+      pane.querySelector('#heroSubBold').oninput = (e) => {
+        d.subheadBold = e.target.value;
+        markDirty();
+      };
+      return;
+    }
+
+    // 03. Philosophy
+    if (secKey === 'philosophy') {
+      home.philosophy = home.philosophy || {};
+      const d = home.philosophy;
+      pane.innerHTML = `
+        <div class="cms-panel-header">
+          <h2 class="cms-panel-title">${meta.num}. ${meta.label}</h2>
+          <label class="cms-toggle">
+            <input type="checkbox" id="secVisToggle" ${d.visible !== false ? 'checked' : ''} />
+            <span class="cms-toggle-track"></span>
+            <span>섹션 공개</span>
+          </label>
+        </div>
+        <div class="cms-panel-body cms-stack">
+          <div class="cms-field">
+            <label class="cms-label">상단 영문 브랜드 타이틀</label>
+            <input type="text" id="philBrandTitle" value="${escapeHtml(d.brandTitle || '')}" class="cms-input" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">브랜드 철학 소개 본문</label>
+            <textarea id="philBody" rows="4" class="cms-textarea">${escapeHtml(d.introBody || '')}</textarea>
+          </div>
+          <div id="philImgMount"></div>
+          <div class="cms-field">
+            <label class="cms-label">인용문 상단 (줄바꿈 지원)</label>
+            <textarea id="philQuoteLight" rows="2" class="cms-textarea">${escapeHtml(d.quoteLight || '')}</textarea>
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">인용문 하단 볼드 (줄바꿈 지원)</label>
+            <textarea id="philQuoteBold" rows="2" class="cms-textarea">${escapeHtml(d.quoteBold || '')}</textarea>
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">인용문 서명</label>
+            <input type="text" id="philAuthor" value="${escapeHtml(d.quoteAuthor || '')}" class="cms-input" />
+          </div>
+          <div class="cms-stack-sm" style="padding-top:10px;border-top:1px solid #E2E2E2;">
+            <label class="cms-toggle">
+              <input type="checkbox" id="philBtnVis" ${d.btnVisible !== false ? 'checked' : ''} />
+              <span class="cms-toggle-track"></span>
+              <span>하단 연결 버튼 노출</span>
+            </label>
+            <div class="cms-grid-2">
+              <div class="cms-field">
+                <label class="cms-label">버튼명</label>
+                <input type="text" id="philBtnText" value="${escapeHtml(d.btnText || '')}" class="cms-input" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">연결 링크</label>
+                <input type="text" id="philBtnUrl" value="${escapeHtml(d.btnUrl || '')}" class="cms-input" />
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      pane.querySelector('#secVisToggle').onchange = (e) => {
+        d.visible = e.target.checked;
+        refreshThumbBadge();
+        markDirty();
+      };
+      mountImageStudioWidget(pane.querySelector('#philImgMount'), d, { title: '브랜드 철학 대표 수련 사진' }, markDirty);
+      pane.querySelector('#philBrandTitle').oninput = (e) => { d.brandTitle = e.target.value; markDirty(); };
+      pane.querySelector('#philBody').oninput = (e) => { d.introBody = e.target.value; markDirty(); };
+      pane.querySelector('#philQuoteLight').oninput = (e) => { d.quoteLight = e.target.value; markDirty(); };
+      pane.querySelector('#philQuoteBold').oninput = (e) => { d.quoteBold = e.target.value; markDirty(); };
+      pane.querySelector('#philAuthor').oninput = (e) => { d.quoteAuthor = e.target.value; markDirty(); };
+      pane.querySelector('#philBtnVis').onchange = (e) => { d.btnVisible = e.target.checked; markDirty(); };
+      pane.querySelector('#philBtnText').oninput = (e) => { d.btnText = e.target.value; markDirty(); };
+      pane.querySelector('#philBtnUrl').oninput = (e) => { d.btnUrl = e.target.value; markDirty(); };
+      return;
+    }
+
+    // 04. Showcase
+    if (secKey === 'showcase') {
+      home.showcase = home.showcase || {};
+      const d = home.showcase;
+      pane.innerHTML = `
+        <div class="cms-panel-header">
+          <h2 class="cms-panel-title">${meta.num}. ${meta.label}</h2>
+          <label class="cms-toggle">
+            <input type="checkbox" id="secVisToggle" ${d.visible !== false ? 'checked' : ''} />
+            <span class="cms-toggle-track"></span>
+            <span>섹션 공개</span>
+          </label>
+        </div>
+        <div class="cms-panel-body cms-stack">
+          <div id="scImgMount"></div>
+          <div class="cms-field">
+            <label class="cms-label">메인 영문 타이틀</label>
+            <input type="text" id="scTitle" value="${escapeHtml(d.titlePlain || '')}" class="cms-input" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">서브 한글 카피</label>
+            <input type="text" id="scSub" value="${escapeHtml(d.subtitle || '')}" class="cms-input" />
+          </div>
+          <div class="cms-stack-sm" style="padding-top:10px;border-top:1px solid #E2E2E2;">
+            <label class="cms-toggle">
+              <input type="checkbox" id="scBtnVis" ${d.btnVisible !== false ? 'checked' : ''} />
+              <span class="cms-toggle-track"></span>
+              <span>버튼 노출</span>
+            </label>
+            <div class="cms-grid-2">
+              <div class="cms-field">
+                <label class="cms-label">버튼명</label>
+                <input type="text" id="scBtnText" value="${escapeHtml(d.btnText || '')}" class="cms-input" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">연결 링크</label>
+                <input type="text" id="scBtnUrl" value="${escapeHtml(d.btnUrl || '')}" class="cms-input" />
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      pane.querySelector('#secVisToggle').onchange = (e) => {
+        d.visible = e.target.checked;
+        refreshThumbBadge();
+        markDirty();
+      };
+      mountImageStudioWidget(pane.querySelector('#scImgMount'), d, { title: '쇼케이스 전면 배경 화보' }, markDirty);
+      pane.querySelector('#scTitle').oninput = (e) => { d.titlePlain = e.target.value; markDirty(); };
+      pane.querySelector('#scSub').oninput = (e) => { d.subtitle = e.target.value; markDirty(); };
+      pane.querySelector('#scBtnVis').onchange = (e) => { d.btnVisible = e.target.checked; markDirty(); };
+      pane.querySelector('#scBtnText').oninput = (e) => { d.btnText = e.target.value; markDirty(); };
+      pane.querySelector('#scBtnUrl').oninput = (e) => { d.btnUrl = e.target.value; markDirty(); };
+      return;
+    }
+
+    // 05. Manifesto
+    if (secKey === 'manifesto') {
+      home.manifesto = home.manifesto || {};
+      const d = home.manifesto;
+      pane.innerHTML = `
+        <div class="cms-panel-header">
+          <h2 class="cms-panel-title">${meta.num}. ${meta.label}</h2>
+          <label class="cms-toggle">
+            <input type="checkbox" id="secVisToggle" ${d.visible !== false ? 'checked' : ''} />
+            <span class="cms-toggle-track"></span>
+            <span>섹션 공개</span>
+          </label>
+        </div>
+        <div class="cms-panel-body cms-stack">
+          <div class="cms-field">
+            <label class="cms-label">타이틀 1행 (라이트)</label>
+            <input type="text" id="mfLight" value="${escapeHtml(d.titleLight || '')}" class="cms-input" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">타이틀 2행 (볼드 강조)</label>
+            <input type="text" id="mfBold" value="${escapeHtml(d.titleBold || '')}" class="cms-input" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">상세 설명</label>
+            <textarea id="mfBody" rows="4" class="cms-textarea">${escapeHtml(d.body || '')}</textarea>
+          </div>
+        </div>
+      `;
+      pane.querySelector('#secVisToggle').onchange = (e) => {
+        d.visible = e.target.checked;
+        refreshThumbBadge();
+        markDirty();
+      };
+      pane.querySelector('#mfLight').oninput = (e) => { d.titleLight = e.target.value; markDirty(); };
+      pane.querySelector('#mfBold').oninput = (e) => { d.titleBold = e.target.value; markDirty(); };
+      pane.querySelector('#mfBody').oninput = (e) => { d.body = e.target.value; markDirty(); };
+      return;
+    }
+
+    // 06. Programs (4 Cards + Order + Visibility + Detail Modal Highlights)
+    if (secKey === 'programs') {
+      home.programs = home.programs || { visible: true, items: [] };
+      const items = home.programs.items || [];
+      if (state.activeProgramIdx >= items.length) state.activeProgramIdx = 0;
+      const cur = items[state.activeProgramIdx];
+
+      pane.innerHTML = `
+        <div class="cms-panel-header">
+          <h2 class="cms-panel-title">${meta.num}. ${meta.label} (${items.length}종)</h2>
+          <label class="cms-toggle">
+            <input type="checkbox" id="secVisToggle" ${home.programs.visible !== false ? 'checked' : ''} />
+            <span class="cms-toggle-track"></span>
+            <span>섹션 공개</span>
+          </label>
+        </div>
+        <div class="cms-panel-body cms-stack">
+          <div class="cms-tabs">
+            ${items
+              .map(
+                (p, idx) => `
+              <button type="button" class="cms-tab ${idx === state.activeProgramIdx ? 'is-active' : ''}" data-pidx="${idx}">
+                ${idx + 1}. ${escapeHtml(p.krTitle || p.id)} ${p.visible === false ? '(숨김)' : ''}
+              </button>
+            `
+              )
+              .join('')}
+          </div>
+
+          ${
+            !cur
+              ? `<div class="cms-empty">프로그램 항목이 없습니다.</div>`
+              : `<div class="cms-stack">
+                  <div class="cms-row-between" style="padding-bottom:10px;border-bottom:1px solid #E2E2E2;">
+                    <label class="cms-toggle">
+                      <input type="checkbox" id="progItemVis" ${cur.visible !== false ? 'checked' : ''} />
+                      <span class="cms-toggle-track"></span>
+                      <span>이 프로그램 카드 공개</span>
+                    </label>
+                    <div class="cms-row-gap">
+                      <button type="button" id="progMovePrev" class="cms-btn cms-btn-outline cms-btn-sm" ${state.activeProgramIdx === 0 ? 'disabled' : ''}>← 순서 앞으로</button>
+                      <button type="button" id="progMoveNext" class="cms-btn cms-btn-outline cms-btn-sm" ${state.activeProgramIdx === items.length - 1 ? 'disabled' : ''}>순서 뒤로 →</button>
+                    </div>
+                  </div>
+
+                  <div id="progImgMount"></div>
+
+                  <div class="cms-grid-2">
+                    <div class="cms-field">
+                      <label class="cms-label">프로그램명</label>
+                      <input type="text" id="progTitle" value="${escapeHtml(cur.krTitle || '')}" class="cms-input" />
+                    </div>
+                    <div class="cms-field">
+                      <label class="cms-label">우측 시간·구분 표기</label>
+                      <input type="text" id="progSched" value="${escapeHtml(cur.schedule || '')}" class="cms-input" />
+                    </div>
+                  </div>
+
+                  <div class="cms-field">
+                    <label class="cms-label">권장 대상 (상세 팝업 표기)</label>
+                    <input type="text" id="progLevel" value="${escapeHtml(cur.level || '')}" class="cms-input" />
+                  </div>
+
+                  <div class="cms-field">
+                    <label class="cms-label">카드 요약 설명 (줄바꿈 지원)</label>
+                    <textarea id="progDesc" rows="3" class="cms-textarea">${escapeHtml(cur.description || '')}</textarea>
+                  </div>
+
+                  <div class="cms-field">
+                    <label class="cms-label">클릭 시 상세 모달 안내 항목 (줄바꿈으로 01, 02, 03 구분)</label>
+                    <textarea id="progHighlights" rows="5" class="cms-textarea">${escapeHtml((cur.highlights || []).join('\n'))}</textarea>
+                  </div>
+                </div>`
+          }
+        </div>
+      `;
+
+      pane.querySelector('#secVisToggle').onchange = (e) => {
+        home.programs.visible = e.target.checked;
+        refreshThumbBadge();
+        markDirty();
+      };
+
+      pane.querySelectorAll('[data-pidx]').forEach((btn) => {
+        btn.onclick = () => {
+          state.activeProgramIdx = Number(btn.dataset.pidx);
+          renderHomeSectionForm(pane);
+        };
+      });
+
+      if (cur) {
+        pane.querySelector('#progItemVis').onchange = (e) => {
+          cur.visible = e.target.checked;
+          markDirty();
+          renderHomeSectionForm(pane);
+        };
+        pane.querySelector('#progMovePrev').onclick = () => {
+          const i = state.activeProgramIdx;
+          if (i > 0) {
+            [items[i - 1], items[i]] = [items[i], items[i - 1]];
+            state.activeProgramIdx = i - 1;
+            markDirty();
+            renderHomeSectionForm(pane);
+          }
+        };
+        pane.querySelector('#progMoveNext').onclick = () => {
+          const i = state.activeProgramIdx;
+          if (i < items.length - 1) {
+            [items[i + 1], items[i]] = [items[i], items[i + 1]];
+            state.activeProgramIdx = i + 1;
+            markDirty();
+            renderHomeSectionForm(pane);
+          }
+        };
+
+        mountImageStudioWidget(
+          pane.querySelector('#progImgMount'),
+          cur,
+          { title: '프로그램 대표 사진', srcKey: 'image', allowMobile: false },
+          markDirty
+        );
+
+        pane.querySelector('#progTitle').oninput = (e) => { cur.krTitle = e.target.value; markDirty(); };
+        pane.querySelector('#progSched').oninput = (e) => { cur.schedule = e.target.value; markDirty(); };
+        pane.querySelector('#progLevel').oninput = (e) => { cur.level = e.target.value; markDirty(); };
+        pane.querySelector('#progDesc').oninput = (e) => { cur.description = e.target.value; markDirty(); };
+        pane.querySelector('#progHighlights').oninput = (e) => {
+          cur.highlights = e.target.value
+            .split('\n')
+            .map((s) => s.trim())
+            .filter(Boolean);
+          markDirty();
+        };
+      }
+      return;
+    }
+
+    // 07. Stories Section (Shared with STORIES subpage!)
+    if (secKey === 'storiesSection') {
+      home.storiesSection = home.storiesSection || { visible: true, count: 2, featuredStoryIds: [] };
+      const d = home.storiesSection;
+      const pubStories = (state.companion.stories?.items || []).filter((x) => x.published !== false);
+      const selectedIds = Array.isArray(d.featuredStoryIds) ? d.featuredStoryIds : [];
+
+      pane.innerHTML = `
+        <div class="cms-panel-header">
+          <h2 class="cms-panel-title">${meta.num}. ${meta.label} (STORIES 데이터 공유)</h2>
+          <label class="cms-toggle">
+            <input type="checkbox" id="secVisToggle" ${d.visible !== false ? 'checked' : ''} />
+            <span class="cms-toggle-track"></span>
+            <span>섹션 공개</span>
+          </label>
+        </div>
+        <div class="cms-panel-body cms-stack">
+          <p class="cms-hint">동일한 소식을 두 번 등록하지 않도록 <strong>[STORIES — 소식·공지]</strong>에 등록된 공개 게시물을 메인에 그대로 연동합니다.</p>
+          <div class="cms-grid-2">
+            <div class="cms-field">
+              <label class="cms-label">섹션 타이틀 1행</label>
+              <input type="text" id="stTitleLight" value="${escapeHtml(d.titleLight || '')}" class="cms-input" />
+            </div>
+            <div class="cms-field">
+              <label class="cms-label">섹션 타이틀 2행 (볼드)</label>
+              <input type="text" id="stTitleBold" value="${escapeHtml(d.titleBold || '')}" class="cms-input" />
+            </div>
+          </div>
+
+          <div class="cms-field">
+            <label class="cms-label">메인 노출 소식 개수</label>
+            <select id="stCountSelect" class="cms-select">
+              <option value="2" ${Number(d.count || 2) === 2 ? 'selected' : ''}>2개 (기본 50:50 듀얼 갤러리)</option>
+              <option value="4" ${Number(d.count || 2) === 4 ? 'selected' : ''}>4개 (2×2 그리드)</option>
+            </select>
+          </div>
+
+          <div class="cms-field">
+            <label class="cms-label">메인 우선 노출 대표 소식 선택</label>
+            <div class="cms-stack-sm" style="border:1px solid #E2E2E2;padding:12px;">
+              ${pubStories
+                .map(
+                  (s) => `
+                <label class="cms-toggle" style="justify-content:space-between;">
+                  <span style="font-size:13px;">${escapeHtml(s.title)} <span class="cms-hint">(${escapeHtml(s.date)})</span></span>
+                  <input type="checkbox" data-feat-story="${escapeHtml(s.id)}" ${selectedIds.includes(s.id) ? 'checked' : ''} />
+                  <span class="cms-toggle-track"></span>
+                </label>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <button type="button" id="btnJumpStories" class="cms-btn cms-btn-outline">STORIES 소식 등록·수정하러 가기 →</button>
+        </div>
+      `;
+
+      pane.querySelector('#secVisToggle').onchange = (e) => {
+        d.visible = e.target.checked;
+        refreshThumbBadge();
+        markDirty();
+      };
+      pane.querySelector('#stTitleLight').oninput = (e) => { d.titleLight = e.target.value; markDirty(); };
+      pane.querySelector('#stTitleBold').oninput = (e) => { d.titleBold = e.target.value; markDirty(); };
+      pane.querySelector('#stCountSelect').onchange = (e) => { d.count = Number(e.target.value); markDirty(); };
+      pane.querySelectorAll('[data-feat-story]').forEach((chk) => {
+        chk.onchange = () => {
+          const checked = Array.from(pane.querySelectorAll('[data-feat-story]:checked')).map(
+            (el) => el.dataset.featStory
+          );
+          d.featuredStoryIds = checked;
+          markDirty();
+        };
+      });
+      pane.querySelector('#btnJumpStories').onclick = () => navigateToModule('stories');
+      return;
+    }
+
+    // 08. Schedule Link
+    if (secKey === 'scheduleLink') {
+      const sch = state.companion.schedule || {};
+      pane.innerHTML = `
+        <div class="cms-panel-header">
+          <h2 class="cms-panel-title">08. 수련 시간표 (이미지 자동 적용)</h2>
+        </div>
+        <div class="cms-panel-body cms-stack">
+          <p class="cms-hint">수련 시간표는 전용 메뉴인 <strong>[수련 시간표]</strong>에서 시간표 이미지를 업로드하면 메인 홈페이지에 자동 반영됩니다.</p>
+          <div class="cms-img-preview-box">
+            <img src="${escapeHtml(sch.pcImage || 'images/timetable-default.png')}" alt="현재 시간표" style="object-fit:contain;" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">현재 적용 기간 · 안내 문구</label>
+            <input type="text" readonly value="${escapeHtml(`${sch.periodLabel || ''} · ${sch.noticeLine || ''}`)}" class="cms-input" style="background:#F6F6F6;" />
+          </div>
+          <button type="button" id="btnJumpSchedule" class="cms-btn cms-btn-primary">수련 시간표 이미지 교체하러 가기 →</button>
+        </div>
+      `;
+      pane.querySelector('#btnJumpSchedule').onclick = () => navigateToModule('schedule');
+      return;
+    }
+
+    // 09. Eight Limbs
+    if (secKey === 'eightLimbs') {
+      home.eightLimbs = home.eightLimbs || {};
+      const d = home.eightLimbs;
+      pane.innerHTML = `
+        <div class="cms-panel-header">
+          <h2 class="cms-panel-title">${meta.num}. ${meta.label}</h2>
+          <label class="cms-toggle">
+            <input type="checkbox" id="secVisToggle" ${d.visible !== false ? 'checked' : ''} />
+            <span class="cms-toggle-track"></span>
+            <span>섹션 공개</span>
+          </label>
+        </div>
+        <div class="cms-panel-body cms-stack">
+          <div class="cms-field">
+            <label class="cms-label">상단 영문 라벨</label>
+            <input type="text" id="elEnLabel" value="${escapeHtml(d.enLabel || '')}" class="cms-input" />
+          </div>
+          <div class="cms-grid-2">
+            <div class="cms-field">
+              <label class="cms-label">타이틀 앞부분</label>
+              <input type="text" id="elLight" value="${escapeHtml(d.titleLight || '')}" class="cms-input" />
+            </div>
+            <div class="cms-field">
+              <label class="cms-label">타이틀 볼드 강조</label>
+              <input type="text" id="elBold" value="${escapeHtml(d.titleBold || '')}" class="cms-input" />
+            </div>
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">우측 소개 설명</label>
+            <textarea id="elIntro" rows="3" class="cms-textarea">${escapeHtml(d.intro || '')}</textarea>
+          </div>
+          ${
+            Array.isArray(d.items)
+              ? `<div class="cms-stack-sm" style="padding-top:8px;border-top:1px solid #E2E2E2;">
+                  <span class="cms-label">8지 단계별 설명 편집 (07 DHYANA 다크 강조 자동 유지)</span>
+                  ${d.items
+                    .map(
+                      (item, idx) => `
+                    <div style="border:1px solid #E2E2E2;padding:10px;" class="cms-stack-sm">
+                      <div class="cms-grid-2">
+                        <input type="text" data-limb-kr="${idx}" value="${escapeHtml(item.kr)}" class="cms-input" style="height:32px;" placeholder="한글명" />
+                        <input type="text" data-limb-sub="${idx}" value="${escapeHtml(item.sub)}" class="cms-input" style="height:32px;" placeholder="부제" />
+                      </div>
+                      <textarea rows="2" data-limb-desc="${idx}" class="cms-textarea" style="min-height:56px;">${escapeHtml(item.desc)}</textarea>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>`
+              : ''
+          }
+        </div>
+      `;
+      pane.querySelector('#secVisToggle').onchange = (e) => {
+        d.visible = e.target.checked;
+        refreshThumbBadge();
+        markDirty();
+      };
+      pane.querySelector('#elEnLabel').oninput = (e) => { d.enLabel = e.target.value; markDirty(); };
+      pane.querySelector('#elLight').oninput = (e) => { d.titleLight = e.target.value; markDirty(); };
+      pane.querySelector('#elBold').oninput = (e) => { d.titleBold = e.target.value; markDirty(); };
+      pane.querySelector('#elIntro').oninput = (e) => { d.intro = e.target.value; markDirty(); };
+      pane.querySelectorAll('[data-limb-kr]').forEach((inp) => {
+        inp.oninput = () => { d.items[Number(inp.dataset.limbKr)].kr = inp.value; markDirty(); };
+      });
+      pane.querySelectorAll('[data-limb-sub]').forEach((inp) => {
+        inp.oninput = () => { d.items[Number(inp.dataset.limbSub)].sub = inp.value; markDirty(); };
+      });
+      pane.querySelectorAll('[data-limb-desc]').forEach((inp) => {
+        inp.oninput = () => { d.items[Number(inp.dataset.limbDesc)].desc = inp.value; markDirty(); };
+      });
+      return;
+    }
+
+    // 10. Concierge
+    if (secKey === 'concierge') {
+      home.concierge = home.concierge || {};
+      const d = home.concierge;
+      pane.innerHTML = `
+        <div class="cms-panel-header">
+          <h2 class="cms-panel-title">${meta.num}. ${meta.label}</h2>
+          <label class="cms-toggle">
+            <input type="checkbox" id="secVisToggle" ${d.visible !== false ? 'checked' : ''} />
+            <span class="cms-toggle-track"></span>
+            <span>섹션 공개</span>
+          </label>
+        </div>
+        <div class="cms-panel-body cms-stack">
+          <div id="ccImgMount"></div>
+          <div class="cms-field">
+            <label class="cms-label">상단 영문 라벨</label>
+            <input type="text" id="ccLabel" value="${escapeHtml(d.enLabel || '')}" class="cms-input" />
+          </div>
+          <div class="cms-grid-2">
+            <div class="cms-field">
+              <label class="cms-label">타이틀 앞부분</label>
+              <input type="text" id="ccLight" value="${escapeHtml(d.titleLight || '')}" class="cms-input" />
+            </div>
+            <div class="cms-field">
+              <label class="cms-label">타이틀 볼드 강조</label>
+              <input type="text" id="ccBold" value="${escapeHtml(d.titleBold || '')}" class="cms-input" />
+            </div>
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">상담 안내 설명</label>
+            <textarea id="ccBody" rows="3" class="cms-textarea">${escapeHtml(d.body || '')}</textarea>
+          </div>
+          <div class="cms-stack-sm" style="padding-top:8px;border-top:1px solid #E2E2E2;">
+            <span class="cms-label">하단 스튜디오 에티켓 4개 항목</span>
+            ${(d.etiquette || [])
+              .map(
+                (eq, idx) => `
+              <div style="border:1px solid #E2E2E2;padding:10px;" class="cms-stack-sm">
+                <input type="text" data-eq-title="${idx}" value="${escapeHtml(eq.title)}" class="cms-input" style="height:34px;" />
+                <textarea rows="2" data-eq-desc="${idx}" class="cms-textarea" style="min-height:54px;">${escapeHtml(eq.desc)}</textarea>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+      `;
+      pane.querySelector('#secVisToggle').onchange = (e) => {
+        d.visible = e.target.checked;
+        refreshThumbBadge();
+        markDirty();
+      };
+      mountImageStudioWidget(pane.querySelector('#ccImgMount'), d, { title: '방문 상담 좌측 다담 화보' }, markDirty);
+      pane.querySelector('#ccLabel').oninput = (e) => { d.enLabel = e.target.value; markDirty(); };
+      pane.querySelector('#ccLight').oninput = (e) => { d.titleLight = e.target.value; markDirty(); };
+      pane.querySelector('#ccBold').oninput = (e) => { d.titleBold = e.target.value; markDirty(); };
+      pane.querySelector('#ccBody').oninput = (e) => { d.body = e.target.value; markDirty(); };
+      pane.querySelectorAll('[data-eq-title]').forEach((inp) => {
+        inp.oninput = () => { d.etiquette[Number(inp.dataset.eqTitle)].title = inp.value; markDirty(); };
+      });
+      pane.querySelectorAll('[data-eq-desc]').forEach((inp) => {
+        inp.oninput = () => { d.etiquette[Number(inp.dataset.eqDesc)].desc = inp.value; markDirty(); };
+      });
+      return;
+    }
+
+    // 11. Location
+    if (secKey === 'location') {
+      home.location = home.location || { visible: true };
+      const st = state.companion.settings || {};
+      pane.innerHTML = `
+        <div class="cms-panel-header">
+          <h2 class="cms-panel-title">${meta.num}. ${meta.label}</h2>
+          <label class="cms-toggle">
+            <input type="checkbox" id="secVisToggle" ${home.location.visible !== false ? 'checked' : ''} />
+            <span class="cms-toggle-track"></span>
+            <span>섹션 공개</span>
+          </label>
+        </div>
+        <div class="cms-panel-body cms-stack">
+          <p class="cms-hint">도로명 주소, 운영시간, 스마트콜·문자 번호, 주차 안내는 푸터 및 서브페이지와 공통 연동되도록 <strong>[환경설정]</strong>에서 통합 관리합니다.</p>
+          <div class="cms-field">
+            <label class="cms-label">현재 도로명 주소</label>
+            <input type="text" readonly value="${escapeHtml(st.addressLine || '')}" class="cms-input" style="background:#F6F6F6;" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">현재 주차 안내</label>
+            <textarea readonly rows="2" class="cms-textarea" style="background:#F6F6F6;">${escapeHtml(st.parkingGuide || '')}</textarea>
+          </div>
+          <button type="button" id="btnJumpSettingsLoc" class="cms-btn cms-btn-primary">환경설정에서 주소·운영시간·주차 수정하기 →</button>
+        </div>
+      `;
+      pane.querySelector('#secVisToggle').onchange = (e) => {
+        home.location.visible = e.target.checked;
+        refreshThumbBadge();
+        markDirty();
+      };
+      pane.querySelector('#btnJumpSettingsLoc').onclick = () => navigateToModule('settings');
+      return;
+    }
+
+    // 12. Footer
+    if (secKey === 'footer') {
+      home.footer = home.footer || {};
+      const d = home.footer;
+      pane.innerHTML = `
+        <div class="cms-panel-header">
+          <h2 class="cms-panel-title">12. 푸터 카피 및 배경 화보</h2>
+        </div>
+        <div class="cms-panel-body cms-stack">
+          <div id="ftImgMount"></div>
+          <div class="cms-grid-2">
+            <div class="cms-field">
+              <label class="cms-label">푸터 슬로건 1행</label>
+              <input type="text" id="ftLight" value="${escapeHtml(d.titleLight || '')}" class="cms-input" />
+            </div>
+            <div class="cms-field">
+              <label class="cms-label">푸터 슬로건 2행 (볼드)</label>
+              <input type="text" id="ftBold" value="${escapeHtml(d.titleBold || '')}" class="cms-input" />
+            </div>
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">우측 소개 문단 1</label>
+            <textarea id="ftBody1" rows="3" class="cms-textarea">${escapeHtml(d.body1 || '')}</textarea>
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">우측 소개 문단 2</label>
+            <textarea id="ftBody2" rows="2" class="cms-textarea">${escapeHtml(d.body2 || '')}</textarea>
+          </div>
+        </div>
+      `;
+      mountImageStudioWidget(
+        pane.querySelector('#ftImgMount'),
+        d,
+        { title: '메인 푸터 배경 사진', allowMobile: false, allowPosition: false, allowFilters: false, allowAlt: false },
+        markDirty
+      );
+      pane.querySelector('#ftLight').oninput = (e) => { d.titleLight = e.target.value; markDirty(); };
+      pane.querySelector('#ftBold').oninput = (e) => { d.titleBold = e.target.value; markDirty(); };
+      pane.querySelector('#ftBody1').oninput = (e) => { d.body1 = e.target.value; markDirty(); };
+      pane.querySelector('#ftBody2').oninput = (e) => { d.body2 = e.target.value; markDirty(); };
+    }
+  }
+
+  // ==================== 9. MODULE 3: STORIES ====================
+  function renderStoriesModule(ws) {
+    const doc = state.workingData;
+    doc.items = Array.isArray(doc.items) ? doc.items : [];
+    const cats = ['ALL', 'NOTICE', 'EVENT', 'WORKSHOP', 'JOURNAL'];
+    const filtered =
+      state.storiesFilter === 'ALL'
+        ? doc.items
+        : doc.items.filter((x) => (x.category || 'NOTICE') === state.storiesFilter);
+
+    ws.innerHTML = `
+      ${renderDraftBannerHtml()}
+      <div class="cms-panel">
+        <div class="cms-panel-header">
+          <div class="cms-tabs">
+            ${cats
+              .map(
+                (c) => `
+              <button type="button" class="cms-tab ${state.storiesFilter === c ? 'is-active' : ''}" data-scat="${c}">
+                ${c === 'ALL' ? `전체 (${doc.items.length})` : c}
+              </button>
+            `
+              )
+              .join('')}
+          </div>
+          <button type="button" id="btnAddStory" class="cms-btn cms-btn-primary">+ 새 소식 등록</button>
+        </div>
+
+        ${
+          filtered.length === 0
+            ? `<div class="cms-empty">등록된 소식이 없습니다. 우측 상단 [+ 새 소식 등록]을 눌러 첫 공지를 작성해 보세요.</div>`
+            : `<div class="cms-table-wrap">
+                <table class="cms-table">
+                  <thead>
+                    <tr>
+                      <th style="width:72px;">대표사진</th>
+                      <th>분류</th>
+                      <th>제목 · 요약</th>
+                      <th>게시일</th>
+                      <th>상태</th>
+                      <th>순서</th>
+                      <th style="text-align:right;">관리</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${filtered
+                      .map((item) => {
+                        const realIdx = doc.items.indexOf(item);
+                        return `
+                          <tr>
+                            <td>
+                              <div style="width:56px;height:38px;background:#141414;overflow:hidden;border:1px solid #E2E2E2;">
+                                ${item.image ? `<img src="${escapeHtml(item.image)}" alt="" style="width:100%;height:100%;object-fit:cover;" />` : ''}
+                              </div>
+                            </td>
+                            <td>
+                              <span class="cms-tag">${escapeHtml(item.category || 'NOTICE')}</span>
+                              ${item.pinned ? `<span class="cms-tag cms-tag-dark" style="margin-left:4px;">상단고정</span>` : ''}
+                            </td>
+                            <td>
+                              <strong style="display:block;">${escapeHtml(item.title)}</strong>
+                              <span class="cms-hint">${escapeHtml((item.summary || '').slice(0, 56))}</span>
+                            </td>
+                            <td class="cms-tabular">${escapeHtml(item.date || '')}</td>
+                            <td>
+                              <label class="cms-toggle">
+                                <input type="checkbox" data-story-pub="${realIdx}" ${item.published !== false ? 'checked' : ''} />
+                                <span class="cms-toggle-track"></span>
+                                <span>${item.published !== false ? '공개' : '숨김'}</span>
+                              </label>
+                            </td>
+                            <td>
+                              <div class="cms-row-gap">
+                                <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-story-up="${realIdx}" ${realIdx === 0 ? 'disabled' : ''}>↑</button>
+                                <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-story-dn="${realIdx}" ${realIdx === doc.items.length - 1 ? 'disabled' : ''}>↓</button>
+                              </div>
+                            </td>
+                            <td style="text-align:right;">
+                              <div class="cms-row-gap" style="justify-content:flex-end;">
+                                <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-story-edit="${realIdx}">수정</button>
+                                <button type="button" class="cms-btn cms-btn-danger cms-btn-sm" data-story-del="${realIdx}">삭제</button>
+                              </div>
+                            </td>
+                          </tr>
+                        `;
+                      })
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>`
+        }
+      </div>
+    `;
+
+    const discardBtn = ws.querySelector('[data-action="discard-draft"]');
+    if (discardBtn) discardBtn.onclick = handleDiscardDraft;
+
+    ws.querySelectorAll('[data-scat]').forEach((btn) => {
+      btn.onclick = () => {
+        state.storiesFilter = btn.dataset.scat;
+        renderStoriesModule(ws);
+      };
+    });
+
+    ws.querySelector('#btnAddStory').onclick = () => openStoryDrawer(-1);
+
+    ws.querySelectorAll('[data-story-pub]').forEach((chk) => {
+      chk.onchange = () => {
+        const idx = Number(chk.dataset.storyPub);
+        doc.items[idx].published = chk.checked;
+        markDirty();
+        renderStoriesModule(ws);
+      };
+    });
+
+    ws.querySelectorAll('[data-story-up]').forEach((btn) => {
+      btn.onclick = () => {
+        const i = Number(btn.dataset.storyUp);
+        if (i > 0) {
+          [doc.items[i - 1], doc.items[i]] = [doc.items[i], doc.items[i - 1]];
+          markDirty();
+          renderStoriesModule(ws);
+        }
+      };
+    });
+
+    ws.querySelectorAll('[data-story-dn]').forEach((btn) => {
+      btn.onclick = () => {
+        const i = Number(btn.dataset.storyDn);
+        if (i < doc.items.length - 1) {
+          [doc.items[i + 1], doc.items[i]] = [doc.items[i], doc.items[i + 1]];
+          markDirty();
+          renderStoriesModule(ws);
+        }
+      };
+    });
+
+    ws.querySelectorAll('[data-story-edit]').forEach((btn) => {
+      btn.onclick = () => openStoryDrawer(Number(btn.dataset.storyEdit));
+    });
+
+    ws.querySelectorAll('[data-story-del]').forEach((btn) => {
+      btn.onclick = async () => {
+        const idx = Number(btn.dataset.storyDel);
+        const target = doc.items[idx];
+        const ok = await openConfirmModal({
+          title: '소식 삭제',
+          message: `"${target?.title || ''}" 게시물을 삭제하시겠습니까?\n삭제 후 [공개하기]를 누르면 실제 홈페이지에서 제거됩니다.`,
+          confirmText: '삭제',
+          danger: true
+        });
+        if (!ok) return;
+        doc.items.splice(idx, 1);
+        markDirty();
+        renderStoriesModule(ws);
+      };
+    });
+  }
+
+  function openStoryDrawer(index) {
+    const doc = state.workingData;
+    const isNew = index < 0;
+    const now = new Date();
+    const draftItem = isNew
+      ? {
+          id: `story-${Date.now()}`,
+          category: 'NOTICE',
+          pinned: false,
+          published: true,
+          date: `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}`,
+          title: '',
+          summary: '',
+          body: [],
+          image: 'images/promo-dawn.jpg',
+          externalUrl: '',
+          externalLabel: '자세히 보기 ↗'
+        }
+      : deepClone(doc.items[index]);
+
+    const overlay = document.getElementById('itemDrawerOverlay');
+    const titleEl = document.getElementById('itemDrawerTitle');
+    const bodyEl = document.getElementById('itemDrawerBody');
+    const footerEl = document.getElementById('itemDrawerFooter');
+    const closeBtn = document.getElementById('closeItemDrawerBtn');
+
+    titleEl.textContent = isNew ? '새 소식 · 공지사항 등록' : '소식 · 공지사항 편집';
+    overlay.hidden = false;
+
+    const close = () => {
+      overlay.hidden = true;
+    };
+    closeBtn.onclick = close;
+    overlay.onclick = (e) => {
+      if (e.target === overlay) close();
+    };
+
+    bodyEl.innerHTML = `
+      <div class="cms-stack">
+        <div class="cms-grid-2">
+          <div class="cms-field">
+            <label class="cms-label">카테고리</label>
+            <select id="drStoryCat" class="cms-select">
+              ${['NOTICE', 'EVENT', 'WORKSHOP', 'JOURNAL']
+                .map((c) => `<option value="${c}" ${draftItem.category === c ? 'selected' : ''}>${c}</option>`)
+                .join('')}
+            </select>
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">게시 표기 날짜</label>
+            <input type="text" id="drStoryDate" value="${escapeHtml(draftItem.date || '')}" placeholder="예: 2026.12" class="cms-input cms-tabular" />
+          </div>
+        </div>
+
+        <div class="cms-row-gap" style="gap:24px;">
+          <label class="cms-toggle">
+            <input type="checkbox" id="drStoryPub" ${draftItem.published !== false ? 'checked' : ''} />
+            <span class="cms-toggle-track"></span>
+            <span>공개</span>
+          </label>
+          <label class="cms-toggle">
+            <input type="checkbox" id="drStoryPin" ${draftItem.pinned ? 'checked' : ''} />
+            <span class="cms-toggle-track"></span>
+            <span>상단 대표 소식으로 고정</span>
+          </label>
+        </div>
+
+        <div id="drStoryImgMount"></div>
+
+        <div class="cms-field">
+          <label class="cms-label">제목 *</label>
+          <input type="text" id="drStoryTitle" value="${escapeHtml(draftItem.title || '')}" placeholder="소식 제목을 입력해 주세요" class="cms-input" />
+        </div>
+
+        <div class="cms-field">
+          <label class="cms-label">목록 요약 문구 *</label>
+          <textarea id="drStorySummary" rows="2" placeholder="카드 목록 및 메인 화면에 표시될 1~2줄 요약" class="cms-textarea">${escapeHtml(draftItem.summary || '')}</textarea>
+        </div>
+
+        <div class="cms-field">
+          <label class="cms-label">상세 본문 (엔터 줄바꿈마다 문단으로 깔끔하게 나뉩니다)</label>
+          <textarea id="drStoryBody" rows="6" placeholder="클릭 시 열리는 상세 읽기 모달 본문" class="cms-textarea">${escapeHtml((draftItem.body || []).join('\n\n'))}</textarea>
+        </div>
+
+        <div class="cms-grid-2">
+          <div class="cms-field">
+            <label class="cms-label">외부/내부 연결 링크 (선택)</label>
+            <input type="text" id="drStoryUrl" value="${escapeHtml(draftItem.externalUrl || '')}" placeholder="https://cafe.naver.com/..." class="cms-input" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label">링크 버튼명</label>
+            <input type="text" id="drStoryBtnLabel" value="${escapeHtml(draftItem.externalLabel || '')}" placeholder="네이버 카페 공지 보기 ↗" class="cms-input" />
+          </div>
+        </div>
+      </div>
+    `;
+
+    mountImageStudioWidget(
+      bodyEl.querySelector('#drStoryImgMount'),
+      draftItem,
+      {
+        title: '대표 이미지',
+        srcKey: 'image',
+        allowMobile: false,
+        allowPosition: false,
+        allowFilters: false,
+        allowAlt: false
+      },
+      () => {}
+    );
+
+    footerEl.innerHTML = `
+      <button type="button" id="drStoryCancel" class="cms-btn cms-btn-outline">취소</button>
+      <button type="button" id="drStoryApply" class="cms-btn cms-btn-primary">${isNew ? '목록에 추가' : '수정 적용'}</button>
+    `;
+
+    footerEl.querySelector('#drStoryCancel').onclick = close;
+    footerEl.querySelector('#drStoryApply').onclick = () => {
+      const title = bodyEl.querySelector('#drStoryTitle').value.trim();
+      const summary = bodyEl.querySelector('#drStorySummary').value.trim();
+      if (!title) {
+        showToast('소식 제목을 입력해 주세요.', 'error');
+        return;
+      }
+      draftItem.category = bodyEl.querySelector('#drStoryCat').value;
+      draftItem.date = bodyEl.querySelector('#drStoryDate').value.trim() || '2026.12';
+      draftItem.published = bodyEl.querySelector('#drStoryPub').checked;
+      draftItem.pinned = bodyEl.querySelector('#drStoryPin').checked;
+      draftItem.title = title;
+      draftItem.summary = summary || title;
+      draftItem.body = bodyEl
+        .querySelector('#drStoryBody')
+        .value.split(/\n{2,}|\n/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+      draftItem.externalUrl = bodyEl.querySelector('#drStoryUrl').value.trim();
+      draftItem.externalLabel = bodyEl.querySelector('#drStoryBtnLabel').value.trim();
+
+      if (draftItem.pinned) {
+        doc.items.forEach((x) => {
+          x.pinned = false;
+        });
+      }
+
+      if (isNew) doc.items.unshift(draftItem);
+      else doc.items[index] = draftItem;
+
+      close();
+      markDirty();
+      renderActiveWorkspace();
+    };
+  }
+
+  // ==================== 10. MODULE 4: GALLERY ====================
+  function renderGalleryModule(ws) {
+    const doc = state.workingData;
+    doc.items = Array.isArray(doc.items) ? doc.items : [];
+    doc.items.sort((a, b) => (a.order || 999) - (b.order || 999));
+    doc.items.forEach((item, idx) => {
+      item.order = idx + 1;
+    });
+
+    const cats = ['ALL', 'PRACTICE', 'SPACE', 'MOMENTS'];
+    const filtered =
+      state.galleryFilter === 'ALL'
+        ? doc.items
+        : doc.items.filter((x) => (x.category || 'PRACTICE') === state.galleryFilter);
+
+    ws.innerHTML = `
+      ${renderDraftBannerHtml()}
+      <div class="cms-stack">
+        <div class="cms-dropzone" id="galMultiDropzone">
+          <input type="file" id="galMultiInput" accept="image/jpeg,image/png,image/webp" multiple hidden />
+          <p class="cms-dropzone-title">+ 갤러리 사진 다중 업로드 (여러 장을 한 번에 끌어다 놓거나 클릭)</p>
+          <p class="cms-dropzone-sub">업로드 즉시 WebP 자동 압축 후 갤러리에 추가됩니다. 사각형 핀터레스트 매이슨리 비율이 그대로 유지됩니다.</p>
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div class="cms-tabs">
+              ${cats
+                .map(
+                  (c) => `
+                <button type="button" class="cms-tab ${state.galleryFilter === c ? 'is-active' : ''}" data-gcat="${c}">
+                  ${c === 'ALL' ? `전체 (${doc.items.length})` : c}
+                </button>
+              `
+                )
+                .join('')}
+            </div>
+            <button type="button" id="btnAddGalleryFromLibrary" class="cms-btn cms-btn-outline">+ 미디어 보관함에서 사진 추가</button>
+          </div>
+
+          <div class="cms-panel-body">
+            ${
+              filtered.length === 0
+                ? `<div class="cms-empty">해당 분류에 등록된 갤러리 사진이 없습니다.</div>`
+                : `<div class="cms-media-grid">
+                    ${filtered
+                      .map((item) => {
+                        const idx = doc.items.indexOf(item);
+                        return `
+                          <div class="cms-media-card">
+                            <div class="cms-media-thumb" style="cursor:pointer;" data-gal-swap="${idx}" title="클릭하여 이미지 교체">
+                              <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.caption || item.title || '')}" loading="lazy" />
+                            </div>
+                            <div class="cms-media-card-body">
+                              <div class="cms-row-between">
+                                <span class="cms-tag cms-tabular">#${String(item.order).padStart(2, '0')}</span>
+                                <div class="cms-row-gap">
+                                  <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-gal-prev="${idx}" ${idx === 0 ? 'disabled' : ''}>◀</button>
+                                  <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-gal-next="${idx}" ${idx === doc.items.length - 1 ? 'disabled' : ''}>▶</button>
+                                </div>
+                              </div>
+
+                              <select data-gal-cat="${idx}" class="cms-select" style="height:32px;font-size:12px;">
+                                ${['PRACTICE', 'SPACE', 'MOMENTS']
+                                  .map(
+                                    (c) =>
+                                      `<option value="${c}" ${(item.category || 'PRACTICE') === c ? 'selected' : ''}>${c}</option>`
+                                  )
+                                  .join('')}
+                              </select>
+
+                              <input type="text" data-gal-title="${idx}" value="${escapeHtml(item.title || '')}" placeholder="영문/서브 타이틀 (라이트박스용)" class="cms-input" style="height:32px;font-size:12.5px;" />
+                              <input type="text" data-gal-cap="${idx}" value="${escapeHtml(item.caption || '')}" placeholder="사진 하단 캡션 및 대체 텍스트" class="cms-input" style="height:32px;font-size:12.5px;" />
+
+                              <div class="cms-row-between" style="padding-top:6px;border-top:1px solid #EAEAEA;">
+                                <label class="cms-toggle" style="font-size:12px;">
+                                  <input type="checkbox" data-gal-pub="${idx}" ${item.published !== false ? 'checked' : ''} />
+                                  <span class="cms-toggle-track"></span>
+                                  <span>${item.published !== false ? '공개' : '숨김'}</span>
+                                </label>
+                                <label class="cms-toggle" style="font-size:12px;">
+                                  <input type="checkbox" data-gal-wide="${idx}" ${item.wide ? 'checked' : ''} />
+                                  <span class="cms-toggle-track"></span>
+                                  <span>강조</span>
+                                </label>
+                                <button type="button" class="cms-btn cms-btn-danger cms-btn-sm" data-gal-del="${idx}">삭제</button>
+                              </div>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>`
+            }
+          </div>
+        </div>
+      </div>
+    `;
+
+    const discardBtn = ws.querySelector('[data-action="discard-draft"]');
+    if (discardBtn) discardBtn.onclick = handleDiscardDraft;
+
+    const addUploadedToGallery = (mediaList) => {
+      mediaList.forEach((m) => {
+        doc.items.push({
+          id: `gal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          category: state.galleryFilter === 'ALL' ? 'PRACTICE' : state.galleryFilter,
+          wide: false,
+          published: true,
+          order: doc.items.length + 1,
+          image: m.url,
+          title: 'Dhyana Yoga Moments',
+          caption: '디야나요가 동탄점 수련과 공간의 기록'
+        });
+      });
+      markDirty();
+      renderGalleryModule(ws);
+    };
+
+    const dz = ws.querySelector('#galMultiDropzone');
+    const fi = ws.querySelector('#galMultiInput');
+    dz.onclick = () => fi.click();
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('is-dragover'); };
+    dz.ondragleave = () => dz.classList.remove('is-dragover');
+    dz.ondrop = async (e) => {
+      e.preventDefault();
+      dz.classList.remove('is-dragover');
+      if (e.dataTransfer?.files?.length) {
+        try {
+          const list = await uploadImageFiles(e.dataTransfer.files, 1600);
+          addUploadedToGallery(list);
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+    };
+    fi.onchange = async () => {
+      if (fi.files?.length) {
+        try {
+          const list = await uploadImageFiles(fi.files, 1600);
+          addUploadedToGallery(list);
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+    };
+
+    ws.querySelector('#btnAddGalleryFromLibrary').onclick = () => {
+      openMediaPicker({
+        onSelect: (url) => {
+          addUploadedToGallery([{ url }]);
+        }
+      });
+    };
+
+    ws.querySelectorAll('[data-gcat]').forEach((btn) => {
+      btn.onclick = () => {
+        state.galleryFilter = btn.dataset.gcat;
+        renderGalleryModule(ws);
+      };
+    });
+
+    ws.querySelectorAll('[data-gal-swap]').forEach((el) => {
+      el.onclick = () => {
+        const idx = Number(el.dataset.galSwap);
+        openMediaPicker({
+          onSelect: (url) => {
+            doc.items[idx].image = url;
+            markDirty();
+            renderGalleryModule(ws);
+          }
+        });
+      };
+    });
+
+    ws.querySelectorAll('[data-gal-prev]').forEach((btn) => {
+      btn.onclick = () => {
+        const i = Number(btn.dataset.galPrev);
+        if (i > 0) {
+          [doc.items[i - 1], doc.items[i]] = [doc.items[i], doc.items[i - 1]];
+          markDirty();
+          renderGalleryModule(ws);
+        }
+      };
+    });
+
+    ws.querySelectorAll('[data-gal-next]').forEach((btn) => {
+      btn.onclick = () => {
+        const i = Number(btn.dataset.galNext);
+        if (i < doc.items.length - 1) {
+          [doc.items[i + 1], doc.items[i]] = [doc.items[i], doc.items[i + 1]];
+          markDirty();
+          renderGalleryModule(ws);
+        }
+      };
+    });
+
+    ws.querySelectorAll('[data-gal-cat]').forEach((sel) => {
+      sel.onchange = () => { doc.items[Number(sel.dataset.galCat)].category = sel.value; markDirty(); };
+    });
+    ws.querySelectorAll('[data-gal-title]').forEach((inp) => {
+      inp.oninput = () => { doc.items[Number(inp.dataset.galTitle)].title = inp.value; markDirty(); };
+    });
+    ws.querySelectorAll('[data-gal-cap]').forEach((inp) => {
+      inp.oninput = () => { doc.items[Number(inp.dataset.galCap)].caption = inp.value; markDirty(); };
+    });
+    ws.querySelectorAll('[data-gal-pub]').forEach((chk) => {
+      chk.onchange = () => {
+        doc.items[Number(chk.dataset.galPub)].published = chk.checked;
+        markDirty();
+        renderGalleryModule(ws);
+      };
+    });
+    ws.querySelectorAll('[data-gal-wide]').forEach((chk) => {
+      chk.onchange = () => {
+        doc.items[Number(chk.dataset.galWide)].wide = chk.checked;
+        markDirty();
+      };
+    });
+    ws.querySelectorAll('[data-gal-del]').forEach((btn) => {
+      btn.onclick = async () => {
+        const idx = Number(btn.dataset.galDel);
+        const ok = await openConfirmModal({
+          title: '갤러리 사진 삭제',
+          message: `#${idx + 1} 사진을 갤러리 목록에서 제거하시겠습니까?`,
+          confirmText: '제거',
+          danger: true
+        });
+        if (!ok) return;
+        doc.items.splice(idx, 1);
+        markDirty();
+        renderGalleryModule(ws);
+      };
+    });
+  }
+
+  // ==================== 11. MODULE 5: QUESTIONS (FAQ + AEO JSON-LD) ====================
+  function renderQuestionsModule(ws) {
+    const doc = state.workingData;
+    doc.items = Array.isArray(doc.items) ? doc.items : [];
+    doc.items.sort((a, b) => (a.order || 999) - (b.order || 999));
+    doc.items.forEach((q, idx) => {
+      q.order = idx + 1;
+    });
+
+    const categories = doc.categories || [
+      { key: 'all', label: '전체' },
+      { key: 'beginner', label: '입문 · 수련' },
+      { key: 'mysore', label: '마이솔' },
+      { key: 'booking', label: '예약 · 취소' },
+      { key: 'facility', label: '이용 · 주차' }
+    ];
+
+    const filtered =
+      state.questionsFilter === 'all'
+        ? doc.items
+        : doc.items.filter((x) => x.category === state.questionsFilter);
+
+    const publishedItems = doc.items.filter((x) => x.published !== false);
+    const jsonLdPreview = JSON.stringify(
+      {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: publishedItems.map((q) => ({
+          '@type': 'Question',
+          name: q.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: q.lead ? `${q.lead} ${q.answer}` : q.answer
+          }
+        }))
+      },
+      null,
+      2
+    );
+
+    ws.innerHTML = `
+      ${renderDraftBannerHtml()}
+      <div class="cms-stack">
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div class="cms-tabs">
+              ${categories
+                .map(
+                  (c) => `
+                <button type="button" class="cms-tab ${state.questionsFilter === c.key ? 'is-active' : ''}" data-qcat="${c.key}">
+                  ${escapeHtml(c.label)} ${c.key === 'all' ? `(${doc.items.length})` : ''}
+                </button>
+              `
+                )
+                .join('')}
+            </div>
+            <div class="cms-row-gap">
+              <button type="button" id="btnToggleJsonLd" class="cms-btn cms-btn-outline cms-btn-sm">
+                AEO JSON-LD 자동생성 확인 (${publishedItems.length}건)
+              </button>
+              <button type="button" id="btnAddQuestion" class="cms-btn cms-btn-primary">+ 새 질문 등록</button>
+            </div>
+          </div>
+
+          ${
+            state.showJsonLdPreview
+              ? `<div class="cms-panel-body" style="border-bottom:1px solid #E2E2E2;background:#FAFAFA;">
+                  <p class="cms-hint" style="margin-bottom:8px;">공개 상태인 FAQ ${publishedItems.length}건을 기반으로 <code>questions.html</code>에 실시간 반영되는 검색엔진·AI 답변 최적화(AEO) 구조화 데이터입니다.</p>
+                  <pre class="cms-mono" style="margin:0;max-height:200px;overflow:auto;padding:12px;background:#141414;color:#EAEAEA;">${escapeHtml(jsonLdPreview)}</pre>
+                </div>`
+              : ''
+          }
+
+          ${
+            filtered.length === 0
+              ? `<div class="cms-empty">등록된 FAQ가 없습니다.</div>`
+              : `<div class="cms-table-wrap">
+                  <table class="cms-table">
+                    <thead>
+                      <tr>
+                        <th style="width:56px;">번호</th>
+                        <th>분류</th>
+                        <th>질문 · 핵심 답변</th>
+                        <th>상태</th>
+                        <th>순서</th>
+                        <th style="text-align:right;">관리</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${filtered
+                        .map((item) => {
+                          const realIdx = doc.items.indexOf(item);
+                          return `
+                            <tr>
+                              <td class="cms-tabular"><strong>${String(item.order).padStart(2, '0')}</strong></td>
+                              <td><span class="cms-tag">${escapeHtml(item.categoryLabel || item.category)}</span></td>
+                              <td>
+                                <strong style="display:block;">${escapeHtml(item.question)}</strong>
+                                <span class="cms-hint">${escapeHtml((item.lead || item.answer || '').slice(0, 68))}</span>
+                              </td>
+                              <td>
+                                <label class="cms-toggle">
+                                  <input type="checkbox" data-q-pub="${realIdx}" ${item.published !== false ? 'checked' : ''} />
+                                  <span class="cms-toggle-track"></span>
+                                  <span>${item.published !== false ? '공개' : '숨김'}</span>
+                                </label>
+                              </td>
+                              <td>
+                                <div class="cms-row-gap">
+                                  <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-q-up="${realIdx}" ${realIdx === 0 ? 'disabled' : ''}>↑</button>
+                                  <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-q-dn="${realIdx}" ${realIdx === doc.items.length - 1 ? 'disabled' : ''}>↓</button>
+                                </div>
+                              </td>
+                              <td style="text-align:right;">
+                                <div class="cms-row-gap" style="justify-content:flex-end;">
+                                  <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-q-edit="${realIdx}">수정</button>
+                                  <button type="button" class="cms-btn cms-btn-danger cms-btn-sm" data-q-del="${realIdx}">삭제</button>
+                                </div>
+                              </td>
+                            </tr>
+                          `;
+                        })
+                        .join('')}
+                    </tbody>
+                  </table>
+                </div>`
+          }
+        </div>
+      </div>
+    `;
+
+    const discardBtn = ws.querySelector('[data-action="discard-draft"]');
+    if (discardBtn) discardBtn.onclick = handleDiscardDraft;
+
+    ws.querySelector('#btnToggleJsonLd').onclick = () => {
+      state.showJsonLdPreview = !state.showJsonLdPreview;
+      renderQuestionsModule(ws);
+    };
+
+    ws.querySelectorAll('[data-qcat]').forEach((btn) => {
+      btn.onclick = () => {
+        state.questionsFilter = btn.dataset.qcat;
+        renderQuestionsModule(ws);
+      };
+    });
+
+    ws.querySelector('#btnAddQuestion').onclick = () => openQuestionDrawer(-1, categories);
+
+    ws.querySelectorAll('[data-q-pub]').forEach((chk) => {
+      chk.onchange = () => {
+        doc.items[Number(chk.dataset.qPub)].published = chk.checked;
+        markDirty();
+        renderQuestionsModule(ws);
+      };
+    });
+
+    ws.querySelectorAll('[data-q-up]').forEach((btn) => {
+      btn.onclick = () => {
+        const i = Number(btn.dataset.qUp);
+        if (i > 0) {
+          [doc.items[i - 1], doc.items[i]] = [doc.items[i], doc.items[i - 1]];
+          markDirty();
+          renderQuestionsModule(ws);
+        }
+      };
+    });
+
+    ws.querySelectorAll('[data-q-dn]').forEach((btn) => {
+      btn.onclick = () => {
+        const i = Number(btn.dataset.qDn);
+        if (i < doc.items.length - 1) {
+          [doc.items[i + 1], doc.items[i]] = [doc.items[i], doc.items[i + 1]];
+          markDirty();
+          renderQuestionsModule(ws);
+        }
+      };
+    });
+
+    ws.querySelectorAll('[data-q-edit]').forEach((btn) => {
+      btn.onclick = () => openQuestionDrawer(Number(btn.dataset.qEdit), categories);
+    });
+
+    ws.querySelectorAll('[data-q-del]').forEach((btn) => {
+      btn.onclick = async () => {
+        const idx = Number(btn.dataset.qDel);
+        const ok = await openConfirmModal({
+          title: 'FAQ 삭제',
+          message: `"${doc.items[idx]?.question || ''}" 항목을 삭제하시겠습니까?`,
+          confirmText: '삭제',
+          danger: true
+        });
+        if (!ok) return;
+        doc.items.splice(idx, 1);
+        markDirty();
+        renderQuestionsModule(ws);
+      };
+    });
+  }
+
+  function openQuestionDrawer(index, categories) {
+    const doc = state.workingData;
+    const isNew = index < 0;
+    const validCats = categories.filter((c) => c.key !== 'all');
+    const draftQ = isNew
+      ? {
+          id: `q-${Date.now()}`,
+          category: validCats[0]?.key || 'beginner',
+          categoryLabel: validCats[0]?.label || '입문 · 수련',
+          order: doc.items.length + 1,
+          published: true,
+          question: '',
+          lead: '',
+          answer: ''
+        }
+      : deepClone(doc.items[index]);
+
+    const overlay = document.getElementById('itemDrawerOverlay');
+    const titleEl = document.getElementById('itemDrawerTitle');
+    const bodyEl = document.getElementById('itemDrawerBody');
+    const footerEl = document.getElementById('itemDrawerFooter');
+    const closeBtn = document.getElementById('closeItemDrawerBtn');
+
+    titleEl.textContent = isNew ? '새 FAQ 질문 등록' : 'FAQ 질문 · 답변 편집';
+    overlay.hidden = false;
+
+    const close = () => {
+      overlay.hidden = true;
+    };
+    closeBtn.onclick = close;
+    overlay.onclick = (e) => {
+      if (e.target === overlay) close();
+    };
+
+    bodyEl.innerHTML = `
+      <div class="cms-stack">
+        <div class="cms-row-between">
+          <div class="cms-field" style="flex:1;">
+            <label class="cms-label">카테고리</label>
+            <select id="drQCat" class="cms-select">
+              ${validCats
+                .map((c) => `<option value="${c.key}" ${draftQ.category === c.key ? 'selected' : ''}>${escapeHtml(c.label)}</option>`)
+                .join('')}
+            </select>
+          </div>
+          <label class="cms-toggle" style="padding-top:22px;margin-left:16px;">
+            <input type="checkbox" id="drQPub" ${draftQ.published !== false ? 'checked' : ''} />
+            <span class="cms-toggle-track"></span>
+            <span>공개</span>
+          </label>
+        </div>
+
+        <div class="cms-field">
+          <label class="cms-label">질문 (Question) *</label>
+          <input type="text" id="drQText" value="${escapeHtml(draftQ.question || '')}" placeholder="방문자가 자주 묻는 질문을 입력해 주세요" class="cms-input" />
+        </div>
+
+        <div class="cms-field">
+          <label class="cms-label">핵심 요약 답변 (상단 볼드 1문장)</label>
+          <textarea id="drQLead" rows="2" placeholder="아코디언을 열었을 때 가장 먼저 보이는 핵심 한 줄 답변" class="cms-textarea">${escapeHtml(draftQ.lead || '')}</textarea>
+        </div>
+
+        <div class="cms-field">
+          <label class="cms-label">상세 답변 본문 *</label>
+          <textarea id="drQAnswer" rows="6" placeholder="자세한 안내 답변을 입력해 주세요 (공개 시 FAQPage JSON-LD에 자동 반영)" class="cms-textarea">${escapeHtml(draftQ.answer || '')}</textarea>
+        </div>
+      </div>
+    `;
+
+    footerEl.innerHTML = `
+      <button type="button" id="drQCancel" class="cms-btn cms-btn-outline">취소</button>
+      <button type="button" id="drQApply" class="cms-btn cms-btn-primary">${isNew ? '질문 추가' : '수정 적용'}</button>
+    `;
+
+    footerEl.querySelector('#drQCancel').onclick = close;
+    footerEl.querySelector('#drQApply').onclick = () => {
+      const qText = bodyEl.querySelector('#drQText').value.trim();
+      const aText = bodyEl.querySelector('#drQAnswer').value.trim();
+      if (!qText || !aText) {
+        showToast('질문과 상세 답변을 모두 입력해 주세요.', 'error');
+        return;
+      }
+      const catKey = bodyEl.querySelector('#drQCat').value;
+      const catObj = validCats.find((c) => c.key === catKey);
+
+      draftQ.category = catKey;
+      draftQ.categoryLabel = catObj?.label || catKey;
+      draftQ.published = bodyEl.querySelector('#drQPub').checked;
+      draftQ.question = qText;
+      draftQ.lead = bodyEl.querySelector('#drQLead').value.trim();
+      draftQ.answer = aText;
+
+      if (isNew) doc.items.push(draftQ);
+      else doc.items[index] = draftQ;
+
+      close();
+      markDirty();
+      renderActiveWorkspace();
+    };
+  }
+
+  // ==================== 12. MODULE 6: SIMPLIFIED IMAGE TIMETABLE ====================
+  function renderScheduleModule(ws) {
+    const sch = state.workingData;
+    const filterCss = buildFilterCss(sch);
+
+    ws.innerHTML = `
+      ${renderDraftBannerHtml()}
+      <div class="cms-visual-split">
+        <!-- Left: Actual Dark-Wood Timetable Live Preview -->
+        <div class="cms-panel" style="background:#141414;color:#FFFFFF;border-color:#141414;">
+          <div class="cms-panel-header" style="border-bottom-color:rgba(255,255,255,0.14);">
+            <h2 class="cms-panel-title" style="color:#FFFFFF;">실제 홈페이지 시간표 영역 미리보기</h2>
+            <span class="cms-tag" style="background:#262626;color:#CFCFCF;border-color:#3A3A3A;">클릭 시 확대 라이트박스 자동 지원</span>
+          </div>
+          <div class="cms-panel-body cms-stack">
+            <div class="cms-row-between" style="border-bottom:1px solid rgba(255,255,255,0.14);padding-bottom:14px;">
+              <div>
+                <div style="font-size:26px;font-weight:300;line-height:1.2;">
+                  <strong style="font-weight:800;color:#CFCFCF;" id="pvSchPeriod">${escapeHtml(sch.periodLabel || '12월')}</strong>
+                  <span id="pvSchTitle">${escapeHtml(sch.titleText || '정규 수련 시간표')}</span>
+                </div>
+                <p id="pvSchNotice" style="margin:6px 0 0;font-size:12.5px;color:rgba(255,255,255,0.72);">${escapeHtml(sch.noticeLine || '')}</p>
+              </div>
+            </div>
+
+            <div style="border:1px solid rgba(255,255,255,0.16);background:#111111;overflow:hidden;">
+              <img id="pvSchImg" src="${escapeHtml(sch.pcImage || 'images/timetable-default.png')}" alt="${escapeHtml(sch.alt || '')}" style="width:100%;height:auto;display:block;filter:${escapeHtml(filterCss)};" />
+            </div>
+
+            <p id="pvSchSub" style="margin:0;font-size:11.5px;color:rgba(255,255,255,0.55);text-align:right;">
+              ${escapeHtml(sch.subNotice || '')}
+            </p>
+          </div>
+        </div>
+
+        <!-- Right: 1-Step Timetable Image Upload & Period Info -->
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <h2 class="cms-panel-title">수련 시간표 이미지 등록 · 설정</h2>
+            <label class="cms-toggle">
+              <input type="checkbox" id="schVisibleChk" ${sch.visible !== false ? 'checked' : ''} />
+              <span class="cms-toggle-track"></span>
+              <span>시간표 공개</span>
+            </label>
+          </div>
+
+          <div class="cms-panel-body cms-stack">
+            <div class="cms-dropzone" id="schDropzone">
+              <input type="file" id="schFileInput" accept="image/jpeg,image/png,image/webp" hidden />
+              <p class="cms-dropzone-title">+ 이번 달 시간표 이미지 업로드 (클릭 또는 드래그)</p>
+              <p class="cms-dropzone-sub">작은 글씨도 선명하게 보이도록 고해상도(최대 2000px)로 최적화 업로드됩니다.</p>
+            </div>
+
+            <div id="schImgWidgetMount"></div>
+
+            <div class="cms-grid-2">
+              <div class="cms-field">
+                <label class="cms-label">적용 기간 라벨</label>
+                <input type="text" id="schPeriodInput" value="${escapeHtml(sch.periodLabel || '')}" placeholder="예: 12월 / 2027년 1월" class="cms-input" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">시간표 타이틀</label>
+                <input type="text" id="schTitleInput" value="${escapeHtml(sch.titleText || '')}" placeholder="정규 수련 시간표" class="cms-input" />
+              </div>
+            </div>
+
+            <div class="cms-field">
+              <label class="cms-label">상단 운영시간 · 한 줄 안내 문구</label>
+              <input type="text" id="schNoticeInput" value="${escapeHtml(sch.noticeLine || '')}" placeholder="평일 05:00–22:00 · 토·일 06:00–11:00" class="cms-input" />
+            </div>
+
+            <div class="cms-field">
+              <label class="cms-label">하단 보조 안내 문구</label>
+              <input type="text" id="schSubInput" value="${escapeHtml(sch.subNotice || '')}" class="cms-input" />
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const discardBtn = ws.querySelector('[data-action="discard-draft"]');
+    if (discardBtn) discardBtn.onclick = handleDiscardDraft;
+
+    const syncLiveDom = () => {
+      markDirty();
+      const pvImg = ws.querySelector('#pvSchImg');
+      if (pvImg) {
+        pvImg.src = sch.pcImage || 'images/timetable-default.png';
+        pvImg.style.filter = buildFilterCss(sch);
+      }
+      ws.querySelector('#pvSchPeriod').textContent = sch.periodLabel || '';
+      ws.querySelector('#pvSchTitle').textContent = sch.titleText || '';
+      ws.querySelector('#pvSchNotice').textContent = sch.noticeLine || '';
+      ws.querySelector('#pvSchSub').textContent = sch.subNotice || '';
+    };
+
+    const dz = ws.querySelector('#schDropzone');
+    const fi = ws.querySelector('#schFileInput');
+    dz.onclick = () => fi.click();
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('is-dragover'); };
+    dz.ondragleave = () => dz.classList.remove('is-dragover');
+    dz.ondrop = async (e) => {
+      e.preventDefault();
+      dz.classList.remove('is-dragover');
+      if (e.dataTransfer?.files?.length) {
+        try {
+          const uploaded = await uploadImageFiles([e.dataTransfer.files[0]], 2000);
+          if (uploaded[0]) {
+            sch.pcImage = uploaded[0].url;
+            markDirty();
+            renderScheduleModule(ws);
+          }
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+    };
+    fi.onchange = async () => {
+      if (fi.files?.length) {
+        try {
+          const uploaded = await uploadImageFiles([fi.files[0]], 2000);
+          if (uploaded[0]) {
+            sch.pcImage = uploaded[0].url;
+            markDirty();
+            renderScheduleModule(ws);
+          }
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+    };
+
+    mountImageStudioWidget(
+      ws.querySelector('#schImgWidgetMount'),
+      sch,
+      {
+        title: '시간표 이미지 세부 설정 (원본 컬러 / 모노톤 전환)',
+        srcKey: 'pcImage',
+        mobileKey: 'mobileImage',
+        allowPosition: false,
+        maxDim: 2000
+      },
+      syncLiveDom
+    );
+
+    ws.querySelector('#schVisibleChk').onchange = (e) => {
+      sch.visible = e.target.checked;
+      markDirty();
+    };
+    ws.querySelector('#schPeriodInput').oninput = (e) => { sch.periodLabel = e.target.value; syncLiveDom(); };
+    ws.querySelector('#schTitleInput').oninput = (e) => { sch.titleText = e.target.value; syncLiveDom(); };
+    ws.querySelector('#schNoticeInput').oninput = (e) => { sch.noticeLine = e.target.value; syncLiveDom(); };
+    ws.querySelector('#schSubInput').oninput = (e) => { sch.subNotice = e.target.value; syncLiveDom(); };
+  }
+
+  // ==================== 13. MODULE 7: POPUP MANAGEMENT ====================
+  function renderPopupModule(ws) {
+    const pop = state.workingData;
+    const today = new Date().toISOString().slice(0, 10);
+
+    let periodStatus = '비활성화됨 (노출 안 됨)';
+    if (pop.enabled) {
+      if (pop.startDate && today < pop.startDate) periodStatus = `게시 예약됨 (${pop.startDate}부터 자동 노출)`;
+      else if (pop.endDate && today > pop.endDate) periodStatus = `게시 기간 만료 (${pop.endDate} 종료)`;
+      else periodStatus = '현재 홈페이지 활성 노출 중';
+    }
+
+    ws.innerHTML = `
+      ${renderDraftBannerHtml()}
+      <div class="cms-visual-split">
+        <!-- Left: 1:1 Popup Preview -->
+        <div class="cms-panel" style="background:#EAEAEA;">
+          <div class="cms-panel-header" style="background:#FFFFFF;">
+            <h2 class="cms-panel-title">메인 레이어 팝업 실시간 미리보기</h2>
+            <span class="cms-tag ${pop.enabled ? 'cms-tag-dark' : ''}">${escapeHtml(periodStatus)}</span>
+          </div>
+          <div class="cms-panel-body" style="display:flex;justify-content:center;padding:36px 20px;">
+            <div style="width:100%;max-width:420px;background:#FFFFFF;border:1px solid #141414;">
+              <div id="pvPopImgWrap" style="background:#111111;max-height:260px;overflow:hidden;${pop.image ? '' : 'display:none;'}">
+                <img id="pvPopImg" src="${escapeHtml(pop.image || '')}" alt="" style="width:100%;max-height:260px;object-fit:cover;display:block;${pop.monochrome ? 'filter:grayscale(1);' : ''}" />
+              </div>
+              <div style="padding:24px;" class="cms-stack-sm">
+                <p id="pvPopLabel" style="margin:0;font-size:10.5px;font-weight:700;letter-spacing:0.2em;color:#767676;text-transform:uppercase;">${escapeHtml(pop.label || 'NOTICE')}</p>
+                <h3 id="pvPopTitle" style="margin:0;font-size:20px;font-weight:700;color:#111111;line-height:1.35;">${escapeHtml(pop.title || '')}</h3>
+                <p id="pvPopBody" style="margin:0;font-size:13.5px;color:#525252;line-height:1.75;white-space:pre-line;">${escapeHtml(pop.body || '')}</p>
+                <div id="pvPopBtnWrap" style="padding-top:6px;${pop.linkVisible === false ? 'display:none;' : ''}">
+                  <span class="cms-btn cms-btn-primary cms-btn-block" id="pvPopBtn">${escapeHtml(pop.linkText || '자세히 보기')}</span>
+                </div>
+              </div>
+              <div style="border-top:1px solid #E2E2E2;background:#F6F6F6;padding:11px 18px;display:flex;align-items:center;justify-content:space-between;font-size:12px;">
+                <span id="pvPopDismiss" style="color:#666666;${pop.dismissTodayEnabled === false ? 'visibility:hidden;' : ''}">오늘 하루 보지 않기</span>
+                <strong style="color:#111111;">닫기</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Popup Settings Form -->
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <h2 class="cms-panel-title">팝업 노출 설정</h2>
+            <label class="cms-toggle">
+              <input type="checkbox" id="popEnabledChk" ${pop.enabled ? 'checked' : ''} />
+              <span class="cms-toggle-track"></span>
+              <span>팝업 사용 (ON)</span>
+            </label>
+          </div>
+          <div class="cms-panel-body cms-stack">
+            <div class="cms-grid-2">
+              <div class="cms-field">
+                <label class="cms-label">게시 시작일</label>
+                <input type="date" id="popStartDate" value="${escapeHtml(pop.startDate || '')}" class="cms-input cms-tabular" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">게시 종료일</label>
+                <input type="date" id="popEndDate" value="${escapeHtml(pop.endDate || '')}" class="cms-input cms-tabular" />
+              </div>
+            </div>
+
+            <div class="cms-row-between" style="padding:10px 12px;background:#FAFAFA;border:1px solid #E2E2E2;">
+              <label class="cms-toggle">
+                <input type="checkbox" id="popDismissChk" ${pop.dismissTodayEnabled !== false ? 'checked' : ''} />
+                <span class="cms-toggle-track"></span>
+                <span>「오늘 하루 보지 않기」 기능 사용</span>
+              </label>
+              <button type="button" id="btnResetPopupId" class="cms-btn cms-btn-outline cms-btn-sm" title="새 공지로 교체할 때 누르면 기존에 닫았던 방문자에게도 다시 노출됩니다.">새 팝업 ID 발급</button>
+            </div>
+
+            <div id="popImgMount"></div>
+            ${pop.image ? `<button type="button" id="btnClearPopImg" class="cms-btn cms-btn-ghost cms-btn-sm" style="align-self:flex-start;">이미지 없이 텍스트 팝업으로만 사용</button>` : ''}
+
+            <div class="cms-grid-2">
+              <div class="cms-field">
+                <label class="cms-label">상단 영문 라벨</label>
+                <input type="text" id="popLabel" value="${escapeHtml(pop.label || 'NOTICE')}" class="cms-input" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">팝업 제목 *</label>
+                <input type="text" id="popTitle" value="${escapeHtml(pop.title || '')}" class="cms-input" />
+              </div>
+            </div>
+
+            <div class="cms-field">
+              <label class="cms-label">팝업 본문 안내</label>
+              <textarea id="popBody" rows="4" class="cms-textarea">${escapeHtml(pop.body || '')}</textarea>
+            </div>
+
+            <div class="cms-stack-sm" style="padding-top:8px;border-top:1px solid #E2E2E2;">
+              <label class="cms-toggle">
+                <input type="checkbox" id="popLinkVis" ${pop.linkVisible !== false ? 'checked' : ''} />
+                <span class="cms-toggle-track"></span>
+                <span>연결 버튼 표시</span>
+              </label>
+              <div class="cms-grid-2">
+                <div class="cms-field">
+                  <label class="cms-label">버튼명</label>
+                  <input type="text" id="popLinkText" value="${escapeHtml(pop.linkText || '')}" class="cms-input" />
+                </div>
+                <div class="cms-field">
+                  <label class="cms-label">연결 링크 URL</label>
+                  <input type="text" id="popLinkUrl" value="${escapeHtml(pop.linkUrl || '')}" placeholder="stories.html 또는 https://..." class="cms-input" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const discardBtn = ws.querySelector('[data-action="discard-draft"]');
+    if (discardBtn) discardBtn.onclick = handleDiscardDraft;
+
+    mountImageStudioWidget(
+      ws.querySelector('#popImgMount'),
+      pop,
+      {
+        title: '팝업 상단 이미지 (선택)',
+        srcKey: 'image',
+        allowMobile: false,
+        allowPosition: false,
+        allowAlt: false
+      },
+      () => {
+        markDirty();
+        renderPopupModule(ws);
+      }
+    );
+
+    const clearImgBtn = ws.querySelector('#btnClearPopImg');
+    if (clearImgBtn) {
+      clearImgBtn.onclick = () => {
+        pop.image = '';
+        markDirty();
+        renderPopupModule(ws);
+      };
+    }
+
+    ws.querySelector('#popEnabledChk').onchange = (e) => { pop.enabled = e.target.checked; markDirty(); renderPopupModule(ws); };
+    ws.querySelector('#popStartDate').onchange = (e) => { pop.startDate = e.target.value; markDirty(); renderPopupModule(ws); };
+    ws.querySelector('#popEndDate').onchange = (e) => { pop.endDate = e.target.value; markDirty(); renderPopupModule(ws); };
+    ws.querySelector('#popDismissChk').onchange = (e) => {
+      pop.dismissTodayEnabled = e.target.checked;
+      ws.querySelector('#pvPopDismiss').style.visibility = e.target.checked ? 'visible' : 'hidden';
+      markDirty();
+    };
+    ws.querySelector('#btnResetPopupId').onclick = () => {
+      pop.id = `popup-${Date.now()}`;
+      markDirty();
+      showToast('새 팝업 ID가 발급되었습니다. 공개 시 모든 방문자에게 다시 표시됩니다.');
+    };
+    ws.querySelector('#popLabel').oninput = (e) => { pop.label = e.target.value; ws.querySelector('#pvPopLabel').textContent = e.target.value; markDirty(); };
+    ws.querySelector('#popTitle').oninput = (e) => { pop.title = e.target.value; ws.querySelector('#pvPopTitle').textContent = e.target.value; markDirty(); };
+    ws.querySelector('#popBody').oninput = (e) => { pop.body = e.target.value; ws.querySelector('#pvPopBody').textContent = e.target.value; markDirty(); };
+    ws.querySelector('#popLinkVis').onchange = (e) => {
+      pop.linkVisible = e.target.checked;
+      ws.querySelector('#pvPopBtnWrap').style.display = e.target.checked ? '' : 'none';
+      markDirty();
+    };
+    ws.querySelector('#popLinkText').oninput = (e) => { pop.linkText = e.target.value; ws.querySelector('#pvPopBtn').textContent = e.target.value; markDirty(); };
+    ws.querySelector('#popLinkUrl').oninput = (e) => { pop.linkUrl = e.target.value.trim(); markDirty(); };
+  }
+
+  // ==================== 14. MODULE 8: MEDIA LIBRARY ====================
+  async function renderMediaModule(ws) {
+    ws.innerHTML = `<div class="cms-skeleton"></div>`;
+    try {
+      const catalog = await fetchMediaCatalog(true);
+      const uploaded = catalog.uploaded || [];
+      const builtin = catalog.builtin || [];
+      const totalBytes = uploaded.reduce((acc, m) => acc + (Number(m.size) || 0), 0);
+
+      ws.innerHTML = `
+        <div class="cms-stack">
+          <div class="cms-panel">
+            <div class="cms-panel-header">
+              <div>
+                <h2 class="cms-panel-title">미디어 라이브러리 (Netlify Blobs)</h2>
+                <p class="cms-hint cms-tabular">업로드 미디어 ${uploaded.length}개 (${formatBytes(totalBytes)}) · 현재 콘텐츠에서 사용 중인 이미지는 실수로 삭제되지 않도록 자동 보호됩니다.</p>
+              </div>
+              <div class="cms-row-gap">
+                <label class="cms-hint">업로드 최대 크기:</label>
+                <select id="mediaDimSelect" class="cms-select" style="width:190px;height:32px;font-size:12px;">
+                  <option value="1600" ${state.mediaMaxDim === 1600 ? 'selected' : ''}>일반 사진 (1600px · 권장)</option>
+                  <option value="2000" ${state.mediaMaxDim === 2000 ? 'selected' : ''}>시간표·고해상도 (2000px)</option>
+                </select>
+              </div>
+            </div>
+            <div class="cms-panel-body">
+              <div class="cms-dropzone" id="mediaLibDropzone">
+                <input type="file" id="mediaLibInput" accept="image/jpeg,image/png,image/webp" multiple hidden />
+                <p class="cms-dropzone-title">+ 이미지 파일 다중 업로드 (JPG, PNG, WEBP)</p>
+                <p class="cms-dropzone-sub">클라이언트에서 자동 리사이즈 및 WebP 용량 최적화 후 Netlify Blobs에 안전하게 저장됩니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="cms-panel">
+            <div class="cms-panel-header">
+              <div class="cms-tabs">
+                <button type="button" class="cms-tab ${state.mediaTab === 'uploaded' ? 'is-active' : ''}" data-mtab="uploaded">
+                  업로드된 미디어 (${uploaded.length})
+                </button>
+                <button type="button" class="cms-tab ${state.mediaTab === 'builtin' ? 'is-active' : ''}" data-mtab="builtin">
+                  기본 스튜디오 사진 (${builtin.length})
+                </button>
+              </div>
+            </div>
+            <div class="cms-panel-body">
+              ${
+                state.mediaTab === 'uploaded'
+                  ? uploaded.length === 0
+                    ? `<div class="cms-empty">아직 업로드된 미디어가 없습니다.</div>`
+                    : `<div class="cms-media-grid">
+                        ${uploaded
+                          .map((m) => {
+                            const inUse = Array.isArray(m.usedIn) && m.usedIn.length > 0;
+                            return `
+                              <div class="cms-media-card">
+                                <div class="cms-media-thumb">
+                                  <img src="${escapeHtml(m.url)}" alt="${escapeHtml(m.name || '')}" loading="lazy" />
+                                </div>
+                                <div class="cms-media-card-body">
+                                  <strong style="font-size:12.5px;word-break:break-all;">${escapeHtml(m.name || m.id)}</strong>
+                                  <span class="cms-hint cms-tabular">${m.width ? `${m.width}×${m.height} · ` : ''}${formatBytes(m.size)} · ${escapeHtml(formatDateTime(m.uploadedAt))}</span>
+                                  <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                                    ${
+                                      inUse
+                                        ? m.usedIn
+                                            .map((u) => `<span class="cms-tag cms-tag-dark">${escapeHtml(u)} 사용중</span>`)
+                                            .join('')
+                                        : `<span class="cms-tag cms-tag-muted">미사용</span>`
+                                    }
+                                  </div>
+                                  <div class="cms-row-between" style="padding-top:6px;border-top:1px solid #EAEAEA;margin-top:auto;">
+                                    <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-copy-url="${escapeHtml(m.url)}">경로 복사</button>
+                                    <button type="button" class="cms-btn cms-btn-danger cms-btn-sm" data-del-media="${escapeHtml(m.id)}" ${inUse ? 'disabled title="사용 중인 이미지는 삭제할 수 없습니다."' : ''}>
+                                      ${inUse ? '사용중 보호' : '삭제'}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            `;
+                          })
+                          .join('')}
+                      </div>`
+                  : `<div class="cms-media-grid">
+                      ${builtin
+                        .map(
+                          (b) => `
+                        <div class="cms-media-card">
+                          <div class="cms-media-thumb">
+                            <img src="${escapeHtml(b.url)}" alt="${escapeHtml(b.name)}" loading="lazy" />
+                          </div>
+                          <div class="cms-media-card-body">
+                            <strong style="font-size:12.5px;">${escapeHtml(b.name)}</strong>
+                            <span class="cms-hint cms-mono" style="word-break:break-all;">${escapeHtml(b.url)}</span>
+                            <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-copy-url="${escapeHtml(b.url)}" style="margin-top:auto;">경로 복사</button>
+                          </div>
+                        </div>
+                      `
+                        )
+                        .join('')}
+                    </div>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+
+      ws.querySelector('#mediaDimSelect').onchange = (e) => {
+        state.mediaMaxDim = Number(e.target.value);
+      };
+
+      const dz = ws.querySelector('#mediaLibDropzone');
+      const fi = ws.querySelector('#mediaLibInput');
+      dz.onclick = () => fi.click();
+      dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('is-dragover'); };
+      dz.ondragleave = () => dz.classList.remove('is-dragover');
+      dz.ondrop = async (e) => {
+        e.preventDefault();
+        dz.classList.remove('is-dragover');
+        if (e.dataTransfer?.files?.length) {
+          try {
+            await uploadImageFiles(e.dataTransfer.files, state.mediaMaxDim);
+            renderMediaModule(ws);
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        }
+      };
+      fi.onchange = async () => {
+        if (fi.files?.length) {
+          try {
+            await uploadImageFiles(fi.files, state.mediaMaxDim);
+            renderMediaModule(ws);
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        }
+      };
+
+      ws.querySelectorAll('[data-mtab]').forEach((btn) => {
+        btn.onclick = () => {
+          state.mediaTab = btn.dataset.mtab;
+          renderMediaModule(ws);
+        };
+      });
+
+      ws.querySelectorAll('[data-copy-url]').forEach((btn) => {
+        btn.onclick = async () => {
+          await navigator.clipboard?.writeText(btn.dataset.copyUrl);
+          showToast('이미지 경로가 클립보드에 복사되었습니다.');
+        };
+      });
+
+      ws.querySelectorAll('[data-del-media]').forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.dataset.delMedia;
+          const ok = await openConfirmModal({
+            title: '미사용 미디어 영구 삭제',
+            message: '이 이미지를 미디어 보관함에서 삭제하시겠습니까?',
+            confirmText: '영구 삭제',
+            danger: true
+          });
+          if (!ok) return;
+          try {
+            await cmsFetch(`/api/admin/media?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+            state.mediaCache = null;
+            showToast('미디어가 삭제되었습니다.');
+            renderMediaModule(ws);
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        };
+      });
+    } catch (err) {
+      ws.innerHTML = `<div class="cms-empty">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  // ==================== 15. MODULE 9: SETTINGS, MIGRATION & AUDIT ====================
+  function renderSettingsModule(ws) {
+    const st = state.workingData;
+    const tabs = [
+      { id: 'general', label: '기본 정보 · 오시는 길' },
+      { id: 'links', label: 'SNS · 예약 · 회원 앱 링크' },
+      { id: 'migration', label: '버전 복원 · 클라이언트 이관' },
+      { id: 'audit', label: '보안 작업 이력' }
+    ];
+
+    ws.innerHTML = `
+      ${renderDraftBannerHtml()}
+      <div class="cms-stack">
+        <div class="cms-tabs">
+          ${tabs
+            .map(
+              (t) => `
+            <button type="button" class="cms-tab ${state.settingsTab === t.id ? 'is-active' : ''}" data-stab="${t.id}">
+              ${escapeHtml(t.label)}
+            </button>
+          `
+            )
+            .join('')}
+        </div>
+
+        <div id="settingsTabStage"></div>
+      </div>
+    `;
+
+    const discardBtn = ws.querySelector('[data-action="discard-draft"]');
+    if (discardBtn) discardBtn.onclick = handleDiscardDraft;
+
+    ws.querySelectorAll('[data-stab]').forEach((btn) => {
+      btn.onclick = () => {
+        state.settingsTab = btn.dataset.stab;
+        renderSettingsModule(ws);
+      };
+    });
+
+    const stage = ws.querySelector('#settingsTabStage');
+
+    if (state.settingsTab === 'general') {
+      stage.innerHTML = `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <h2 class="cms-panel-title">브랜드 메타 · 연락처 · 오시는 길 공통 정보</h2>
+          </div>
+          <div class="cms-panel-body cms-stack">
+            <div class="cms-grid-2">
+              <div class="cms-field">
+                <label class="cms-label">헤더 브랜드 워드마크</label>
+                <input type="text" data-st="siteName" value="${escapeHtml(st.siteName || '')}" class="cms-input" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">브라우저 타이틀 (SEO)</label>
+                <input type="text" data-st="siteTitle" value="${escapeHtml(st.siteTitle || '')}" class="cms-input" />
+              </div>
+            </div>
+
+            <div class="cms-field">
+              <label class="cms-label">기본 메타 설명 (Description)</label>
+              <textarea data-st="metaDescription" rows="2" class="cms-textarea">${escapeHtml(st.metaDescription || '')}</textarea>
+            </div>
+
+            <div class="cms-grid-3">
+              <div class="cms-field">
+                <label class="cms-label">네이버 스마트콜 번호</label>
+                <input type="text" data-st="smartCall" value="${escapeHtml(st.smartCall || '')}" class="cms-input cms-tabular" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">문자 상담 번호</label>
+                <input type="text" data-st="smsPhone" value="${escapeHtml(st.smsPhone || '')}" class="cms-input cms-tabular" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">카카오톡 채널명</label>
+                <input type="text" data-st="kakaoChannel" value="${escapeHtml(st.kakaoChannel || '')}" class="cms-input" />
+              </div>
+            </div>
+
+            <div class="cms-grid-2">
+              <div class="cms-field">
+                <label class="cms-label">도로명 주소</label>
+                <input type="text" data-st="addressLine" value="${escapeHtml(st.addressLine || '')}" class="cms-input" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">역세권 거리 안내</label>
+                <input type="text" data-st="stationLine" value="${escapeHtml(st.stationLine || '')}" class="cms-input" />
+              </div>
+            </div>
+
+            <div class="cms-field">
+              <label class="cms-label">건물 위치 보조 설명</label>
+              <input type="text" data-st="buildingHint" value="${escapeHtml(st.buildingHint || '')}" class="cms-input" />
+            </div>
+
+            <div class="cms-grid-2">
+              <div class="cms-field">
+                <label class="cms-label">평일 운영시간 표기</label>
+                <input type="text" data-st="hoursWeekday" value="${escapeHtml(st.hoursWeekday || '')}" class="cms-input" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">주말 운영시간 표기</label>
+                <input type="text" data-st="hoursWeekend" value="${escapeHtml(st.hoursWeekend || '')}" class="cms-input" />
+              </div>
+            </div>
+
+            <div class="cms-field">
+              <label class="cms-label">주차 · 엘리베이터 안내</label>
+              <textarea data-st="parkingGuide" rows="2" class="cms-textarea">${escapeHtml(st.parkingGuide || '')}</textarea>
+            </div>
+
+            <div class="cms-field">
+              <label class="cms-label">푸터 카피라이트</label>
+              <input type="text" data-st="copyright" value="${escapeHtml(st.copyright || '')}" class="cms-input" />
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (state.settingsTab === 'links') {
+      stage.innerHTML = `
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <h2 class="cms-panel-title">외부 예약 · 공식 SNS · 온스튜디오 앱 링크</h2>
+          </div>
+          <div class="cms-panel-body cms-stack">
+            <div class="cms-grid-2">
+              <div class="cms-field">
+                <label class="cms-label">네이버 플레이스 · 예약 URL</label>
+                <input type="url" data-st="naverPlaceUrl" value="${escapeHtml(st.naverPlaceUrl || '')}" class="cms-input" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">공식 인스타그램 URL</label>
+                <input type="url" data-st="instagramUrl" value="${escapeHtml(st.instagramUrl || '')}" class="cms-input" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">공식 네이버 카페 URL</label>
+                <input type="url" data-st="naverCafeUrl" value="${escapeHtml(st.naverCafeUrl || '')}" class="cms-input" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">공식 네이버 블로그 URL</label>
+                <input type="url" data-st="naverBlogUrl" value="${escapeHtml(st.naverBlogUrl || '')}" class="cms-input" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">온스튜디오 회원 앱 (iOS App Store)</label>
+                <input type="url" data-st="appStoreUrl" value="${escapeHtml(st.appStoreUrl || '')}" class="cms-input" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">온스튜디오 회원 앱 (Google Play)</label>
+                <input type="url" data-st="googlePlayUrl" value="${escapeHtml(st.googlePlayUrl || '')}" class="cms-input" />
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (state.settingsTab === 'migration') {
+      stage.innerHTML = `
+        <div class="cms-stack">
+          <div class="cms-panel">
+            <div class="cms-panel-header">
+              <h2 class="cms-panel-title">클라이언트 Netlify 계정 1-Click 전체 이관 (Export / Import)</h2>
+            </div>
+            <div class="cms-panel-body cms-stack">
+              <p class="cms-hint">추후 클라이언트(디야나요가) 전용 Netlify 계정으로 사이트를 이전할 때, 현재 운영 중인 모든 콘텐츠(공개본·임시저장본)와 업로드된 미디어 이미지 원본을 단일 패키지로 내보내고 새 계정에서 그대로 복원할 수 있습니다.</p>
+              <div class="cms-row-gap" style="flex-wrap:wrap;">
+                <button type="button" id="btnExportAllBundle" class="cms-btn cms-btn-primary">전체 백업 패키지 다운로드 (.json)</button>
+                <input type="file" id="importBundleFileInput" accept="application/json,.json" hidden />
+                <button type="button" id="btnImportAllBundle" class="cms-btn cms-btn-outline">전체 백업 패키지 가져오기 (복원)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cms-panel">
+            <div class="cms-panel-header">
+              <h2 class="cms-panel-title">영역별 이전 공개 버전 복원 (최근 10개 보관)</h2>
+            </div>
+            <div class="cms-panel-body cms-grid-4">
+              ${Object.entries(CONTENT_LABELS)
+                .map(
+                  ([k, label]) => `
+                <button type="button" class="cms-btn cms-btn-outline" data-open-ver="${k}">${escapeHtml(label)} 복원</button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <div class="cms-panel">
+            <div class="cms-panel-header">
+              <h2 class="cms-panel-title">관리자 비밀번호 해시(SHA-256) 생성기</h2>
+            </div>
+            <div class="cms-panel-body cms-stack-sm">
+              <p class="cms-hint">Netlify 환경변수에 평문(<code>DARAM_ADMIN_PASSWORD</code>) 대신 해시(<code>DARAM_ADMIN_PASS_HASH</code>)로 등록하고 싶을 때 브라우저에서 안전하게 변환합니다. (입력값은 외부로 전송되지 않습니다.)</p>
+              <div class="cms-row-gap">
+                <input type="text" id="stHashPlain" placeholder="새 관리자 비밀번호 입력" class="cms-input" style="max-width:320px;" />
+                <button type="button" id="btnGenStHash" class="cms-btn cms-btn-outline">SHA-256 해시 생성</button>
+              </div>
+              <input type="text" id="stHashResult" readonly placeholder="생성된 해시값이 여기에 표시됩니다" class="cms-input cms-mono" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      stage.querySelector('#btnExportAllBundle').onclick = async () => {
+        try {
+          showToast('전체 콘텐츠 및 미디어 백업 패키지를 생성 중입니다...');
+          const pkg = await cmsFetch('/api/admin/export');
+          const blob = new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `daram-cms-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('전체 백업 패키지 다운로드가 완료되었습니다.');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+
+      const impInput = stage.querySelector('#importBundleFileInput');
+      stage.querySelector('#btnImportAllBundle').onclick = () => impInput.click();
+      impInput.onchange = async () => {
+        if (!impInput.files?.length) return;
+        const file = impInput.files[0];
+        const ok = await openConfirmModal({
+          title: '전체 백업 패키지 복원',
+          message: `"${file.name}" 파일의 모든 콘텐츠와 미디어를 현재 사이트에 덮어쓰기 복원하시겠습니까?`,
+          confirmText: '전체 복원 실행',
+          danger: true
+        });
+        if (!ok) {
+          impInput.value = '';
+          return;
+        }
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          showToast('백업 데이터를 서버 Blobs 저장소로 복원 중입니다...');
+          await cmsFetch('/api/admin/import', { method: 'POST', body: parsed });
+          state.mediaCache = null;
+          await loadContentState('settings');
+          renderSettingsModule(ws);
+          showToast('전체 콘텐츠 및 미디어 이관 복원이 완료되었습니다!');
+        } catch (err) {
+          showToast(err.message || '백업 파일 형식이 올바르지 않습니다.', 'error');
+        } finally {
+          impInput.value = '';
+        }
+      };
+
+      stage.querySelectorAll('[data-open-ver]').forEach((btn) => {
+        btn.onclick = () => openVersionDrawer(btn.dataset.openVer);
+      });
+
+      stage.querySelector('#btnGenStHash').onclick = async () => {
+        const plain = stage.querySelector('#stHashPlain').value;
+        if (!plain) return;
+        const hex = await browserSha256Hex(plain);
+        const out = stage.querySelector('#stHashResult');
+        out.value = hex;
+        out.select();
+        await navigator.clipboard?.writeText(hex);
+        showToast('SHA-256 해시가 생성되어 클립보드에 복사되었습니다.');
+      };
+    } else if (state.settingsTab === 'audit') {
+      stage.innerHTML = `<div class="cms-skeleton"></div>`;
+      cmsFetch('/api/admin/overview')
+        .then((ov) => {
+          const logs = ov.auditLogs || [];
+          stage.innerHTML = `
+            <div class="cms-panel">
+              <div class="cms-panel-header">
+                <h2 class="cms-panel-title">관리자 보안 작업 이력 (최근 25건)</h2>
+              </div>
+              ${
+                logs.length === 0
+                  ? `<div class="cms-empty">기록된 이력이 없습니다.</div>`
+                  : `<div class="cms-table-wrap">
+                      <table class="cms-table">
+                        <thead>
+                          <tr>
+                            <th>일시</th>
+                            <th>관리자</th>
+                            <th>작업 코드</th>
+                            <th>대상</th>
+                            <th>내용</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${logs
+                            .map(
+                              (l) => `
+                            <tr>
+                              <td class="cms-tabular">${escapeHtml(formatDateTime(l.ts))}</td>
+                              <td>${escapeHtml(l.actor || '-')}</td>
+                              <td><span class="cms-tag">${escapeHtml(l.action)}</span></td>
+                              <td>${escapeHtml(l.target || '-')}</td>
+                              <td>${escapeHtml(l.detail || '')}</td>
+                            </tr>
+                          `
+                            )
+                            .join('')}
+                        </tbody>
+                      </table>
+                    </div>`
+              }
+            </div>
+          `;
+        })
+        .catch((err) => {
+          stage.innerHTML = `<div class="cms-empty">${escapeHtml(err.message)}</div>`;
+        });
+    }
+
+    stage.querySelectorAll('[data-st]').forEach((el) => {
+      el.oninput = () => {
+        st[el.dataset.st] = el.value;
+        markDirty();
+      };
+    });
+  }
+
+  // ==================== 16. ROUTER & MODULE LIFECYCLE ====================
+  function renderActiveWorkspace() {
+    const ws = document.getElementById('cmsWorkspace');
+    if (!ws) return;
+
+    switch (state.activeModuleId) {
+      case 'dashboard':
+        renderDashboardModule(ws);
+        break;
+      case 'home':
+        renderMainVisualEditor(ws);
+        break;
+      case 'stories':
+        renderStoriesModule(ws);
+        break;
+      case 'gallery':
+        renderGalleryModule(ws);
+        break;
+      case 'questions':
+        renderQuestionsModule(ws);
+        break;
+      case 'schedule':
+        renderScheduleModule(ws);
+        break;
+      case 'popup':
+        renderPopupModule(ws);
+        break;
+      case 'media':
+        renderMediaModule(ws);
+        break;
+      case 'settings':
+        renderSettingsModule(ws);
+        break;
+      default:
+        renderDashboardModule(ws);
+    }
+  }
+
+  async function navigateToModule(moduleId, { skipDirtyCheck = false } = {}) {
+    const target = DARAM_MODULES.find((m) => m.id === moduleId) || DARAM_MODULES[0];
+
+    if (!skipDirtyCheck && state.isDirty && target.id !== state.activeModuleId) {
+      const ok = await openConfirmModal({
+        title: '저장하지 않은 변경사항',
+        message: '현재 화면에 아직 저장하지 않은 수정 내용이 있습니다.\n저장하지 않고 다른 메뉴로 이동하시겠습니까?',
+        confirmText: '이동하기',
+        danger: true
+      });
+      if (!ok) return;
+    }
+
+    closeMobileSidebar();
+    state.activeModuleId = target.id;
+    state.isDirty = false;
+    state.contentKey = target.contentKey;
+    window.history.replaceState(null, '', `#/${target.id}`);
+
+    renderSidebar();
+    updateTopbarStatus();
+
+    const ws = document.getElementById('cmsWorkspace');
+    ws.innerHTML = `<div class="cms-skeleton"></div>`;
+
+    try {
+      if (target.contentKey) {
+        await loadContentState(target.contentKey);
+        if (target.id === 'home') {
+          // Load companion docs so Visual Editor iframe previews live stories/schedule/settings seamlessly
+          const [stRes, schRes, setRes] = await Promise.all([
+            cmsFetch('/api/admin/content?key=stories'),
+            cmsFetch('/api/admin/content?key=schedule'),
+            cmsFetch('/api/admin/content?key=settings')
+          ]);
+          state.companion.stories = stRes.draft || stRes.live;
+          state.companion.schedule = schRes.draft || schRes.live;
+          state.companion.settings = setRes.draft || setRes.live;
+        }
+      }
+      updateTopbarStatus();
+      renderSidebar();
+      renderActiveWorkspace();
+    } catch (err) {
+      ws.innerHTML = `<div class="cms-empty">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  // ==================== 17. AUTH GATE & SHELL BOOTSTRAP ====================
+  function showLoginGate(setupRequired = false) {
+    document.getElementById('cmsShell').hidden = true;
+    document.getElementById('loginGate').hidden = false;
+    document.getElementById('setupRequiredPanel').hidden = !setupRequired;
+  }
+
+  function showAppShell(adminId) {
+    state.authenticated = true;
+    state.adminId = adminId || 'admin';
+    document.getElementById('adminActorLabel').textContent = state.adminId;
+    document.getElementById('loginGate').hidden = true;
+    document.getElementById('cmsShell').hidden = false;
+
+    const hashMod = window.location.hash.replace(/^#\//, '').trim();
+    const initialMod = DARAM_MODULES.some((m) => m.id === hashMod) ? hashMod : 'dashboard';
+    navigateToModule(initialMod, { skipDirtyCheck: true });
+  }
+
+  function openMobileSidebar() {
+    document.getElementById('cmsSidebar').classList.add('is-open');
+    document.getElementById('sidebarBackdrop').hidden = false;
+  }
+
+  function closeMobileSidebar() {
+    document.getElementById('cmsSidebar').classList.remove('is-open');
+    document.getElementById('sidebarBackdrop').hidden = true;
+  }
+
+  function bindGlobalEvents() {
+    // Login form
+    const loginForm = document.getElementById('loginForm');
+    const loginErr = document.getElementById('loginErrorMsg');
+    const loginBtn = document.getElementById('loginSubmitBtn');
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginErr.hidden = true;
+      loginBtn.disabled = true;
+      loginBtn.textContent = '인증 확인 중...';
+
+      try {
+        const id = document.getElementById('loginId').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const res = await cmsFetch('/api/auth/login', {
+          method: 'POST',
+          body: { id, password }
+        });
+        document.getElementById('loginPassword').value = '';
+        showAppShell(res.adminId || id);
+      } catch (err) {
+        loginErr.textContent = err.message;
+        loginErr.hidden = false;
+        if (err.code === 'SETUP_REQUIRED') {
+          document.getElementById('setupRequiredPanel').hidden = false;
+        }
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = '관리자 로그인';
+      }
+    });
+
+    // Gate SHA-256 helper
+    document.getElementById('gateHashBtn').onclick = async () => {
+      const val = document.getElementById('gateHashInput').value;
+      if (!val) return;
+      const hex = await browserSha256Hex(val);
+      const out = document.getElementById('gateHashOutput');
+      out.value = hex;
+      out.hidden = false;
+      out.select();
+      await navigator.clipboard?.writeText(hex);
+    };
+
+    // Logout
+    document.getElementById('logoutBtn').onclick = async () => {
+      if (state.isDirty) {
+        const ok = await openConfirmModal({
+          title: '로그아웃 확인',
+          message: '저장하지 않은 변경사항이 있습니다. 로그아웃하시겠습니까?',
+          confirmText: '로그아웃',
+          danger: true
+        });
+        if (!ok) return;
+      }
+      await cmsFetch('/api/auth/logout', { method: 'POST' });
+      state.authenticated = false;
+      state.isDirty = false;
+      showLoginGate(false);
+    };
+
+    // Topbar & Mobile Action Buttons
+    document.getElementById('btnSaveDraft').onclick = handleSaveDraft;
+    document.getElementById('btnPublishLive').onclick = handlePublishLive;
+    document.getElementById('btnOpenDiff').onclick = openDiffModal;
+    document.getElementById('btnOpenVersions').onclick = () => openVersionDrawer(state.contentKey);
+
+    document.getElementById('btnMobileDraft').onclick = handleSaveDraft;
+    document.getElementById('btnMobilePublish').onclick = handlePublishLive;
+    document.getElementById('btnMobileVersions').onclick = () => openVersionDrawer(state.contentKey);
+
+    // Mobile sidebar drawer
+    document.getElementById('openSidebarMobileBtn').onclick = openMobileSidebar;
+    document.getElementById('closeSidebarMobileBtn').onclick = closeMobileSidebar;
+    document.getElementById('sidebarBackdrop').onclick = closeMobileSidebar;
+
+    // Preview iframe handshake
+    window.addEventListener('message', (e) => {
+      if (e.origin !== window.location.origin) return;
+      if (e.data?.type === 'DARAM_PREVIEW_READY') {
+        const curSec = HOME_SECTIONS.find((x) => x.key === state.activeHomeSection);
+        broadcastLivePreview(curSec?.scrollKey || null);
+      }
+    });
+
+    // Keyboard shortcut: Ctrl+S / Cmd+S -> Draft Save
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        if (state.authenticated && state.contentKey) {
+          e.preventDefault();
+          handleSaveDraft();
+        }
+      }
+    });
+
+    // Unsaved changes browser close guard
+    window.addEventListener('beforeunload', (e) => {
+      if (state.authenticated && state.isDirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  }
+
+  async function init() {
+    bindGlobalEvents();
+    try {
+      const sess = await cmsFetch('/api/auth/session');
+      if (sess.authenticated) {
+        showAppShell(sess.adminId);
+      } else {
+        showLoginGate(Boolean(sess.setupRequired));
+      }
+    } catch {
+      showLoginGate(false);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

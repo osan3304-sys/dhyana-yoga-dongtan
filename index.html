@@ -335,9 +335,10 @@
 
   <!-- ==================== 1. FULL-BLEED WARM WALNUT HERO ==================== -->
   <main id="top" tabindex="-1">
-    <section class="relative w-full h-screen min-h-[680px] max-h-[1040px] bg-[#111111] overflow-hidden flex flex-col justify-between">
+    <section id="heroSection" data-cms-section="hero" class="relative w-full h-screen min-h-[680px] max-h-[1040px] bg-[#111111] overflow-hidden flex flex-col justify-between">
       <!-- High-Res Monochrome Main Cut: Seated Bound Forward-Fold Mysore Adjustment -->
       <img
+        id="cmsHeroImg"
         src="images/hero-studio-watch-removed.jpg"
         alt="디야나요가 동탄점 마이솔 핸즈온 전굴 교정 흑백 메인 화보"
         class="ed-hero-img absolute inset-0 w-full h-full object-cover object-center opacity-80"
@@ -353,7 +354,7 @@
       <div class="relative z-10 text-center px-6 max-w-5xl mx-auto max-sm:w-[min(100%,362px,calc(82.4vw_+_2rem))] max-sm:px-4" data-hero-content>
         <!-- Giant Official Wordmark: D H Y A N A _ Y O G A -->
         <h1 class="text-white select-none leading-none">
-          <span class="block text-[24px] sm:text-[54px] lg:text-[78px] font-bold tracking-[0.2em] sm:tracking-[0.28em] uppercase whitespace-nowrap pl-[0.2em] sm:pl-[0.28em]">
+          <span id="cmsHeroWordmark" class="block text-[24px] sm:text-[54px] lg:text-[78px] font-bold tracking-[0.2em] sm:tracking-[0.28em] uppercase whitespace-nowrap pl-[0.2em] sm:pl-[0.28em]">
             DHYANA_YOGA
           </span>
         </h1>
@@ -368,8 +369,8 @@
 
         <!-- Korean Poetic Subhead with Bold-vs-Thin Weight Contrast -->
         <p class="mt-8 text-[clamp(14px,4vw,16px)] sm:text-[22px] font-extralight text-white/95 tracking-[-0.01em]">
-          <span class="max-sm:whitespace-nowrap">몸과 호흡을 길잡이 삼아,</span>
-          <strong class="font-bold text-white max-sm:whitespace-nowrap">고요 속에 머무는 수련</strong>
+          <span id="cmsHeroSubLight" class="max-sm:whitespace-nowrap">몸과 호흡을 길잡이 삼아,</span>
+          <strong id="cmsHeroSubBold" class="font-bold text-white max-sm:whitespace-nowrap">고요 속에 머무는 수련</strong>
         </p>
       </div>
 
@@ -391,13 +392,13 @@
     </section>
 
     <!-- ==================== 2. EDITORIAL BRAND PHILOSOPHY (INTRO -> IMAGE -> QUOTE & CTA) ==================== -->
-    <section id="philosophy" class="lg:scroll-mt-[66px] bg-[#F6F6F6] border-b border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-16 lg:py-22">
+    <section id="philosophy" data-cms-section="philosophy" class="lg:scroll-mt-[66px] bg-[#F6F6F6] border-b border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-16 lg:py-22">
       <div class="max-w-[1440px] mx-auto flex flex-col items-center text-center space-y-12 lg:space-y-14">
 
         <!-- 1) Brand Intro -->
         <div class="max-w-2xl mx-auto ed-reveal">
-          <span class="text-[24px] sm:text-[34px] font-bold tracking-[0.28em] text-[#111111] leading-none block pl-[0.28em]">DHYANA_YOGA</span>
-          <p class="text-[14px] sm:text-[15.5px] font-light text-[#525252] leading-[1.9] mt-6">
+          <span id="cmsPhilTitle" class="text-[24px] sm:text-[34px] font-bold tracking-[0.28em] text-[#111111] leading-none block pl-[0.28em]">DHYANA_YOGA</span>
+          <p id="cmsPhilBody" class="text-[14px] sm:text-[15.5px] font-light text-[#525252] leading-[1.9] mt-6 whitespace-pre-line">
             디야나요가는 <strong class="font-bold text-[#111111]">아쉬탕가의 에너지</strong>와 <strong class="font-bold text-[#111111]">하타의 균형</strong>, 그리고 <strong class="font-bold text-[#111111]">명상의 평온함</strong>을 바탕으로 몸과 마음을 돌보는 수련 공간입니다.
             15년간 꾸준히 수련해 온 지도자가 초보자부터 오랜 수련자까지 각자의 몸과 호흡에 맞는 수련을 안내합니다.
           </p>
@@ -407,6 +408,7 @@
         <div class="w-full max-w-[1040px] mx-auto ed-curtain">
           <div class="ed-photo-frame aspect-[16/10] w-full bg-[#111111]">
             <img
+              id="cmsPhilImg"
               src="images/director-kapotasana.jpg?v=2"
               alt="파쉬마 나마스카라사나 등 뒤 합장 흑백 수련 화보"
               class="w-full h-full object-cover object-center"
@@ -417,17 +419,17 @@
         <!-- 3) Director Quote & CTA -->
         <div class="max-w-lg mx-auto ed-reveal">
           <blockquote>
-            <p class="text-[22px] sm:text-[28px] font-extralight text-[#111111] leading-[1.42] tracking-[-0.02em]">
+            <p id="cmsPhilQuote" class="text-[22px] sm:text-[28px] font-extralight text-[#111111] leading-[1.42] tracking-[-0.02em]">
               “요가는 유연한 사람만을 위한<br />운동이 아닙니다.<br />
               <strong class="font-extrabold">오늘보다 조금 더 나은 나를<br />만나기 위해 수련합니다.</strong>”
             </p>
-            <footer class="mt-3 text-xs font-medium tracking-[0.08em] text-[#767676]">
+            <footer id="cmsPhilAuthor" class="mt-3 text-xs font-medium tracking-[0.08em] text-[#767676]">
               — 도연 원장
             </footer>
           </blockquote>
 
-          <div class="mt-8">
-            <a href="#programs" class="ed-btn-black">
+          <div id="cmsPhilBtnWrap" class="mt-8">
+            <a id="cmsPhilBtn" href="#programs" class="ed-btn-black">
               <span>프로그램 보기</span>
             </a>
           </div>
@@ -437,8 +439,9 @@
     </section>
 
     <!-- ==================== 3. FULL-BLEED HANDS-ON MYSORE SHOWCASE ==================== -->
-    <section class="relative w-full h-[600px] sm:h-[680px] lg:h-[760px] bg-[#111111] overflow-hidden flex flex-col items-center justify-center text-center px-6">
+    <section id="showcaseSection" data-cms-section="showcase" class="relative w-full h-[600px] sm:h-[680px] lg:h-[760px] bg-[#111111] overflow-hidden flex flex-col items-center justify-center text-center px-6">
       <img
+        id="cmsShowcaseImg"
         src="images/mysore-hands-on.jpg"
         alt="디야나요가 동탄점 1:1 마이솔 핸즈온 정렬 교정 장면"
         class="ed-hero-img absolute inset-0 w-full h-full object-cover object-center opacity-70"
@@ -449,14 +452,14 @@
 
       <div class="relative z-10 w-full max-w-[1440px] mx-auto ed-reveal">
         <div data-hero-content>
-          <h2 class="text-[30px] sm:text-[34px] md:text-[38px] lg:text-[46px] xl:text-[56px] font-extralight text-white tracking-[0.04em] uppercase leading-[1.15] md:whitespace-nowrap">
+          <h2 id="cmsShowcaseTitle" class="text-[30px] sm:text-[34px] md:text-[38px] lg:text-[46px] xl:text-[56px] font-extralight text-white tracking-[0.04em] uppercase leading-[1.15] md:whitespace-nowrap">
             A <strong class="font-extrabold">SANCTUARY</strong> FOR THE SOUL
           </h2>
-          <p class="mt-4 text-[15px] sm:text-[18px] font-light text-white/90">
+          <p id="cmsShowcaseSub" class="mt-4 text-[15px] sm:text-[18px] font-light text-white/90">
             새벽 <strong class="font-bold text-white">5시 20분</strong> 마이솔부터 <strong class="font-bold text-white">주말요가</strong>까지
           </p>
-          <div class="mt-10">
-            <a href="#timetable" class="ed-btn-white">
+          <div id="cmsShowcaseBtnWrap" class="mt-10">
+            <a id="cmsShowcaseBtn" href="#timetable" class="ed-btn-white">
               <span>시간표 보기</span>
             </a>
           </div>
@@ -465,13 +468,13 @@
     </section>
 
     <!-- ==================== 4. EDITORIAL MANIFESTO BAND (COMPACT) ==================== -->
-    <section class="bg-[#F6F6F6] px-5 sm:px-10 lg:px-14 py-12 sm:py-16 text-center">
+    <section id="manifestoSection" data-cms-section="manifesto" class="bg-[#F6F6F6] px-5 sm:px-10 lg:px-14 py-12 sm:py-16 text-center">
       <div class="max-w-3xl mx-auto ed-reveal">
-        <h2 class="ed-display text-[28px] sm:text-[40px] lg:text-[44px] text-[#111111] leading-[1.26]">
+        <h2 id="cmsManifestoTitle" class="ed-display text-[28px] sm:text-[40px] lg:text-[44px] text-[#111111] leading-[1.26]">
           몸의 움직임을 이해하는<br />
           <strong class="font-extrabold">안전하고 명확한 수련</strong>
         </h2>
-        <p class="text-[14px] sm:text-[15px] font-light text-[#525252] leading-[1.8] max-w-xl mx-auto mt-4">
+        <p id="cmsManifestoBody" class="text-[14px] sm:text-[15px] font-light text-[#525252] leading-[1.8] max-w-xl mx-auto mt-4 whitespace-pre-line">
           왜 이 자세가 어려운지, 어디에 힘을 써야 하는지, 어떤 움직임이 필요한지.
           <strong class="font-medium text-[#111111]">해부학적 움직임 원리와 힘의 방향</strong>을 바탕으로 편안하고 안정적인 수련을 안내합니다.
         </p>
@@ -479,7 +482,7 @@
     </section>
 
     <!-- ==================== 5. PROGRAMS 4-CARD GRID (COMPACT, NO HEADER) ==================== -->
-    <section id="programs" class="lg:scroll-mt-[66px] bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-10 lg:pt-7 lg:pb-14">
+    <section id="programs" data-cms-section="programs" class="lg:scroll-mt-[66px] bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-10 lg:pt-7 lg:pb-14">
       <div class="max-w-[1440px] mx-auto">
         <!-- 4-Card Static Grid Stage -->
         <div id="programCarouselTrack" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-7 ed-stagger">
@@ -488,15 +491,15 @@
       </div>
     </section>
 
-    <!-- ==================== 6. DUAL 50/50 ALIGNED EDITORIAL STORIES (B&W PHOTOS WITH CENTERED TITLES) ==================== -->
-    <section id="stories" class="lg:scroll-mt-[66px] scroll-mt-14 bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16">
+    <!-- ==================== 6. DUAL 50/50 ALIGNED EDITORIAL STORIES (SHARED WITH STORIES DATA) ==================== -->
+    <section id="stories" data-cms-section="storiesSection" class="lg:scroll-mt-[66px] scroll-mt-14 bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16">
       <div class="ed-reveal mb-10 text-center lg:mb-12">
-        <h2 class="ed-display text-[28px] leading-[1.26] text-[#111111] md:text-[40px] lg:text-[44px]">
+        <h2 id="cmsStoriesHeading" class="ed-display text-[28px] leading-[1.26] text-[#111111] md:text-[40px] lg:text-[44px]">
           고요한 호흡을 나누는<br />
           <strong class="font-extrabold">디야나요가 소식</strong>
         </h2>
       </div>
-      <div class="max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-7">
+      <div id="cmsMainStoriesGrid" class="max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-7">
 
         <!-- Left Story: 12월 장기 수련 이벤트 -->
         <div class="flex flex-col ed-stagger ed-stagger-story">
@@ -549,81 +552,67 @@
       </div>
     </section>
 
-    <!-- ==================== 7. OFFICIAL TIMETABLE (DARK WALNUT WOOD BACKDROP + LUMINOUS WHITE CONTENT) ==================== -->
-    <section id="timetable" class="lg:scroll-mt-[66px] scroll-mt-14 ed-wood-surface border-t border-white/10 px-4 sm:px-5 lg:px-14 pt-6 pb-8 lg:py-14">
-      <div class="max-w-[1440px] mx-auto">
+    <!-- ==================== 7. OFFICIAL TIMETABLE (IMAGE UPLOAD AUTO-APPLY + HIGH-RES LIGHTBOX) ==================== -->
+    <section id="timetable" data-cms-section="schedule" class="lg:scroll-mt-[66px] scroll-mt-14 ed-wood-surface border-t border-white/10 px-4 sm:px-5 lg:px-14 pt-8 pb-10 lg:py-14">
+      <div class="max-w-[1440px] mx-auto space-y-5">
 
-        <!-- Luminous Header + Warm Brass Filter Tabs -->
-        <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4 lg:pb-4 lg:border-b lg:border-white/15">
+        <!-- Header + Zoom Action -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3 pb-4 border-b border-white/15">
           <div class="flex flex-col items-center gap-2 lg:flex-row lg:items-baseline lg:gap-5">
             <h2 class="ed-display text-[26px] sm:text-[34px] lg:text-[40.8px] text-white leading-none flex items-baseline justify-center gap-2.5 text-center lg:shrink-0 lg:justify-start lg:whitespace-nowrap lg:text-left">
               <span id="timetableMonthLabel" class="text-[#CFCFCF] font-extrabold">12월</span>
-              <span>정규 수련 <strong class="font-extrabold text-white">시간표</strong></span>
+              <span id="timetableTitleText">정규 수련 <strong class="font-extrabold text-white">시간표</strong></span>
             </h2>
-            <p id="timetableHoursLine" class="hidden lg:block text-[12.5px] font-light text-white/75">
-              <strong class="font-bold text-[#CFCFCF]">평일 05:00–22:00</strong> · <strong class="font-bold text-[#CFCFCF]">토·일 06:00–11:00</strong> <span class="text-white/55">(일 19:00 주말요가)</span>
+            <p id="timetableHoursLine" class="text-[12px] sm:text-[12.5px] font-light text-white/75 text-center lg:text-left">
+              평일 05:00–22:00 · 토·일 06:00–11:00 (일 19:00 주말요가)
             </p>
-            <a id="timetablePreviewBadge" href="admin.html" class="hidden text-[10px] font-bold tracking-[0.12em] uppercase px-2.5 py-0.5 border border-[#CFCFCF] text-[#CFCFCF] hover:bg-[#CFCFCF] hover:text-[#111111] transition-colors">
-              미리보기 적용 중 · 관리자 ↗
-            </a>
           </div>
 
-          <!-- Filter Tabs -->
-          <div class="hidden lg:flex flex-wrap items-center gap-x-4 gap-y-2 min-[1440px]:gap-x-6">
-            <button type="button" data-filter="all" class="ed-filter-tab ritual-filter-tab active py-1.5">전체</button>
-            <button type="button" data-filter="mysore" class="ed-filter-tab ritual-filter-tab py-1.5">마이솔</button>
-            <button type="button" data-filter="hatha" class="ed-filter-tab ritual-filter-tab py-1.5">하타</button>
-            <button type="button" data-filter="ashtanga" class="ed-filter-tab ritual-filter-tab py-1.5">아쉬탕가</button>
-            <button type="button" data-filter="alignment" class="ed-filter-tab ritual-filter-tab py-1.5">인지·아비야사</button>
-            <button type="button" data-filter="weekend" class="ed-filter-tab ritual-filter-tab py-1.5">주말·특강</button>
+          <div class="flex items-center justify-center lg:justify-end">
+            <button
+              type="button"
+              id="openTimetableZoomBtn"
+              class="inline-flex items-center gap-2 px-4 py-2 border border-white/25 text-[11px] font-bold tracking-[0.14em] uppercase text-white/85 hover:bg-white hover:text-[#111111] transition-colors cursor-pointer"
+            >
+              <span>시간표 크게 보기</span>
+              <span aria-hidden="true">+</span>
+            </button>
           </div>
         </div>
 
-        <!-- Luminous Category Legend on Dark Walnut -->
-        <div class="pt-3 pb-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11.5px] text-white/85 sm:gap-x-5 lg:pb-3 lg:justify-start">
-          <span class="inline-flex items-center gap-1.5 font-medium text-white">
-            <span class="w-2 h-2 bg-white inline-block"></span> 마이솔
-          </span>
-          <span class="inline-flex items-center gap-1.5 font-medium text-white">
-            <span class="w-2 h-2 bg-[#CFCFCF] inline-block"></span> 하타 · 심화
-          </span>
-          <span class="inline-flex items-center gap-1.5 font-medium text-white">
-            <span class="w-2 h-2 bg-[#969696] inline-block"></span> 아쉬탕가
-          </span>
-          <span class="inline-flex items-center gap-1.5 font-medium text-white">
-            <span class="w-2 h-2 border border-white/80 bg-transparent inline-block"></span> 인지 · 아비야사
-          </span>
-        </div>
+        <!-- Crisp Monochrome Timetable Image Frame -->
+        <figure id="timetableImageTrigger" class="group border border-white/15 bg-[#111111] overflow-hidden cursor-zoom-in">
+          <img
+            id="timetableMainImg"
+            src="images/timetable-default.png"
+            alt="디야나요가 동탄점 정규 수련 시간표"
+            class="w-full h-auto block select-none"
+          />
+        </figure>
 
-        <!-- DESKTOP: Charcoal time-aligned matrix and weekend schedule -->
-        <div id="timetableDesktop" class="hidden lg:block space-y-3 ed-reveal">
-          <!-- Rendered dynamically by app.js -->
-        </div>
-
-        <!-- MOBILE / TABLET: Crisp 7-Day Selector Tabs + Luminous White Schedule -->
-        <div id="timetableMobile" class="lg:hidden space-y-4 ed-reveal">
-          <!-- Rendered dynamically by app.js -->
-        </div>
+        <p id="timetableSubNotice" class="text-[11.5px] font-light text-white/55 text-center lg:text-right">
+          이미지를 클릭하시면 원본 크기로 확대해 보실 수 있습니다.
+        </p>
 
       </div>
     </section>
 
     <!-- ==================== 8. ASHTANGA 8 LIMBS OF YOGA (COMPACT 8-BLOCK MONOCHROME GRID) ==================== -->
-    <section id="membership" class="lg:scroll-mt-[66px] scroll-mt-14 bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16">
+    <section id="membership" data-cms-section="eightLimbs" class="lg:scroll-mt-[66px] scroll-mt-14 bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16">
       <div class="max-w-[1440px] mx-auto">
         <div class="flex flex-col items-center justify-between gap-4 pb-6 text-center lg:flex-row lg:items-end lg:text-left border-b border-[#E2E2E2] ed-reveal">
           <div>
-            <p class="text-[10.5px] font-bold tracking-[0.22em] uppercase text-[#767676] mb-1.5">ASHTANGA · EIGHT LIMBS OF YOGA</p>
-            <h2 class="ed-display text-[31.2px] sm:text-[40.8px] text-[#111111] leading-[1.18] sm:leading-none">
+            <p id="cmsLimbsEnLabel" class="text-[10.5px] font-bold tracking-[0.22em] uppercase text-[#767676] mb-1.5">ASHTANGA · EIGHT LIMBS OF YOGA</p>
+            <h2 id="cmsLimbsHeading" class="ed-display text-[31.2px] sm:text-[40.8px] text-[#111111] leading-[1.18] sm:leading-none">
               요가를 이루는 <strong class="font-extrabold whitespace-nowrap">여덟 가지 수련</strong>
             </h2>
           </div>
-          <p class="text-[15px] font-light text-[#525252] max-w-lg leading-relaxed">
+          <p id="cmsLimbsIntro" class="text-[15px] font-light text-[#525252] max-w-lg leading-relaxed">
             파탄잘리의 요가 수트라가 전하는 <strong class="font-bold text-[#111111]">아쉬탕가(여덟 개의 가지)</strong>는 삶의 태도에서 호흡, 그리고 고요한 명상(<strong class="font-bold text-[#111111]">DHYANA</strong>)으로 이어지는 전통 수련의 길입니다.
           </p>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 border-l border-t border-[#E2E2E2] mt-6 ed-stagger ed-stagger-tight">
+        <div id="cmsLimbsGrid" class="grid grid-cols-2 lg:grid-cols-4 border-l border-t border-[#E2E2E2] mt-6 ed-stagger ed-stagger-tight">
           <!-- 01. YAMA -->
           <div class="ed-price-tile p-4 sm:p-6 border-r border-b border-[#E2E2E2] flex flex-col justify-between">
             <div>
@@ -725,24 +714,25 @@
     </section>
 
     <!-- ==================== 9. 50/50 MONOCHROME TEA PHOTO & VISIT CONSULTATION FORM ==================== -->
-    <section id="concierge" class="lg:scroll-mt-[66px] scroll-mt-14 relative bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16 overflow-hidden">
+    <section id="concierge" data-cms-section="concierge" class="lg:scroll-mt-[66px] scroll-mt-14 relative bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16 overflow-hidden">
       <div class="relative z-10 max-w-[1440px] mx-auto space-y-8">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-7 items-stretch">
 
           <!-- Left 50%: Monochrome Tea Ceremony Fine-Art Photo -->
           <div class="ed-photo-frame ed-consultation-photo relative min-h-[340px] lg:min-h-[500px] bg-[#111111]">
             <img
+              id="cmsConciergeImg"
               src="images/concierge-tea.jpg"
               alt="디야나요가 동탄점 차와 고요한 휴식 흑백 화보"
               class="absolute inset-0 w-full h-full object-cover object-center"
             />
             <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent pointer-events-none"></div>
             <div class="ed-consultation-photo-copy relative z-10 h-full flex flex-col justify-end p-7 sm:p-9 text-white">
-              <p class="text-[10.5px] font-bold tracking-[0.22em] uppercase text-white/65">TEA &amp; CONSULTATION</p>
-              <h2 class="text-[24px] sm:text-[30px] font-extralight text-white leading-[1.3] mt-2">
+              <p id="cmsConciergeEnLabel" class="text-[10.5px] font-bold tracking-[0.22em] uppercase text-white/65">TEA &amp; CONSULTATION</p>
+              <h2 id="cmsConciergeHeading" class="text-[24px] sm:text-[30px] font-extralight text-white leading-[1.3] mt-2">
                 편안한 수련을 위한 <strong class="font-extrabold">방문 상담</strong>
               </h2>
-              <p class="text-[13px] font-light text-white/80 mt-2 max-w-md leading-relaxed">
+              <p id="cmsConciergeBody" class="text-[13px] font-light text-white/80 mt-2 max-w-md leading-relaxed whitespace-pre-line">
                 따뜻한 차 한 잔과 함께 현재 몸 상태와 수련 목표를 차분히 나누며, 나에게 맞는 수련 과정을 안내해 드립니다.
               </p>
             </div>
@@ -891,7 +881,7 @@
         </div>
 
         <!-- Compact 4-Column Studio Etiquette Notice Bar -->
-        <div class="ed-studio-etiquette bg-white border border-[#E5E5E5] p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 text-sm leading-relaxed tracking-normal ed-reveal">
+        <div id="cmsEtiquetteGrid" class="ed-studio-etiquette bg-white border border-[#E5E5E5] p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 text-sm leading-relaxed tracking-normal ed-reveal">
           <div>
             <p class="font-bold text-[#111111]"><span class="text-[#767676] mr-1.5">01</span>수업 시간 지키기 (5분 전)</p>
             <p class="mt-1 font-normal text-[#525252]">5분 전 도착 준비 · 당일 취소·결석은 <strong class="font-medium text-[#111111]">카카오채널 @디야나요가</strong>로 연락해 주세요.</p>
@@ -913,19 +903,19 @@
     </section>
 
     <!-- ==================== 10. ARCHITECTURAL LOCATION & INTERACTIVE MONOCHROME MAP ==================== -->
-    <section id="access" class="lg:scroll-mt-[66px] relative bg-[#141414] lg:bg-[linear-gradient(to_right,#141414_50%,#111111_50%)] text-white overflow-hidden px-5 sm:px-10 lg:px-14">
+    <section id="access" data-cms-section="location" class="lg:scroll-mt-[66px] relative bg-[#141414] lg:bg-[linear-gradient(to_right,#141414_50%,#111111_50%)] text-white overflow-hidden px-5 sm:px-10 lg:px-14">
       <div class="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-2 min-h-[540px]">
 
         <!-- Left half: Location information -->
         <div class="min-w-0 py-14 lg:py-16 lg:pr-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10 z-10 bg-[#141414]">
           <div class="space-y-5">
-            <p class="ed-micro text-[#9E9E9E]">GTX-A 동탄역 4번 출구 665m</p>
-            <h2 class="ed-display text-[26px] sm:text-[32px] text-white leading-[1.36]">
+            <p id="cmsStationLine" class="ed-micro text-[#9E9E9E]">GTX-A 동탄역 4번 출구 665m</p>
+            <h2 id="cmsAddressDisplay" class="ed-display text-[26px] sm:text-[32px] text-white leading-[1.36]">
               경기 화성시 동탄구<br />
               <strong class="font-extrabold">동탄감배산로 143</strong><br />
               <span class="text-[20px] sm:text-[24px] font-light text-white/85">203동 2층 219, 220호</span>
             </h2>
-            <p class="text-xs sm:text-[13px] font-light text-white/60 leading-relaxed">
+            <p id="cmsBuildingHint" class="text-xs sm:text-[13px] font-light text-white/60 leading-relaxed">
               유림 노르웨이 숲 오슬로 애비뉴 · 여울공원과 디에트르 퍼스티지 사이
             </p>
 
@@ -942,14 +932,14 @@
             <div class="grid sm:grid-cols-2 gap-5">
               <div>
                 <p class="ed-micro text-white/50">운영시간</p>
-                <p class="font-light text-white/85 mt-1.5 leading-relaxed">
+                <p id="cmsHoursDisplay" class="font-light text-white/85 mt-1.5 leading-relaxed">
                   월–금 <strong class="font-bold text-white">05:00 – 22:00</strong><br />
                   토–일 <strong class="font-bold text-white">06:00 – 11:00</strong> (일 19:00)
                 </p>
               </div>
               <div>
                 <p class="ed-micro text-white/50">문의</p>
-                <p class="font-light text-white/85 mt-1.5 leading-relaxed">
+                <p id="cmsContactDisplay" class="font-light text-white/85 mt-1.5 leading-relaxed">
                   스마트콜 <a href="tel:0507-1316-1921" class="font-bold text-white hover:underline">0507-1316-1921</a><br />
                   문자 상담 <a href="tel:010-4125-1920" class="font-bold text-white hover:underline">010-4125-1920</a>
                 </p>
@@ -958,7 +948,7 @@
 
             <div>
               <p class="ed-micro text-white/50">주차 · 3시간 무료</p>
-              <p class="font-light text-white/75 mt-1.5 leading-relaxed">
+              <p id="cmsParkingDisplay" class="font-light text-white/75 mt-1.5 leading-relaxed">
                 지하 2·3층 주차 권장 (센터 내 등록 필수) · <strong class="font-bold text-white">지하 D zone / 지상 Gate 8, 10</strong> 오피스동 엘리베이터 2층
               </p>
             </div>
@@ -1016,7 +1006,7 @@
 
           <!-- Top-Right Naver Map Trigger -->
           <div class="relative z-10 flex justify-end">
-            <a href="https://naver.me/xHgIwiOy" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#111111]/90 backdrop-blur-sm border border-white/35 text-[11px] font-bold tracking-[0.14em] text-white hover:bg-white hover:text-[#111111] transition-colors">
+            <a id="cmsMapPlaceBtn" href="https://naver.me/xHgIwiOy" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#111111]/90 backdrop-blur-sm border border-white/35 text-[11px] font-bold tracking-[0.14em] text-white hover:bg-white hover:text-[#111111] transition-colors">
               <span>네이버 지도 ↗</span>
             </a>
           </div>
@@ -1054,9 +1044,10 @@
   </a>
 
   <!-- ==================== 11. TALL EDITORIAL MONOCHROME FOOTER (IMAGE 2 STYLE + IMAGE 3 B&W BG + TRANSPARENT LOGO) ==================== -->
-  <footer class="relative bg-[#0B0B0B] text-white min-h-[640px] lg:min-h-[700px] flex flex-col justify-between px-5 sm:px-10 lg:px-14 pt-16 sm:pt-20 pb-12 overflow-hidden border-t border-white/10">
+  <footer id="siteFooter" data-cms-section="footer" class="relative bg-[#0B0B0B] text-white min-h-[640px] lg:min-h-[700px] flex flex-col justify-between px-5 sm:px-10 lg:px-14 pt-16 sm:pt-20 pb-12 overflow-hidden border-t border-white/10">
     <!-- Full-Bleed Monochrome Fine-Art Background (Image 3) -->
     <img
+      id="cmsFooterImg"
       src="images/footer-bg.jpg"
       alt="디야나요가 동탄점 흑백 수련 배경"
       class="absolute inset-0 w-full h-full object-cover object-[center_48%] opacity-40 pointer-events-none select-none lg:translate-x-[clamp(56px,5vw,96px)] lg:[mask-image:linear-gradient(to_right,transparent,#000_96px)]"
@@ -1068,17 +1059,17 @@
     <!-- UPPER EDITORIAL SPLIT BAND (Image 2 Style) -->
     <div class="relative z-10 max-w-[1440px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
       <div class="lg:col-span-6">
-        <h2 class="text-[36px] sm:text-[48px] lg:text-[69.6px] font-extralight text-white leading-[1.14] tracking-[-0.02em]">
+        <h2 id="cmsFooterHeading" class="text-[36px] sm:text-[48px] lg:text-[69.6px] font-extralight text-white leading-[1.14] tracking-[-0.02em]">
           고요 속에<br /><strong class="font-bold">머무는 수련</strong>
         </h2>
       </div>
 
       <div class="lg:col-span-5 lg:col-start-8 lg:self-center text-[13.5px] sm:text-[14.5px] font-light text-white/80 leading-[1.75]">
-        <p>
+        <p id="cmsFooterBody1">
           몸과 호흡을 길잡이 삼아 오늘보다 조금 더 나은 나를 만나는 시간.
           새벽 5시 20분 마이솔부터 하타 심화, 주말 수련까지 디야나요가 동탄점에서 온전한 고요를 경험하세요.
         </p>
-        <p>처음 매트를 펴는 분부터 꾸준히 수련해 온 분까지, 각자의 속도에 맞춰 안내합니다.</p>
+        <p id="cmsFooterBody2">처음 매트를 펴는 분부터 꾸준히 수련해 온 분까지, 각자의 속도에 맞춰 안내합니다.</p>
       </div>
     </div>
 
@@ -1178,7 +1169,7 @@
         </div>
       </div>
       <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-white/15 pt-5 text-[11px] font-light text-white/60">
-        <span>© 2026 DHYANA_YOGA DONGTAN.</span>
+        <span id="cmsCopyright">© 2026 DHYANA_YOGA DONGTAN.</span>
       </div>
     </div>
   </footer>
@@ -1193,9 +1184,56 @@
     </div>
   </div>
 
+  <!-- ==================== HIGH-RES TIMETABLE ZOOM LIGHTBOX ==================== -->
+  <div id="timetableZoomModal" data-lenis-prevent class="fixed inset-0 z-50 hidden flex-col justify-between bg-[#0B0B0B]/95 text-white p-4 sm:p-8 overflow-y-auto">
+    <div class="max-w-[1440px] w-full mx-auto flex items-center justify-between pb-4 border-b border-white/15 shrink-0">
+      <span id="timetableZoomTitle" class="text-[11px] font-bold tracking-[0.2em] uppercase text-white/75">TIMETABLE · 정규 수련 시간표</span>
+      <button type="button" id="closeTimetableZoomTopBtn" aria-label="시간표 닫기" class="w-9 h-9 flex items-center justify-center text-white hover:opacity-65 cursor-pointer">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <div class="max-w-[1440px] w-full mx-auto my-auto py-4 flex items-center justify-center">
+      <img id="timetableZoomImg" src="images/timetable-default.png" alt="디야나요가 동탄점 정규 수련 시간표 확대 보기" class="max-w-full max-h-[82vh] w-auto h-auto object-contain border border-white/15 bg-[#111111]" />
+    </div>
+    <div class="max-w-[1440px] w-full mx-auto pt-4 border-t border-white/15 flex items-center justify-between text-xs text-white/60 shrink-0">
+      <span id="timetableZoomHours">평일 05:00–22:00 · 토·일 06:00–11:00</span>
+      <button type="button" id="closeTimetableZoomBtn" class="px-5 py-2 border border-white/35 text-[11.5px] font-bold tracking-[0.14em] text-white hover:bg-white hover:text-[#111111] transition-colors cursor-pointer">
+        닫기
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== DARAM CMS MAIN NOTICE POPUP ==================== -->
+  <div id="daramMainPopup" data-lenis-prevent class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-black/70">
+    <div class="bg-white text-[#111111] border border-[#141414] w-full max-w-[440px] overflow-hidden">
+      <div id="daramPopupImgWrap" class="bg-[#111111] overflow-hidden max-h-[290px]">
+        <img id="daramPopupImg" src="" alt="" class="w-full h-full max-h-[290px] object-cover block" />
+      </div>
+      <div class="p-6 sm:p-7 space-y-3">
+        <p id="daramPopupLabel" class="text-[10.5px] font-bold tracking-[0.2em] uppercase text-[#767676]">NOTICE</p>
+        <h3 id="daramPopupTitle" class="text-[20px] sm:text-[22px] font-bold text-[#111111] leading-snug tracking-[-0.02em]"></h3>
+        <p id="daramPopupBody" class="text-[13.5px] font-light text-[#525252] leading-[1.8] whitespace-pre-line"></p>
+        <div id="daramPopupCtaWrap" class="pt-2">
+          <a id="daramPopupCta" href="stories.html" class="ed-btn-black w-full">
+            <span>자세히 보기</span>
+          </a>
+        </div>
+      </div>
+      <div class="border-t border-[#E2E2E2] bg-[#F6F6F6] px-5 py-3 flex items-center justify-between text-[12px]">
+        <button type="button" id="daramPopupDismissTodayBtn" class="text-[#666666] hover:text-[#111111] font-light cursor-pointer">
+          오늘 하루 보지 않기
+        </button>
+        <button type="button" id="daramPopupCloseBtn" class="font-bold text-[#111111] hover:opacity-65 cursor-pointer ml-auto">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Interactive Controller -->
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=23"></script>
+  <script src="cms-client.js?v=1"></script>
   <script src="motion.js?v=8"></script>
 </body>
 </html>
