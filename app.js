@@ -525,7 +525,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="flex items-center justify-between gap-2 w-full">
                       <div class="flex items-center gap-2 min-w-0">
                         ${dotHtml}
-                        <p class="tt-title text-[14.5px] font-bold tracking-[-0.02em] leading-tight truncate">${cell.title}</p>
+                        <p class="tt-title text-[14.5px] font-semibold tracking-[-0.02em] leading-tight truncate">${cell.title}</p>
                         ${
                           cell.badge
                             ? `<span class="tt-badge px-1.5 py-0.5 text-[9.5px] font-bold leading-none border shrink-0">${cell.badge}</span>`
@@ -591,7 +591,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   <span class="tt-time text-[14px] font-extrabold tracking-tight shrink-0">${s.time}</span>
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
-                      <span class="tt-title text-[14px] font-bold truncate">${s.title}</span>
+                      <span class="tt-title text-[14px] font-semibold truncate">${s.title}</span>
                       ${
                         s.badge
                           ? `<span class="px-1.5 py-0.5 text-[9px] font-extrabold leading-none tracking-[0.08em] uppercase shrink-0 ${
@@ -735,7 +735,7 @@ document.addEventListener('DOMContentLoaded', () => {
                       <div>
                         <div class="flex items-center gap-2">
                           ${dotHtml}
-                          <span class="text-[15px] font-bold">${s.title}</span>
+                          <span class="text-[15px] font-semibold">${s.title}</span>
                           ${
                             s.badge
                               ? `<span class="tt-badge px-1.5 py-0.5 text-[9.5px] font-bold border">${s.badge}</span>`
