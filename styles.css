@@ -932,3 +932,27 @@ body.ed-page-leave footer {
     transition: none !important;
   }
 }
+
+
+/* Gallery Sequential Breath Reveal (Pinterest Masonry) */
+.motion-on .ed-gal-item {
+  opacity: 0;
+  translate: 0 22px;
+  transition:
+    opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+    translate 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.motion-on .ed-gal-item img {
+  scale: 1.035;
+  transition: scale 1.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.motion-on .ed-gal-item.is-visible {
+  opacity: 1;
+  translate: 0 0;
+}
+.motion-on .ed-gal-item.is-visible img {
+  scale: 1;
+}
+.motion-on .ed-gal-item.is-visible:hover img {
+  scale: 1.035;
+}

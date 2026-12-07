@@ -371,7 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
         (item, idx) => `
           <figure
             data-gal-idx="${idx}"
-            class="group break-inside-avoid mb-5 sm:mb-6 cursor-pointer inline-block w-full align-top"
+            class="ed-gal-item group break-inside-avoid mb-5 sm:mb-6 cursor-pointer inline-block w-full align-top"
           >
             <div class="ed-photo-frame rounded-none bg-[#111111] w-full">
               <img
@@ -389,11 +389,40 @@ document.addEventListener('DOMContentLoaded', () => {
       )
       .join('');
 
-    gridEl.querySelectorAll('[data-gal-idx]').forEach((card) => {
+    const galCards = Array.from(gridEl.querySelectorAll('[data-gal-idx]'));
+    galCards.forEach((card) => {
       card.addEventListener('click', () => {
         openLightbox(Number(card.dataset.galIdx || 0));
       });
     });
+
+    // Sequential breath-like reveal as cards enter viewport (PC + Mobile)
+    if (typeof IntersectionObserver !== 'undefined') {
+      const galObserver = new IntersectionObserver(
+        (entries) => {
+          const incoming = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => {
+              const rectA = a.boundingClientRect;
+              const rectB = b.boundingClientRect;
+              if (Math.abs(rectA.top - rectB.top) > 40) return rectA.top - rectB.top;
+              return rectA.left - rectB.left;
+            });
+
+          incoming.forEach((entry, orderInBatch) => {
+            const target = entry.target;
+            galObserver.unobserve(target);
+            setTimeout(() => {
+              target.classList.add('is-visible');
+            }, orderInBatch * 115);
+          });
+        },
+        { threshold: 0.06, rootMargin: '0px 0px -3% 0px' }
+      );
+      galCards.forEach((card) => galObserver.observe(card));
+    } else {
+      galCards.forEach((card) => card.classList.add('is-visible'));
+    }
   }
 
   // -------------------------------------------------------------------------
