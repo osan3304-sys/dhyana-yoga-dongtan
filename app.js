@@ -465,13 +465,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     switch (category) {
       case 'mysore':
-        return '<span class="w-2 h-2 bg-black inline-block shrink-0"></span>';
+        return '<span class="w-2 h-2 tt-dot-mysore bg-black inline-block shrink-0"></span>';
       case 'hatha':
-        return '<span class="w-2 h-2 bg-[#9E9E9E] inline-block shrink-0"></span>';
+        return '<span class="w-2 h-2 tt-dot-hatha bg-[#9E9E9E] inline-block shrink-0"></span>';
       case 'ashtanga':
-        return '<span class="w-2 h-2 bg-[#666666] inline-block shrink-0"></span>';
+        return '<span class="w-2 h-2 tt-dot-ashtanga bg-[#666666] inline-block shrink-0"></span>';
       case 'alignment':
-        return '<span class="w-2 h-2 border border-black bg-white inline-block shrink-0"></span>';
+        return '<span class="w-2 h-2 tt-dot-alignment border border-black bg-white inline-block shrink-0"></span>';
       default:
         return '<span class="w-2 h-2 bg-[#9E9E9E] inline-block shrink-0"></span>';
     }
@@ -485,7 +485,7 @@ document.addEventListener('DOMContentLoaded', () => {
       .map((d) => {
         const isToday = d.jsDay === todayJsDay;
         return `
-          <div class="px-4 py-[15px] border-l border-white/15 flex items-center justify-between">
+          <div class="px-4 py-[15px] border-l border-white/10 flex items-center justify-between">
             <div class="flex items-baseline gap-2">
               <span class="text-[16px] font-extrabold text-white leading-none">${d.kr}</span>
               <span class="text-[10.5px] font-light tracking-[0.2em] uppercase text-white/55">${d.key}</span>
@@ -502,6 +502,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const periodBlocksHtml = weekdayMatrix
       .map((block) => {
+        const periodClass = block.period === 'PM' ? 'tt-evening' : 'tt-morning';
         const rowsHtml = block.rows
           .map((row) => {
             const cellsHtml = weekdayCols
@@ -509,8 +510,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const cell = row.cells[col.key];
                 if (!cell) {
                   return `
-                    <div class="px-4 py-2.5 border-l border-[#EAEAEA] bg-[#FCFCFC] flex items-center justify-center min-h-[60px]">
-                      <span class="text-[#D4D4D4] text-sm font-light select-none">—</span>
+                    <div class="px-4 py-2.5 border-l border-white/10 flex items-center justify-center min-h-[60px]">
+                      <span class="tt-meta text-sm font-light select-none">—</span>
                     </div>
                   `;
                 }
@@ -520,36 +521,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 const isDimmed = activeFilter !== 'all' && cell.category !== activeFilter;
                 const dotHtml = getCategoryDotHtml(cell.category, isSelected);
                 const leftAccent =
-                  !isSelected && cell.category === 'mysore' ? 'shadow-[inset_3px_0_0_0_#000000]' : '';
+                  !isSelected && cell.category === 'mysore' ? 'tt-mysore-accent' : '';
 
                 return `
                   <button
                     type="button"
                     onclick="selectTimetableSlot('${slotKey}', '${cell.booking}', '${cell.slot}')"
-                    class="tt-cell ${isSelected ? 'is-selected' : 'bg-white hover:bg-[#F4F2EE]'} ${
+                    class="tt-cell ${isSelected ? 'is-selected' : ''} ${
                   isDimmed ? 'is-dimmed' : ''
-                } ${leftAccent} text-left px-4 py-2.5 border-l border-[#EAEAEA] flex flex-col justify-center gap-1 min-h-[60px] cursor-pointer"
+                } ${leftAccent} text-left px-4 py-2.5 border-l border-white/10 flex flex-col justify-center gap-1 min-h-[60px] cursor-pointer"
                   >
                     <div class="flex items-center justify-between gap-2 w-full">
                       <div class="flex items-center gap-2 min-w-0">
                         ${dotHtml}
-                        <p class="tt-title text-[14.5px] font-bold tracking-[-0.02em] leading-tight truncate ${
-                          isSelected ? 'text-white' : 'text-black'
-                        }">${cell.title}</p>
+                        <p class="tt-title text-[14.5px] font-bold tracking-[-0.02em] leading-tight truncate">${cell.title}</p>
                         ${
                           cell.badge
-                            ? `<span class="tt-badge px-1.5 py-0.5 text-[9.5px] font-bold leading-none border shrink-0 ${
-                                isSelected
-                                  ? 'border-[#9E9E9E] text-[#9E9E9E]'
-                                  : 'border-[#D8D8D8] text-[#444444] bg-[#FAFAFA]'
-                              }">${cell.badge}</span>`
+                            ? `<span class="tt-badge px-1.5 py-0.5 text-[9.5px] font-bold leading-none border shrink-0">${cell.badge}</span>`
                             : ''
                         }
                       </div>
                       ${
                         isSelected
                           ? '<span class="text-[9px] font-extrabold text-[#9E9E9E] shrink-0">선택</span>'
-                          : '<span class="tt-hover-arrow text-xs font-bold text-black shrink-0">→</span>'
+                          : '<span class="tt-hover-arrow text-xs font-bold text-white/80 shrink-0">→</span>'
                       }
                     </div>
                     ${
@@ -557,12 +552,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         ? `<div class="pl-4 flex items-center gap-2 text-[11px] leading-none">
                             ${
                               row.showExactTime
-                                ? `<span class="tt-time font-bold ${isSelected ? 'text-[#9E9E9E]' : 'text-[#333333]'}">${cell.time}</span>`
+                                ? `<span class="tt-time font-bold">${cell.time}</span>`
                                 : ''
                             }
                             ${
                               cell.meta
-                                ? `<span class="tt-meta font-light ${isSelected ? 'text-white/65' : 'text-[#888888]'}">${cell.meta}</span>`
+                                ? `<span class="tt-meta font-light">${cell.meta}</span>`
                                 : ''
                             }
                           </div>`
@@ -574,10 +569,10 @@ document.addEventListener('DOMContentLoaded', () => {
               .join('');
 
             return `
-              <div class="grid grid-cols-[142px_repeat(5,minmax(0,1fr))] border-t border-[#E5E5E5]">
-                <div class="px-4 py-2.5 bg-[#FAFAFA] flex flex-col justify-center">
-                  <span class="text-[13.5px] font-extrabold tracking-tight text-black leading-tight">${row.timeLabel}</span>
-                  <span class="text-[10.5px] font-light text-[#888888] mt-0.5">${row.subLabel}</span>
+              <div class="grid grid-cols-[142px_repeat(5,minmax(0,1fr))] ${periodClass} border-t border-white/10">
+                <div class="tt-axis px-4 py-2.5 flex flex-col justify-center">
+                  <span class="text-[13.5px] font-extrabold tracking-tight leading-tight">${row.timeLabel}</span>
+                  <span class="tt-meta text-[10.5px] font-light mt-0.5">${row.subLabel}</span>
                 </div>
                 ${cellsHtml}
               </div>
@@ -586,9 +581,9 @@ document.addEventListener('DOMContentLoaded', () => {
           .join('');
 
         return `
-          <div class="grid grid-cols-[142px_repeat(5,minmax(0,1fr))] bg-[#F1F1F1] border-t border-[#DCDCDC]">
+          <div class="grid grid-cols-[142px_repeat(5,minmax(0,1fr))] tt-heading border-t border-white/10">
             <div class="col-span-6 px-4 py-1.5">
-              <span class="text-[10.5px] font-extrabold tracking-[0.2em] uppercase text-black">${block.periodLabel}</span>
+              <span class="text-[10.5px] font-extrabold tracking-[0.2em] uppercase text-white/85">${block.periodLabel}</span>
             </div>
           </div>
           ${rowsHtml}
@@ -610,33 +605,29 @@ document.addEventListener('DOMContentLoaded', () => {
               <button
                 type="button"
                 onclick="selectTimetableSlot('${slotKey}', '${s.booking}', '${s.slot}')"
-                class="tt-cell ${isSelected ? 'is-selected' : 'bg-white hover:bg-[#F4F2EE]'} ${
+                class="tt-cell ${isSelected ? 'is-selected' : ''} ${
               isDimmed ? 'is-dimmed' : ''
-            } flex-1 text-left px-4 py-2.5 border border-[#E5E5E5] flex items-center justify-between gap-3 cursor-pointer"
+            } flex-1 text-left px-4 py-2.5 border border-white/10 flex items-center justify-between gap-3 cursor-pointer"
               >
                 <div class="flex items-center gap-3 min-w-0">
-                  <span class="tt-time text-[14px] font-extrabold tracking-tight shrink-0 ${
-                    isSelected ? 'text-[#9E9E9E]' : 'text-black'
-                  }">${s.time}</span>
+                  <span class="tt-time text-[14px] font-extrabold tracking-tight shrink-0">${s.time}</span>
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
-                      <span class="tt-title text-[14px] font-bold truncate ${isSelected ? 'text-white' : 'text-black'}">${s.title}</span>
+                      <span class="tt-title text-[14px] font-bold truncate">${s.title}</span>
                       ${
                         s.badge
                           ? `<span class="px-1.5 py-0.5 text-[9px] font-extrabold leading-none tracking-[0.08em] uppercase shrink-0 ${
                               s.badge === 'NEW'
                                 ? 'bg-[#9E9E9E] text-black'
-                                : isSelected
-                                ? 'bg-white/20 text-white'
-                                : 'bg-black text-white'
+                                : 'bg-black/40 text-white'
                             }">${s.badge}</span>`
                           : ''
                       }
                     </div>
-                    <p class="tt-meta text-[11px] font-light truncate ${isSelected ? 'text-white/70' : 'text-[#777777]'}">${s.meta}</p>
+                    <p class="tt-meta text-[11px] font-light truncate">${s.meta}</p>
                   </div>
                 </div>
-                <span class="tt-hover-arrow text-xs font-bold shrink-0 ${isSelected ? 'text-[#9E9E9E]' : 'text-black'}">${
+                <span class="tt-hover-arrow text-xs font-bold shrink-0 ${isSelected ? 'text-[#CFCFCF]' : 'text-white/80'}">${
               isSelected ? '선택' : '→'
             }</span>
               </button>
@@ -645,11 +636,11 @@ document.addEventListener('DOMContentLoaded', () => {
           .join('');
 
         return `
-          <div class="px-4 py-3 border-l border-[#E5E5E5] bg-white space-y-2">
+          <div class="px-4 py-3 border-l border-white/10 space-y-2">
             <div class="flex items-center justify-between">
               <div class="flex items-baseline gap-2">
-                <span class="text-[15px] font-extrabold text-black leading-none">${day.kr}</span>
-                <span class="text-[10.5px] font-bold tracking-[0.2em] uppercase text-[#888888]">${day.key}</span>
+                <span class="text-[15px] font-extrabold leading-none">${day.kr}</span>
+                <span class="text-[10.5px] tt-meta font-bold tracking-[0.2em] uppercase">${day.key}</span>
               </div>
               ${
                 isToday
@@ -666,9 +657,9 @@ document.addEventListener('DOMContentLoaded', () => {
       .join('');
 
     timetableDesktop.innerHTML = `
-      <!-- MON-FRI Luminous White Architectural Matrix on Dark Walnut Backdrop -->
-      <div class="border border-r-0 border-white/15 bg-white overflow-hidden shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)]">
-        <div class="grid grid-cols-[142px_repeat(5,minmax(0,1fr))] bg-[#222222] text-white">
+      <!-- Weekday schedule -->
+      <div class="tt-weekdays border border-r-0 border-white/10 overflow-hidden">
+        <div class="grid grid-cols-[142px_repeat(5,minmax(0,1fr))] tt-heading">
           <div class="px-4 py-[15px] flex items-center">
             <span class="ed-micro text-[#CFCFCF]">TIME · 평일</span>
           </div>
@@ -678,8 +669,8 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
 
       <!-- Compact SAT-SUN Weekend Ritual Band -->
-      <div class="grid grid-cols-[142px_repeat(2,minmax(0,1fr))] border border-white/15 bg-white shadow-[0_20px_50px_-20px_rgba(0,0,0,0.45)]">
-        <div class="px-4 py-3 bg-[#222222] text-white flex flex-col justify-center">
+      <div class="grid grid-cols-[142px_repeat(2,minmax(0,1fr))] tt-weekend border border-white/10">
+        <div class="tt-axis px-4 py-3 flex flex-col justify-center">
           <span class="ed-micro text-[#CFCFCF]">WEEKEND</span>
           <p class="text-[15px] font-extrabold text-white mt-1">주말요가</p>
           <p class="text-[11px] font-light text-white/65 mt-0.5">강사 로테이션</p>

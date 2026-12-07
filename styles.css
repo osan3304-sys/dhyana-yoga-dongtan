@@ -420,9 +420,71 @@ img {
   transform: scaleX(1);
 }
 
-/* ==========================================================================
-   Timetable Architectural Matrix Hover Inversion (Walnut + Brass Sweep)
-   ========================================================================== */
+/* Desktop timetable surfaces follow the charcoal palette. */
+@media (min-width: 1024px) {
+  #timetable {
+    background: #1c1c1c;
+  }
+}
+
+#timetableDesktop {
+  --tt-morning: #272727;
+  --tt-evening: #343434;
+  --tt-heading: #3f3f3f;
+  color: #f6f6f6;
+}
+
+#timetableDesktop :is(.tt-weekdays, .tt-morning) {
+  background-color: var(--tt-morning);
+}
+
+#timetableDesktop :is(.tt-evening, .tt-weekend .tt-cell) {
+  background-color: var(--tt-evening);
+}
+
+#timetableDesktop :is(.tt-heading, .tt-weekend) {
+  background-color: var(--tt-heading);
+}
+
+#timetableDesktop .tt-axis {
+  background-color: rgba(0, 0, 0, 0.14);
+}
+
+#timetableDesktop .tt-meta {
+  color: #c2c2c2;
+}
+
+#timetableDesktop .tt-time {
+  color: #ededed;
+}
+
+#timetableDesktop .tt-dot-mysore {
+  background-color: #f5f5f5;
+}
+
+#timetableDesktop .tt-dot-hatha {
+  background-color: #cfcfcf;
+}
+
+#timetableDesktop .tt-dot-ashtanga {
+  background-color: #969696;
+}
+
+#timetableDesktop .tt-dot-alignment {
+  border-color: #e4e4e4;
+  background-color: transparent;
+}
+
+#timetableDesktop .tt-mysore-accent {
+  box-shadow: inset 3px 0 0 #a6a6a6;
+}
+
+#timetableDesktop .tt-badge {
+  border-color: #848484;
+  color: #ededed;
+}
+
+/* Timetable cell interactions */
 .tt-cell {
   position: relative;
   transition: background-color 0.2s var(--ed-ease), color 0.12s ease-out, opacity 0.25s var(--ed-ease), border-color 0.2s ease;
@@ -447,9 +509,8 @@ img {
 }
 
 .tt-cell:hover:not(.is-dimmed):not(.is-selected) {
-  background-color: var(--ed-black) !important;
+  background-color: #4b4b4b !important;
   color: #ffffff !important;
-  box-shadow: inset 0 0 0 1px var(--ed-black);
   z-index: 2;
 }
 

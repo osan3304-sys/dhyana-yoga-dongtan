@@ -19,7 +19,7 @@
 
   <!-- EDITION Style Architectural Stylesheet -->
   <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 
   <!-- Breath Motion System: enable choreography early (falls back safely if motion.js fails) -->
   <script>
@@ -541,14 +541,14 @@
             <span class="w-2 h-2 bg-[#CFCFCF] inline-block"></span> 하타 · 심화
           </span>
           <span class="inline-flex items-center gap-1.5 font-medium text-white">
-            <span class="w-2 h-2 bg-[#767676] inline-block"></span> 아쉬탕가
+            <span class="w-2 h-2 bg-[#767676] lg:bg-[#969696] inline-block"></span> 아쉬탕가
           </span>
           <span class="inline-flex items-center gap-1.5 font-medium text-white">
             <span class="w-2 h-2 border border-white/80 bg-transparent inline-block"></span> 인지 · 아비야사
           </span>
         </div>
 
-        <!-- DESKTOP: Luminous White Time-Aligned Matrix + Weekend Band -->
+        <!-- DESKTOP: Charcoal time-aligned matrix and weekend schedule -->
         <div id="timetableDesktop" class="hidden lg:block space-y-3 ed-reveal">
           <!-- Rendered dynamically by app.js -->
         </div>
@@ -867,10 +867,10 @@
 
     <!-- ==================== 10. ARCHITECTURAL LOCATION & INTERACTIVE MONOCHROME MAP ==================== -->
     <section id="access" class="lg:scroll-mt-[66px] relative bg-[#141414] lg:bg-[linear-gradient(to_right,#141414_50%,#111111_50%)] text-white overflow-hidden px-5 sm:px-10 lg:px-14">
-      <div class="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
+      <div class="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-2 min-h-[540px]">
 
-        <!-- Left 5 Cols: Monochrome Location Directory -->
-        <div class="lg:col-span-5 py-14 lg:py-16 lg:pr-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10 z-10 bg-[#141414]">
+        <!-- Left half: Location information -->
+        <div class="min-w-0 py-14 lg:py-16 lg:pr-12 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10 z-10 bg-[#141414]">
           <div class="space-y-5">
             <p class="ed-micro text-[#9E9E9E]">GTX-A 동탄역 4번 출구 665m</p>
             <h2 class="ed-display text-[26px] sm:text-[32px] text-white leading-[1.36]">
@@ -918,8 +918,8 @@
           </div>
         </div>
 
-        <!-- Right 7 Cols: Balanced Architectural Monochrome Map (Yeoul Park Left -> DHYANA Center -> Dongtan Station & Lotte Dept Right) -->
-        <div class="lg:col-span-7 relative min-h-[440px] lg:min-h-[540px] bg-[#111111] flex flex-col justify-between p-6 sm:p-8 overflow-hidden">
+        <!-- Right half: Monochrome map -->
+        <div class="min-w-0 relative min-h-[440px] lg:min-h-[540px] bg-[#111111] flex flex-col justify-between p-6 sm:p-8 overflow-hidden">
           <svg class="absolute inset-0 w-full h-full pointer-events-none select-none" viewBox="0 0 760 540" fill="none" preserveAspectRatio="xMidYMid meet">
             <rect width="760" height="540" fill="#111111" />
 
@@ -1146,7 +1146,7 @@
 
   <!-- Interactive Controller -->
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
   <script src="motion.js?v=3"></script>
 </body>
 </html>
