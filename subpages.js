@@ -407,7 +407,7 @@ document.addEventListener('DOMContentLoaded', () => {
         (item, idx) => `
           <figure
             data-gal-idx="${idx}"
-            class="ed-gal-item group break-inside-avoid mb-5 sm:mb-6 cursor-pointer inline-block w-full align-top"
+            class="ed-gal-item group break-inside-avoid mb-[15px] sm:mb-6 cursor-pointer inline-block w-full align-top"
           >
             <div class="ed-photo-frame rounded-none bg-[#111111] w-full">
               <img
@@ -417,7 +417,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 class="w-full h-auto block"
               />
             </div>
-            <figcaption class="pt-2.5 pb-1 text-[12.5px] font-light text-[#525252] leading-snug">
+            <figcaption class="pt-2.5 pb-0 sm:pb-1 text-[12.5px] font-light text-[#525252] leading-snug">
               ${escapeHtml(item.caption || item.title)}
             </figcaption>
           </figure>
