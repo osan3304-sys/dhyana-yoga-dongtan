@@ -653,12 +653,12 @@ img {
 .motion-on .ed-curtain > .ed-photo-frame,
 .motion-on .ed-photo-frame.ed-curtain {
   clip-path: inset(0 0 100% 0);
-  transition: clip-path 1.5s var(--ed-breath);
+  transition: clip-path 3s var(--ed-breath);
 }
 .motion-on .ed-curtain > .ed-photo-frame img,
 .motion-on .ed-photo-frame.ed-curtain > img {
   transform: scale(1.08);
-  transition: scale 1.1s var(--ed-ease), transform 2.2s var(--ed-ease);
+  transition: scale 1.1s var(--ed-ease), transform 4.4s var(--ed-ease);
 }
 .motion-on .ed-curtain.is-visible > .ed-photo-frame,
 .motion-on .ed-photo-frame.ed-curtain.is-visible {

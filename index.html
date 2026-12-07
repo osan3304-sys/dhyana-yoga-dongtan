@@ -19,7 +19,7 @@
 
   <!-- EDITION Style Architectural Stylesheet -->
   <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css" />
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=15" />
 
   <!-- Breath Motion System: enable choreography early (falls back safely if motion.js fails) -->
   <script>
@@ -298,7 +298,7 @@
     <section class="relative w-full h-screen min-h-[680px] max-h-[1040px] bg-[#111111] overflow-hidden flex flex-col justify-between">
       <!-- High-Res Monochrome Main Cut: Seated Bound Forward-Fold Mysore Adjustment -->
       <img
-        src="images/hero-studio.jpg?v=2"
+        src="images/hero-studio-watch-removed.jpg"
         alt="디야나요가 동탄점 마이솔 핸즈온 전굴 교정 흑백 메인 화보"
         class="ed-hero-img absolute inset-0 w-full h-full object-cover object-center opacity-80"
         data-hero-img
@@ -310,16 +310,16 @@
       <div class="h-14 lg:h-[66px]"></div>
 
       <!-- Center Stark Architectural Wordmark & Program Bar -->
-      <div class="relative z-10 text-center px-6 max-w-5xl mx-auto" data-hero-content>
+      <div class="relative z-10 text-center px-6 max-w-5xl mx-auto max-sm:w-min max-sm:px-4" data-hero-content>
         <!-- Giant Official Wordmark: D H Y A N A _ Y O G A -->
         <h1 class="text-white select-none leading-none">
-          <span class="block text-[24px] sm:text-[54px] lg:text-[78px] font-bold tracking-[0.2em] sm:tracking-[0.28em] uppercase whitespace-nowrap pl-[0.2em] sm:pl-[0.28em]">
+          <span class="block text-[clamp(27px,8.5vw,34px)] sm:text-[54px] lg:text-[78px] font-bold tracking-[0.2em] sm:tracking-[0.28em] uppercase whitespace-nowrap pl-[0.2em] sm:pl-[0.28em]">
             DHYANA_YOGA
           </span>
         </h1>
 
         <!-- Single Horizontal Row of Micro Bold Tracked Program Anchors -->
-        <div class="mt-6 flex flex-wrap items-center justify-center gap-x-7 gap-y-2.5 text-[11px] font-bold tracking-[0.18em] uppercase text-white/85">
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-x-7 gap-y-2.5 text-[11px] font-bold tracking-[0.18em] uppercase text-white/85 max-sm:mx-3 max-sm:flex-nowrap max-sm:justify-between max-sm:gap-x-2">
           <a href="#programs" class="hover:text-[#9E9E9E] transition-colors">MYSORE</a>
           <a href="#programs" class="hover:text-[#9E9E9E] transition-colors">HATHA</a>
           <a href="#programs" class="hover:text-[#9E9E9E] transition-colors">ASHTANGA</a>
@@ -327,8 +327,9 @@
         </div>
 
         <!-- Korean Poetic Subhead with Bold-vs-Thin Weight Contrast -->
-        <p class="mt-8 text-[17px] sm:text-[22px] font-extralight text-white/95 tracking-[-0.01em]">
-          몸과 호흡을 길잡이 삼아, <strong class="font-bold text-white">고요 속에 머무는 수련</strong>
+        <p class="mt-8 text-[clamp(14px,4vw,16px)] sm:text-[22px] font-extralight text-white/95 tracking-[-0.01em]">
+          <span class="max-sm:whitespace-nowrap">몸과 호흡을 길잡이 삼아,</span>
+          <strong class="font-bold text-white max-sm:whitespace-nowrap">고요 속에 머무는 수련</strong>
         </p>
       </div>
 
