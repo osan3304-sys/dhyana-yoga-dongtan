@@ -1,4 +1,4 @@
-import { getCmsStore } from './_lib.mjs';
+import { getCmsStore } from '../lib/cms-lib.mjs';
 
 export default async (req, context) => {
   if (req.method !== 'GET') {

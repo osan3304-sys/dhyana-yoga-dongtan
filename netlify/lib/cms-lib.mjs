@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import { purgeCache } from '@netlify/cache';
-import { INITIAL_SEEDS } from './_seed.generated.mjs';
+import { INITIAL_SEEDS } from './seed-data.mjs';
 
 export const STORE_NAME = 'daram-cms';
 export const CONTENT_KEYS = ['home', 'stories', 'gallery', 'questions', 'schedule', 'popup', 'settings'];

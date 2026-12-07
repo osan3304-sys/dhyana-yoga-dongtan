@@ -52,7 +52,7 @@ async function generateFunctionSeeds() {
       seeds[key] = {};
     }
   }
-  const outPath = path.join(rootDir, 'netlify', 'functions', '_seed.generated.mjs');
+  const outPath = path.join(rootDir, 'netlify', 'lib', 'seed-data.mjs');
   await fs.mkdir(path.dirname(outPath), { recursive: true });
   const content = `// Auto-generated at build time from /data/*.json for instant zero-config Blobs seeding\nexport const INITIAL_SEEDS = ${JSON.stringify(seeds, null, 2)};\n`;
   await fs.writeFile(outPath, content, 'utf8');

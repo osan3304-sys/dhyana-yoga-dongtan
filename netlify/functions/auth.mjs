@@ -11,7 +11,7 @@ import {
   signSessionToken,
   timingSafeEqualHex,
   verifySessionToken
-} from './_lib.mjs';
+} from '../lib/cms-lib.mjs';
 
 export default async (req, context) => {
   const action = context.params?.action || '';

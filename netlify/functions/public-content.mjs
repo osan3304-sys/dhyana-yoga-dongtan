@@ -1,4 +1,4 @@
-import { CONTENT_KEYS, getCmsStore, getLiveWithMeta } from './_lib.mjs';
+import { CONTENT_KEYS, getCmsStore, getLiveWithMeta } from '../lib/cms-lib.mjs';
 
 function cachedJsonResponse(payload, tags) {
   return new Response(JSON.stringify(payload), {

@@ -13,7 +13,7 @@ import {
   purgeCmsCache,
   requireAdmin,
   validateUrlsDeep
-} from './_lib.mjs';
+} from '../lib/cms-lib.mjs';
 
 const BUILTIN_IMAGES = [
   { url: 'images/hero-studio-watch-removed.jpg', name: '메인 히어로 마이솔 핸즈온' },
