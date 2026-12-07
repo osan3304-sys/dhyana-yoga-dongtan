@@ -111,13 +111,22 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!modal || !modalBody || !item) return;
       const paragraphs = Array.isArray(item.body) && item.body.length ? item.body : [item.summary];
       const isExternal = /^https?:\/\//i.test(item.externalUrl || '');
-      const ctaHtml = item.externalUrl
-        ? `<div class="pt-6 border-t border-[#E2E2E2]">
-             <a href="${escapeHtml(item.externalUrl)}" ${isExternal ? 'target="_blank" rel="noopener noreferrer"' : ''} class="ed-btn-black w-full sm:w-auto">
-               <span>${escapeHtml(item.externalLabel || '자세히 보기')}</span>
-             </a>
-           </div>`
+      const externalBtnHtml = item.externalUrl
+        ? `<a href="${escapeHtml(item.externalUrl)}" ${isExternal ? 'target="_blank" rel="noopener noreferrer"' : ''} class="ed-btn-black w-full sm:w-auto">
+             <span>${escapeHtml(item.externalLabel || '자세히 보기')}</span>
+           </a>`
         : '';
+      const closeBtnClass = item.externalUrl
+        ? 'ed-btn-outline-dark w-full sm:w-auto'
+        : 'ed-btn-black w-full sm:w-auto';
+      const ctaHtml = `
+        <div class="pt-6 border-t border-[#E2E2E2] flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          ${externalBtnHtml}
+          <button type="button" data-close-story-modal class="${closeBtnClass}">
+            <span>팝업 닫기</span>
+          </button>
+        </div>
+      `;
 
       modalBody.innerHTML = `
         <div class="space-y-6 sm:space-y-7 pb-4">
@@ -136,6 +145,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${ctaHtml}
         </div>
       `;
+      modalBody.querySelector('[data-close-story-modal]')?.addEventListener('click', closeStoryModal);
       modalBody.scrollTop = 0;
       modal.classList.remove('hidden');
       modal.classList.add('flex', 'ed-modal-open');
