@@ -720,11 +720,11 @@ document.addEventListener('DOMContentLoaded', () => {
       <button
         type="button"
         onclick="selectMobileDay('${d.key}')"
-        class="tt-mobile-day-btn ${activeMobileDayKey === d.key ? 'active' : 'bg-white/10 text-white border-white/15 hover:bg-white/20'} border py-3 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+        class="tt-mobile-day-btn ${activeMobileDayKey === d.key ? 'active' : ''} border py-3 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
       >
         <span class="text-sm font-extrabold">${d.kr}</span>
         <span class="text-[9.5px] font-light tracking-wider uppercase ${
-          activeMobileDayKey === d.key ? 'text-[#111111]/80' : 'text-white/60'
+          activeMobileDayKey === d.key ? 'text-[#111111]/80' : 'tt-meta'
         }">${d.key}</span>
         ${d.isToday ? `<span class="w-1.5 h-1.5 rounded-full ${activeMobileDayKey === d.key ? 'bg-[#111111]' : 'bg-[#CFCFCF]'} mt-0.5"></span>` : ''}
       </button>
@@ -734,14 +734,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const dayData = getMobileSessionsForDay(activeMobileDayKey);
 
-    const renderGroup = (title, items) => {
+    const renderGroup = (title, items, periodClass) => {
       if (items.length === 0) return '';
       return `
-        <div class="bg-white border border-[#E5E5E5]">
-          <div class="px-4 py-2.5 bg-[#F4F4F4] border-b border-[#E5E5E5]">
-            <span class="text-[11px] font-extrabold tracking-[0.18em] uppercase text-black">${title}</span>
+        <div class="${periodClass} border border-white/10">
+          <div class="tt-heading px-4 py-2.5 border-b border-white/10">
+            <span class="text-[11px] font-extrabold tracking-[0.18em] uppercase text-white/85">${title}</span>
           </div>
-          <div class="divide-y divide-[#EEEEEE]">
+          <div class="divide-y divide-white/10">
             ${items
               .map((s) => {
                 const slotKey = `${activeMobileDayKey}-${s.time}-${s.title}`;
@@ -751,30 +751,26 @@ document.addEventListener('DOMContentLoaded', () => {
                   <button
                     type="button"
                     onclick="selectTimetableSlot('${slotKey}', '${s.booking}', '${s.slot}')"
-                    class="w-full text-left px-4 py-4 flex items-center justify-between gap-4 transition-colors cursor-pointer ${
-                      isSelected ? 'bg-black text-white' : 'bg-white active:bg-[#F5F5F5]'
+                    class="tt-mobile-slot w-full text-left px-4 py-4 flex items-center justify-between gap-4 transition-colors cursor-pointer ${
+                      isSelected ? 'is-selected' : ''
                     }"
                   >
                     <div class="flex items-center gap-4">
-                      <span class="text-base font-extrabold w-12 shrink-0 ${
-                        isSelected ? 'text-[#9E9E9E]' : 'text-black'
-                      }">${s.time}</span>
+                      <span class="tt-time text-base font-extrabold w-12 shrink-0">${s.time}</span>
                       <div>
                         <div class="flex items-center gap-2">
                           ${dotHtml}
-                          <span class="text-[15px] font-bold ${isSelected ? 'text-white' : 'text-black'}">${s.title}</span>
+                          <span class="text-[15px] font-bold">${s.title}</span>
                           ${
                             s.badge
-                              ? `<span class="px-1.5 py-0.5 text-[9.5px] font-bold border ${
-                                  isSelected ? 'border-[#9E9E9E] text-[#9E9E9E]' : 'border-[#D8D8D8] text-[#555555]'
-                                }">${s.badge}</span>`
+                              ? `<span class="tt-badge px-1.5 py-0.5 text-[9.5px] font-bold border">${s.badge}</span>`
                               : ''
                           }
                         </div>
-                        <p class="text-xs font-light mt-0.5 ${isSelected ? 'text-white/70' : 'text-[#777777]'}">${s.meta}</p>
+                        <p class="tt-meta text-xs font-light mt-0.5">${s.meta}</p>
                       </div>
                     </div>
-                    <span class="text-xs font-bold ${isSelected ? 'text-[#9E9E9E]' : 'text-[#888888]'}">${
+                    <span class="tt-meta text-xs font-bold">${
                   isSelected ? '선택됨' : '→'
                 }</span>
                   </button>
@@ -786,12 +782,12 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
     };
 
-    const amHtml = renderGroup('AM · 새벽 · 오전', dayData.am);
-    const pmHtml = renderGroup('PM · 저녁', dayData.pm);
+    const amHtml = renderGroup('AM · 새벽 · 오전', dayData.am, 'tt-morning');
+    const pmHtml = renderGroup('PM · 저녁', dayData.pm, 'tt-evening');
     const contentHtml =
       amHtml || pmHtml
         ? `${amHtml}${pmHtml}`
-        : `<div class="bg-white border border-[#E5E5E5] py-12 text-center text-sm font-light text-[#888888]">이 요일에는 예정된 수련이 없습니다.</div>`;
+        : `<div class="tt-morning tt-meta border border-white/10 py-12 text-center text-sm font-light">이 요일에는 예정된 수련이 없습니다.</div>`;
 
     timetableMobile.innerHTML = `
       <div class="grid grid-cols-7 gap-1.5">${tabsHtml}</div>

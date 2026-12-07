@@ -420,29 +420,24 @@ img {
   transform: scaleX(1);
 }
 
-/* Desktop timetable surfaces follow the charcoal palette. */
-@media (min-width: 1024px) {
-  #timetable {
-    background: #1c1c1c;
-  }
-}
-
-#timetableDesktop {
+/* Shared charcoal palette for desktop and mobile timetables. */
+#timetable {
   --tt-morning: #272727;
   --tt-evening: #343434;
   --tt-heading: #3f3f3f;
+  background: #1c1c1c;
   color: #f6f6f6;
 }
 
-#timetableDesktop :is(.tt-weekdays, .tt-morning) {
+#timetable :is(.tt-weekdays, .tt-morning) {
   background-color: var(--tt-morning);
 }
 
-#timetableDesktop :is(.tt-evening, .tt-weekend .tt-cell) {
+#timetable :is(.tt-evening, .tt-weekend .tt-cell) {
   background-color: var(--tt-evening);
 }
 
-#timetableDesktop :is(.tt-heading, .tt-weekend) {
+#timetable :is(.tt-heading, .tt-weekend) {
   background-color: var(--tt-heading);
 }
 
@@ -450,27 +445,27 @@ img {
   background-color: rgba(0, 0, 0, 0.14);
 }
 
-#timetableDesktop .tt-meta {
+#timetable .tt-meta {
   color: #c2c2c2;
 }
 
-#timetableDesktop .tt-time {
+#timetable .tt-time {
   color: #ededed;
 }
 
-#timetableDesktop .tt-dot-mysore {
+#timetable .tt-dot-mysore {
   background-color: #f5f5f5;
 }
 
-#timetableDesktop .tt-dot-hatha {
+#timetable .tt-dot-hatha {
   background-color: #cfcfcf;
 }
 
-#timetableDesktop .tt-dot-ashtanga {
+#timetable .tt-dot-ashtanga {
   background-color: #969696;
 }
 
-#timetableDesktop .tt-dot-alignment {
+#timetable .tt-dot-alignment {
   border-color: #e4e4e4;
   background-color: transparent;
 }
@@ -479,7 +474,7 @@ img {
   box-shadow: inset 3px 0 0 #a6a6a6;
 }
 
-#timetableDesktop .tt-badge {
+#timetable .tt-badge {
   border-color: #848484;
   color: #ededed;
 }
@@ -624,10 +619,29 @@ img {
   transition: background-color 0.2s ease, color 0.16s ease, border-color 0.2s ease;
 }
 
+.tt-mobile-day-btn:not(.active) {
+  background-color: var(--tt-heading);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.tt-mobile-day-btn:not(.active):hover,
+.tt-mobile-slot:active {
+  background-color: #4b4b4b;
+}
+
 .tt-mobile-day-btn.active {
   background-color: var(--ed-gold);
   color: var(--ed-black);
   border-color: var(--ed-gold);
+}
+
+.tt-mobile-slot.is-selected {
+  background-color: var(--ed-black);
+}
+
+/* Let small notice text use the platform's normal font smoothing. */
+.ed-studio-etiquette {
+  -webkit-font-smoothing: auto;
 }
 
 /* Concentric Glowing Map Pin */
