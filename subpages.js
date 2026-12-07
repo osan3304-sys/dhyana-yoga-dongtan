@@ -120,7 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ? 'ed-btn-outline-dark w-full sm:w-auto'
         : 'ed-btn-black w-full sm:w-auto';
       const ctaHtml = `
-        <div class="pt-6 border-t border-[#E2E2E2] flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div class="pt-6 border-t border-[#E2E2E2] flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-3">
           ${externalBtnHtml}
           <button type="button" data-close-story-modal class="${closeBtnClass}">
             <span>팝업 닫기</span>

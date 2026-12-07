@@ -8,13 +8,13 @@
   --ed-black: #111111;          /* Deep Espresso Walnut */
   --ed-walnut-deep: #0F0F0F;    /* Footer / Deepest Wood Shadow */
   --ed-walnut-bg: #171717;      /* Timetable Dark Wood Section Surface */
-  --ed-walnut-card: #2b221b;    /* Secondary Dark Wood Surface */
-  --ed-charcoal: #1a1511;       /* Dark Architectural Map Canvas */
-  --ed-ivory: #F6F6F6;          /* Warm Alabaster Gallery Canvas */
+  --ed-walnut-card: #1C1C1C;    /* Secondary Dark Surface */
+  --ed-charcoal: #141414;       /* Dark Architectural Map Canvas */
+  --ed-ivory: #F6F6F6;          /* Alabaster Gallery Canvas */
   --ed-white: #ffffff;          /* Luminous Content Card Surface */
-  --ed-input-bg: #efebe4;       /* Warm Linen Flat Input Fill */
-  --ed-line-light: #E2E2E2;     /* Warm Stone Hairline */
-  --ed-line-mid: #d6cdc0;       /* Medium Warm Hairline */
+  --ed-input-bg: #EFEFEF;       /* Soft Gray Flat Input Fill */
+  --ed-line-light: #E2E2E2;     /* Light Gray Hairline */
+  --ed-line-mid: #D4D4D4;       /* Medium Gray Hairline */
   --ed-ink-strong: #111111;     /* Primary Deep Walnut Ink */
   --ed-ink-body: #525252;       /* Editorial Warm Body Ink */
   --ed-ink-muted: #767676;      /* Muted Warm Gray */
@@ -49,7 +49,7 @@ body {
   background: var(--ed-walnut-deep);
 }
 ::-webkit-scrollbar-thumb {
-  background: #6b5a4b;
+  background: #525252;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--ed-gold);
@@ -69,7 +69,7 @@ body {
       transparent 2px,
       transparent 48px
     ),
-    linear-gradient(180deg, #241c16 0%, #141414 55%, #16110d 100%);
+    linear-gradient(180deg, #181818 0%, #141414 55%, #111111 100%);
 }
 
 /* ==========================================================================
@@ -293,7 +293,7 @@ img {
 .ed-photo-frame {
   overflow: hidden;
   border-radius: 0px;
-  background-color: #201914;
+  background-color: #141414;
 }
 
 .ed-photo-frame img {
@@ -869,4 +869,46 @@ img {
 .ed-faq-item.is-open .ed-faq-plus::after {
   transform: translateY(-50%) rotate(0deg);
   opacity: 0;
+}
+
+
+/* ==========================================================================
+   SMOOTH SUBPAGE TRANSITIONS (Cross-Document View Transitions + Soft Fade)
+   ========================================================================== */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes edPageEnter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.motion-on main {
+  animation: edPageEnter 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.ed-page-leave {
+  opacity: 0;
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-on main {
+    animation: none !important;
+  }
+  body.ed-page-leave {
+    transition: none !important;
+  }
 }

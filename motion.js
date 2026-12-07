@@ -202,4 +202,38 @@
   window.addEventListener('scroll', request, { passive: true });
   window.addEventListener('resize', request);
   update();
+
+  // -----------------------------------------------------------------------
+  // 4. Smooth page-to-page dissolve on internal subpage navigation
+  // -----------------------------------------------------------------------
+  window.addEventListener('pageshow', function () {
+    document.body.classList.remove('ed-page-leave');
+  });
+
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+    var href = a.getAttribute('href') || '';
+    if (!href || href.startsWith('#') || href.startsWith('tel:') || href.startsWith('mailto:')) return;
+
+    var url;
+    try {
+      url = new URL(a.href, window.location.href);
+    } catch (_) {
+      return;
+    }
+    if (url.origin !== window.location.origin) return;
+    var samePath = url.pathname.replace(/\/index\.html$/, '/') === window.location.pathname.replace(/\/index\.html$/, '/');
+    if (samePath) return;
+
+    // If native cross-document View Transitions API is supported, let the browser handle it directly
+    if (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('view-transition-name: root')) return;
+
+    e.preventDefault();
+    document.body.classList.add('ed-page-leave');
+    setTimeout(function () {
+      window.location.href = url.href;
+    }, 220);
+  });
 })();

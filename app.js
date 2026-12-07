@@ -421,13 +421,18 @@ document.addEventListener('DOMContentLoaded', () => {
           </ul>
         </div>
 
-        <div class="pt-4 border-t border-[#E5E5E5] flex flex-col sm:flex-row items-center justify-end gap-4">
+        <div class="pt-4 border-t border-[#E5E5E5] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3">
           <button type="button" onclick="transferToConcierge('${prog.bookingValue}', null, true)" class="ed-btn-black w-full sm:w-auto">
             <span>수련 예약 · 상담</span>
+          </button>
+          <button type="button" data-close-curriculum-modal class="ed-btn-outline-dark w-full sm:w-auto">
+            <span>팝업 닫기</span>
           </button>
         </div>
       </div>
     `;
+
+    curriculumModalBody.querySelector('[data-close-curriculum-modal]')?.addEventListener('click', closeCurriculumModal);
 
     curriculumModal.classList.remove('hidden');
     curriculumModal.classList.add('flex');
