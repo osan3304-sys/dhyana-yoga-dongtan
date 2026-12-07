@@ -284,7 +284,7 @@ img {
   transition: scale 1.1s var(--ed-ease), transform 1.6s var(--ed-ease);
 }
 
-.ed-photo-frame:hover img {
+.ed-photo-frame:not(.ed-consultation-photo):hover img {
   scale: 1.035;
 }
 
@@ -652,15 +652,18 @@ img {
 .motion-on .ed-photo-frame.ed-curtain.is-visible > img {
   transform: scale(1);
 }
-/* Text over the tea photo settles after the curtain opens */
-.motion-on .ed-photo-frame.ed-curtain > .relative {
+/* Fade the consultation photo and its copy in place. */
+.motion-on .ed-consultation-photo > img,
+.motion-on .ed-consultation-photo-copy {
   opacity: 0;
-  translate: 0 16px;
-  transition: opacity 1s var(--ed-ease) 0.7s, translate 1.1s var(--ed-ease) 0.7s;
+  transition: opacity 0.8s var(--ed-reveal-ease);
 }
-.motion-on .ed-photo-frame.ed-curtain.is-visible > .relative {
+.motion-on .ed-consultation-photo-copy {
+  transition-delay: 0.12s;
+}
+.motion-on .ed-consultation-photo.is-visible > img,
+.motion-on .ed-consultation-photo.is-visible > .ed-consultation-photo-copy {
   opacity: 1;
-  translate: 0 0;
 }
 
 /* Stagger Sequence (asanas flowing one after another) */

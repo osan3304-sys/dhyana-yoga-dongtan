@@ -19,7 +19,7 @@
 
   <!-- EDITION Style Architectural Stylesheet -->
   <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css" />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 
   <!-- Breath Motion System: enable choreography early (falls back safely if motion.js fails) -->
   <script>
@@ -689,14 +689,14 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-7 items-stretch">
 
           <!-- Left 50%: Monochrome Tea Ceremony Fine-Art Photo -->
-          <div class="ed-photo-frame ed-curtain relative min-h-[340px] lg:min-h-[500px] bg-[#111111]">
+          <div class="ed-photo-frame ed-consultation-photo relative min-h-[340px] lg:min-h-[500px] bg-[#111111]">
             <img
               src="images/concierge-tea.jpg"
               alt="디야나요가 동탄점 차와 고요한 휴식 흑백 화보"
               class="absolute inset-0 w-full h-full object-cover object-center"
             />
             <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent pointer-events-none"></div>
-            <div class="relative z-10 h-full flex flex-col justify-end p-7 sm:p-9 text-white">
+            <div class="ed-consultation-photo-copy relative z-10 h-full flex flex-col justify-end p-7 sm:p-9 text-white">
               <p class="text-[10.5px] font-bold tracking-[0.22em] uppercase text-white/65">TEA &amp; CONSULTATION</p>
               <h2 class="text-[24px] sm:text-[30px] font-extralight text-white leading-[1.3] mt-2">
                 편안한 수련을 위한 <strong class="font-extrabold">방문 상담</strong>
@@ -1153,6 +1153,6 @@
   <!-- Interactive Controller -->
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
   <script src="app.js?v=12"></script>
-  <script src="motion.js?v=5"></script>
+  <script src="motion.js?v=6"></script>
 </body>
 </html>

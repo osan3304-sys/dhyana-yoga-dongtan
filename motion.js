@@ -99,6 +99,9 @@
       io.observe(el);
     }
   });
+  var consultationPhoto = document.querySelector('.ed-consultation-photo');
+  if (consultationPhoto) io.observe(consultationPhoto);
+
   // Program cards are rendered by app.js and can be replaced by the carousel.
   var programs = document.getElementById('programCarouselTrack');
   if (programs) {
