@@ -891,6 +891,20 @@ textarea {
   overflow-x: auto;
   padding-bottom: 6px;
   margin-bottom: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: #CCCCCC transparent;
+}
+
+.cms-section-strip::-webkit-scrollbar {
+  height: 4px;
+}
+
+.cms-section-strip::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cms-section-strip::-webkit-scrollbar-thumb {
+  background: #CCCCCC;
 }
 
 .cms-sec-thumb {
