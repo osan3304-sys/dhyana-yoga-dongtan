@@ -667,7 +667,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     timetableDesktop.innerHTML = `
       <!-- MON-FRI Luminous White Architectural Matrix on Dark Walnut Backdrop -->
-      <div class="border border-white/15 bg-white overflow-hidden shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)]">
+      <div class="border border-r-0 border-white/15 bg-white overflow-hidden shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)]">
         <div class="grid grid-cols-[142px_repeat(5,minmax(0,1fr))] bg-[#222222] text-white">
           <div class="px-4 py-[15px] flex items-center">
             <span class="ed-micro text-[#CFCFCF]">TIME · 평일</span>

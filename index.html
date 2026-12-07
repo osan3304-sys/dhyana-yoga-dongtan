@@ -34,7 +34,7 @@
 <body class="bg-[#F6F6F6] text-[#525252] selection:bg-[#111111] selection:text-white">
 
   <!-- ==================== EDITION FIXED 56PX HEADER (Transparent -> Stark #000000) ==================== -->
-  <header id="siteHeader" class="fixed top-0 left-0 right-0 z-40 h-14 text-white">
+  <header id="siteHeader" class="fixed top-0 left-0 right-0 z-40 h-14 lg:h-[66px] text-white">
     <div class="max-w-[1440px] mx-auto h-full px-5 max-[359px]:px-3.5 sm:px-10 lg:px-14 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:grid-cols-3 items-center gap-2">
 
       <!-- Left: Minimal 2-Line Hamburger Menu Trigger -->
@@ -307,7 +307,7 @@
       <div class="absolute inset-0 bg-gradient-to-b from-[#111111]/65 via-[#111111]/38 to-[#111111]/82 pointer-events-none"></div>
 
       <!-- Top Spacer for Fixed Header -->
-      <div class="h-14"></div>
+      <div class="h-14 lg:h-[66px]"></div>
 
       <!-- Center Stark Architectural Wordmark & Program Bar -->
       <div class="relative z-10 text-center px-6 max-w-5xl mx-auto" data-hero-content>
@@ -350,7 +350,7 @@
     </section>
 
     <!-- ==================== 2. EDITORIAL BRAND PHILOSOPHY (INTRO -> IMAGE -> QUOTE & CTA) ==================== -->
-    <section id="philosophy" class="bg-[#F6F6F6] border-b border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-16 lg:py-22">
+    <section id="philosophy" class="lg:scroll-mt-[66px] bg-[#F6F6F6] border-b border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-16 lg:py-22">
       <div class="max-w-[1440px] mx-auto flex flex-col items-center text-center space-y-12 lg:space-y-14">
 
         <!-- 1) Brand Intro -->
@@ -436,7 +436,7 @@
     </section>
 
     <!-- ==================== 5. PROGRAMS 4-CARD GRID (COMPACT, NO HEADER) ==================== -->
-    <section id="programs" class="bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-10 lg:py-14">
+    <section id="programs" class="lg:scroll-mt-[66px] bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-10 lg:py-14">
       <div class="max-w-[1440px] mx-auto">
         <!-- 4-Card Static Grid Stage -->
         <div id="programCarouselTrack" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-7 ed-stagger">
@@ -503,7 +503,7 @@
     </section>
 
     <!-- ==================== 7. OFFICIAL TIMETABLE (DARK WALNUT WOOD BACKDROP + LUMINOUS WHITE CONTENT) ==================== -->
-    <section id="timetable" class="scroll-mt-14 ed-wood-surface border-t border-white/10 px-4 sm:px-5 lg:px-14 pt-6 pb-8 lg:py-14">
+    <section id="timetable" class="lg:scroll-mt-[66px] scroll-mt-14 ed-wood-surface border-t border-white/10 px-4 sm:px-5 lg:px-14 pt-6 pb-8 lg:py-14">
       <div class="max-w-[1440px] mx-auto">
 
         <!-- Luminous Header + Warm Brass Filter Tabs -->
@@ -562,7 +562,7 @@
     </section>
 
     <!-- ==================== 8. ASHTANGA 8 LIMBS OF YOGA (COMPACT 8-BLOCK MONOCHROME GRID) ==================== -->
-    <section id="membership" class="scroll-mt-14 bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16">
+    <section id="membership" class="lg:scroll-mt-[66px] scroll-mt-14 bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16">
       <div class="max-w-[1440px] mx-auto">
         <div class="flex flex-col items-center justify-between gap-4 pb-6 text-center lg:flex-row lg:items-end lg:text-left border-b border-[#E2E2E2] ed-reveal">
           <div>
@@ -678,7 +678,7 @@
     </section>
 
     <!-- ==================== 9. 50/50 MONOCHROME TEA PHOTO & VISIT CONSULTATION FORM ==================== -->
-    <section id="concierge" class="scroll-mt-14 relative bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16 overflow-hidden">
+    <section id="concierge" class="lg:scroll-mt-[66px] scroll-mt-14 relative bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16 overflow-hidden">
       <div class="relative z-10 max-w-[1440px] mx-auto space-y-8">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-7 items-stretch">
 
@@ -866,7 +866,7 @@
     </section>
 
     <!-- ==================== 10. ARCHITECTURAL LOCATION & INTERACTIVE MONOCHROME MAP ==================== -->
-    <section id="access" class="relative bg-[#141414] text-white overflow-hidden px-5 sm:px-10 lg:px-14">
+    <section id="access" class="lg:scroll-mt-[66px] relative bg-[#141414] lg:bg-[linear-gradient(to_right,#141414_50%,#111111_50%)] text-white overflow-hidden px-5 sm:px-10 lg:px-14">
       <div class="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
 
         <!-- Left 5 Cols: Monochrome Location Directory -->
@@ -1146,7 +1146,7 @@
 
   <!-- Interactive Controller -->
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="app.js?v=7"></script>
-  <script src="motion.js?v=2"></script>
+  <script src="app.js?v=8"></script>
+  <script src="motion.js?v=3"></script>
 </body>
 </html>

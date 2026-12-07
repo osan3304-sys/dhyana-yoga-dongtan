@@ -23,6 +23,7 @@
   // -----------------------------------------------------------------------
   // 1. Lenis inertia scroll (desktop pointer only)
   // -----------------------------------------------------------------------
+  var header = document.getElementById('siteHeader');
   var lenis = null;
   if (isDesktop() && typeof window.Lenis === 'function') {
     lenis = new window.Lenis({
@@ -66,7 +67,9 @@
       e.preventDefault();
       requestAnimationFrame(function () {
         syncLock();
-        lenis.scrollTo(target, { offset: -56, duration: 1.6 });
+        var top = target.getBoundingClientRect().top + window.scrollY;
+        var headerHeight = header ? header.offsetHeight : 56;
+        lenis.scrollTo(top, { offset: -headerHeight, duration: 1.6 });
       });
     });
   }
@@ -102,7 +105,6 @@
   // -----------------------------------------------------------------------
   // 3. Scroll-linked frame: breath line, hero, parallax
   // -----------------------------------------------------------------------
-  var header = document.getElementById('siteHeader');
   var line = null;
   if (header) {
     line = document.createElement('span');
