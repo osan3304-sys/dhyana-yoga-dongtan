@@ -195,19 +195,23 @@ document.addEventListener('DOMContentLoaded', () => {
   ];
 
   // =========================================================================
-  // 3. EDITION Fixed Header Scroll Transition (Transparent -> Solid #000)
+  // 3. Header and back-to-top scroll controls
   // =========================================================================
   const siteHeader = document.getElementById('siteHeader');
-  function updateHeaderScroll() {
-    if (!siteHeader) return;
-    if (window.scrollY > 40) {
-      siteHeader.classList.add('is-scrolled');
-    } else {
-      siteHeader.classList.remove('is-scrolled');
-    }
+  const backToTop = document.getElementById('backToTop');
+
+  function updateScrollControls() {
+    const scrollY = window.scrollY;
+    siteHeader?.classList.toggle('is-scrolled', scrollY > 40);
+    if (backToTop) backToTop.hidden = scrollY < window.innerHeight;
   }
-  window.addEventListener('scroll', updateHeaderScroll);
-  updateHeaderScroll();
+
+  window.addEventListener('scroll', updateScrollControls, { passive: true });
+  window.addEventListener('resize', updateScrollControls);
+  backToTop?.addEventListener('click', () => {
+    document.getElementById('top')?.focus({ preventScroll: true });
+  });
+  updateScrollControls();
 
   // =========================================================================
   // 4. EDITION 3 Full-Screen Overlays (Hamburger / Programs / Inverted Reserve)

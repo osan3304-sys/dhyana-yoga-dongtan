@@ -233,6 +233,22 @@ img {
   border-bottom: 1px solid rgba(207, 207, 207, 0.18);
 }
 
+.ed-back-to-top {
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+.ed-back-to-top:not([hidden]) {
+  display: grid;
+}
+
+@media (min-width: 1024px) {
+  .ed-back-to-top {
+    right: 1.5rem;
+    bottom: 1.5rem;
+  }
+}
+
 #siteHeader .header-center-logo {
   opacity: 0;
   transform: translateY(-4px);

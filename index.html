@@ -19,7 +19,7 @@
 
   <!-- EDITION Style Architectural Stylesheet -->
   <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
 
   <!-- Breath Motion System: enable choreography early (falls back safely if motion.js fails) -->
   <script>
@@ -294,7 +294,7 @@
   </div>
 
   <!-- ==================== 1. FULL-BLEED WARM WALNUT HERO ==================== -->
-  <main>
+  <main id="top" tabindex="-1">
     <section class="relative w-full h-screen min-h-[680px] max-h-[1040px] bg-[#111111] overflow-hidden flex flex-col justify-between">
       <!-- High-Res Monochrome Main Cut: Seated Bound Forward-Fold Mysore Adjustment -->
       <img
@@ -1002,6 +1002,16 @@
     </section>
   </main>
 
+  <a
+    id="backToTop"
+    href="#top"
+    hidden
+    aria-label="맨 위로"
+    class="ed-back-to-top fixed z-30 h-11 w-11 place-items-center border border-white/30 bg-[#171717] text-white transition-colors hover:bg-[#333333] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#777777]"
+  >
+    <i data-lucide="chevron-up" class="h-5 w-5" aria-hidden="true"></i>
+  </a>
+
   <!-- ==================== 11. TALL EDITORIAL MONOCHROME FOOTER (IMAGE 2 STYLE + IMAGE 3 B&W BG + TRANSPARENT LOGO) ==================== -->
   <footer class="relative bg-[#0B0B0B] text-white min-h-[640px] lg:min-h-[700px] flex flex-col justify-between px-5 sm:px-10 lg:px-14 pt-16 sm:pt-20 pb-12 overflow-hidden border-t border-white/10">
     <!-- Full-Bleed Monochrome Fine-Art Background (Image 3) -->
@@ -1152,7 +1162,7 @@
 
   <!-- Interactive Controller -->
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
   <script src="motion.js?v=6"></script>
 </body>
 </html>
