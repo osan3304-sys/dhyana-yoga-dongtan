@@ -20,7 +20,7 @@
 
   <!-- EDITION Style Architectural Stylesheet -->
   <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css" />
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=17" />
 
   <!-- Breath Motion System: enable choreography early (falls back safely if motion.js fails) -->
   <script>
@@ -32,7 +32,7 @@
     })();
   </script>
 </head>
-<body class="bg-[#F6F6F6] text-[#525252] selection:bg-[#111111] selection:text-white">
+<body id="top" class="bg-[#F6F6F6] text-[#525252] selection:bg-[#111111] selection:text-white">
 
   <!-- ==================== EDITION FIXED 56PX HEADER (Transparent -> Stark #000000) ==================== -->
   <header id="siteHeader" class="fixed top-0 left-0 right-0 z-40 h-14 lg:h-[66px] text-white">
@@ -103,12 +103,18 @@
 
   <!-- ==================== OVERLAY 1: DEEP WALNUT HAMBURGER MENU ==================== -->
   <div id="menuOverlay" class="ed-overlay fixed inset-0 z-50 bg-[#0F0F0F] text-white flex flex-col justify-between p-6 sm:p-10 overflow-y-auto">
-    <div class="flex items-center justify-between">
-      <button type="button" data-close-overlay aria-label="메뉴 닫기" class="w-10 h-10 flex items-center justify-center text-white hover:opacity-60 transition-opacity cursor-pointer">
+    <div class="flex items-start justify-between">
+      <div class="w-10 h-10 shrink-0" aria-hidden="true"></div>
+      <a href="index.html" class="overlay-nav-link inline-flex justify-center pt-1" aria-label="DHYANA YOGA 홈">
+        <img
+          src="images/dhyana-logo-white.png"
+          alt="DHYANA YOGA MYSORE ASHTANGA HATHA"
+          class="h-[64px] sm:h-[78px] w-auto object-contain"
+        />
+      </a>
+      <button type="button" data-close-overlay aria-label="메뉴 닫기" class="w-10 h-10 shrink-0 flex items-center justify-center text-white hover:opacity-60 transition-opacity cursor-pointer">
         <i data-lucide="x" class="w-6 h-6 stroke-[1.5]"></i>
       </button>
-      <span class="text-xs sm:text-sm font-bold tracking-[0.28em] text-white">DHYANA_YOGA</span>
-      <a href="https://naver.me/xHgIwiOy" target="_blank" rel="noopener noreferrer" class="ed-micro text-white border-b border-white pb-0.5">RESERVE</a>
     </div>
 
     <nav class="max-w-5xl mx-auto w-full py-12 grid grid-cols-1 md:grid-cols-3 gap-x-10 gap-y-8 text-center">
@@ -116,21 +122,21 @@
         <span class="block text-2xl sm:text-3xl font-extralight tracking-[0.06em] group-hover:font-bold transition-all">THE SANCTUARY</span>
         <span class="block text-xs font-light text-white/55 mt-1.5">디야나 철학</span>
       </a>
-      <a href="#programs" class="overlay-nav-link group py-3">
-        <span class="block text-2xl sm:text-3xl font-extralight tracking-[0.06em] group-hover:font-bold transition-all">PROGRAMS</span>
-        <span class="block text-xs font-light text-white/55 mt-1.5">운영 프로그램</span>
-      </a>
       <a href="#timetable" class="overlay-nav-link group py-3">
         <span class="block text-2xl sm:text-3xl font-extralight tracking-[0.06em] group-hover:font-bold transition-all">TIMETABLE</span>
         <span class="block text-xs font-light text-white/55 mt-1.5">정규 시간표</span>
       </a>
-      <a href="#membership" class="overlay-nav-link group py-3">
-        <span class="block text-2xl sm:text-3xl font-extralight tracking-[0.06em] group-hover:font-bold transition-all">ASHTANGA 8 LIMBS</span>
-        <span class="block text-xs font-light text-white/55 mt-1.5">아쉬탕가 8지 소개</span>
+      <a href="stories.html" class="overlay-nav-link group py-3">
+        <span class="block text-2xl sm:text-3xl font-extralight tracking-[0.06em] group-hover:font-bold transition-all">STORIES</span>
+        <span class="block text-xs font-light text-white/55 mt-1.5">디야나 소식</span>
       </a>
-      <a href="#concierge" class="overlay-nav-link group py-3">
-        <span class="block text-2xl sm:text-3xl font-extralight tracking-[0.06em] group-hover:font-bold transition-all">CONSULTATION</span>
-        <span class="block text-xs font-light text-white/55 mt-1.5">방문 상담</span>
+      <a href="gallery.html" class="overlay-nav-link group py-3">
+        <span class="block text-2xl sm:text-3xl font-extralight tracking-[0.06em] group-hover:font-bold transition-all">GALLERY</span>
+        <span class="block text-xs font-light text-white/55 mt-1.5">공간 · 수련 갤러리</span>
+      </a>
+      <a href="questions.html" class="overlay-nav-link group py-3">
+        <span class="block text-2xl sm:text-3xl font-extralight tracking-[0.06em] group-hover:font-bold transition-all">QUESTIONS</span>
+        <span class="block text-xs font-light text-white/55 mt-1.5">자주 묻는 질문</span>
       </a>
       <a href="#access" class="overlay-nav-link group py-3">
         <span class="block text-2xl sm:text-3xl font-extralight tracking-[0.06em] group-hover:font-bold transition-all">LOCATION</span>
@@ -450,7 +456,7 @@
     </section>
 
     <!-- ==================== 6. DUAL 50/50 ALIGNED EDITORIAL STORIES (B&W PHOTOS WITH CENTERED TITLES) ==================== -->
-    <section class="bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16">
+    <section id="stories" class="lg:scroll-mt-[66px] scroll-mt-14 bg-[#F6F6F6] border-t border-[#E2E2E2] px-5 sm:px-10 lg:px-14 py-12 lg:py-16">
       <div class="ed-reveal mb-10 text-center lg:mb-12">
         <h2 class="ed-display text-[28px] leading-[1.26] text-[#111111] md:text-[40px] lg:text-[44px]">
           고요한 호흡을 나누는<br />

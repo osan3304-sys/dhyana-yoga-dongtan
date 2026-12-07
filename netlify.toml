@@ -2,6 +2,6 @@
   publish = "."
 
 [[headers]]
-  for = "/data/timetable.json"
+  for = "/data/*.json"
   [headers.values]
     Cache-Control = "no-cache, no-store, must-revalidate"

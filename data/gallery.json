@@ -1,0 +1,132 @@
+{
+  "updatedAt": "2026-12-08",
+  "categories": [
+    { "key": "all", "label": "ALL" },
+    { "key": "practice", "label": "PRACTICE" },
+    { "key": "space", "label": "SPACE" },
+    { "key": "moments", "label": "MOMENTS" }
+  ],
+  "items": [
+    {
+      "id": "gal-01",
+      "category": "practice",
+      "categoryLabel": "PRACTICE",
+      "published": true,
+      "wide": true,
+      "order": 1,
+      "image": "images/hero-studio-watch-removed.jpg",
+      "title": "Mysore Hands-On Adjustment",
+      "caption": "각자의 호흡과 몸의 가동 범위에 맞춘 1:1 마이솔 핸즈온 정렬 지도"
+    },
+    {
+      "id": "gal-02",
+      "category": "practice",
+      "categoryLabel": "PRACTICE",
+      "published": true,
+      "wide": false,
+      "order": 2,
+      "image": "images/director-kapotasana.jpg?v=2",
+      "title": "Paschima Namaskarasana",
+      "caption": "등 뒤 합장으로 깨우는 견갑의 정렬과 고요한 내면의 집중"
+    },
+    {
+      "id": "gal-03",
+      "category": "practice",
+      "categoryLabel": "PRACTICE",
+      "published": true,
+      "wide": false,
+      "order": 3,
+      "image": "images/mysore-hands-on.jpg",
+      "title": "Morning Mysore Practice",
+      "caption": "새벽 5시 20분, 흔들림 없는 호흡으로 시작하는 수련"
+    },
+    {
+      "id": "gal-04",
+      "category": "space",
+      "categoryLabel": "SPACE",
+      "published": true,
+      "wide": false,
+      "order": 4,
+      "image": "images/promo-dawn.jpg",
+      "title": "Dawn Light & Stillness",
+      "caption": "은은한 자연광과 차분한 공기가 머무는 디야나요가 동탄점 수련실"
+    },
+    {
+      "id": "gal-05",
+      "category": "space",
+      "categoryLabel": "SPACE",
+      "published": true,
+      "wide": true,
+      "order": 5,
+      "image": "images/entrance-facade.jpg",
+      "title": "The Sanctuary Entrance",
+      "caption": "일상의 소음을 내려놓고 고요한 수련으로 들어서는 공간"
+    },
+    {
+      "id": "gal-06",
+      "category": "practice",
+      "categoryLabel": "PRACTICE",
+      "published": true,
+      "wide": false,
+      "order": 6,
+      "image": "images/mysore-adjust.jpg",
+      "title": "Alignment & Awareness",
+      "caption": "해부학적 움직임 원리와 힘의 방향을 이해하는 안전한 접근"
+    },
+    {
+      "id": "gal-07",
+      "category": "practice",
+      "categoryLabel": "PRACTICE",
+      "published": true,
+      "wide": false,
+      "order": 7,
+      "image": "images/program-hatha.jpg",
+      "title": "Hatha Deep Balance",
+      "caption": "머무름 속에서 근력과 이완의 균형을 찾아가는 하타 심화 수련"
+    },
+    {
+      "id": "gal-08",
+      "category": "moments",
+      "categoryLabel": "MOMENTS",
+      "published": true,
+      "wide": false,
+      "order": 8,
+      "image": "images/mudra-stillness.jpg",
+      "title": "Dhyana · Meditation",
+      "caption": "애쓰지 않아도 집중이 자연스럽게 흐르는 고요한 명상의 순간"
+    },
+    {
+      "id": "gal-09",
+      "category": "space",
+      "categoryLabel": "SPACE",
+      "published": true,
+      "wide": false,
+      "order": 9,
+      "image": "images/concierge-tea.jpg",
+      "title": "Tea & Consultation",
+      "caption": "따뜻한 차 한 잔과 함께 몸 상태와 수련 방향을 나누는 다담 공간"
+    },
+    {
+      "id": "gal-10",
+      "category": "moments",
+      "categoryLabel": "MOMENTS",
+      "published": true,
+      "wide": false,
+      "order": 10,
+      "image": "images/director-portrait.jpg",
+      "title": "15 Years of Practice",
+      "caption": "오늘보다 조금 더 나은 나를 만나기 위한 꾸준한 수련의 여정"
+    },
+    {
+      "id": "gal-11",
+      "category": "moments",
+      "categoryLabel": "MOMENTS",
+      "published": true,
+      "wide": false,
+      "order": 11,
+      "image": "images/promo-bazaar.jpg?v=2",
+      "title": "Year-End Sharing",
+      "caption": "수련자들과 따뜻한 온기를 나누는 디야나요가의 계절 기록"
+    }
+  ]
+}
