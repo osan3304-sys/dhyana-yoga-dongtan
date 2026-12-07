@@ -4,7 +4,7 @@ import { purgeCache } from '@netlify/cache';
 import { INITIAL_SEEDS } from './seed-data.mjs';
 
 export const STORE_NAME = 'daram-cms';
-export const CONTENT_KEYS = ['home', 'stories', 'gallery', 'questions', 'schedule', 'popup', 'settings'];
+export const CONTENT_KEYS = ['home', 'teachers', 'stories', 'gallery', 'questions', 'schedule', 'popup', 'settings'];
 export const COOKIE_NAME = 'daram_cms_session';
 export const SESSION_TTL_SEC = 60 * 60 * 12; // 12 hours
 
@@ -181,6 +181,18 @@ export function requireAdmin(req, { mutating = false } = {}) {
   return { ok: true, actor: session.sub, session };
 }
 
+export function normalizeInstagramUrl(raw) {
+  const val = String(raw ?? '').trim();
+  if (!val) return '';
+  if (/^https?:\/\//i.test(val)) return val;
+  if (/^(www\.)?instagram\.com\//i.test(val)) return `https://${val}`;
+  const handle = val.replace(/^@+/, '').replace(/\/+$/, '');
+  if (/^[a-zA-Z0-9._]{1,40}$/.test(handle)) {
+    return `https://www.instagram.com/${handle}/`;
+  }
+  return val;
+}
+
 export function isSafeUrl(val) {
   if (!val || typeof val !== 'string') return true;
   const trimmed = val.trim();
@@ -201,12 +213,16 @@ export function validateUrlsDeep(node, pathStr = 'root') {
     return null;
   }
   for (const [k, v] of Object.entries(node)) {
-    if (typeof v === 'string' && /(url|link|href|image)/i.test(k)) {
-      if (!isSafeUrl(v)) {
-        return `허용되지 않는 링크 또는 경로 형식입니다 (${k}: ${v.slice(0, 50)})`;
+    if (k === 'instagramUrl' && typeof v === 'string') {
+      node[k] = normalizeInstagramUrl(v);
+    }
+    const checkVal = node[k];
+    if (typeof checkVal === 'string' && /(url|link|href|image|photo)/i.test(k)) {
+      if (!isSafeUrl(checkVal)) {
+        return `허용되지 않는 링크 또는 경로 형식입니다 (${k}: ${checkVal.slice(0, 50)})`;
       }
-    } else if (v && typeof v === 'object') {
-      const err = validateUrlsDeep(v, `${pathStr}.${k}`);
+    } else if (checkVal && typeof checkVal === 'object') {
+      const err = validateUrlsDeep(checkVal, `${pathStr}.${k}`);
       if (err) return err;
     }
   }

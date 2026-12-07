@@ -1,0 +1,65 @@
+{
+  "updatedAt": "2026-12-08",
+  "items": [
+    {
+      "id": "teacher-doyeon",
+      "nameKo": "도연",
+      "nameEn": "DOYEON",
+      "bio": "오늘보다 조금 더 나은 나를 만나는 수련",
+      "instagramUrl": "https://www.instagram.com/dhyana.yoga__dongtan/",
+      "photoUrl": "images/director-portrait.jpg",
+      "position": "center top",
+      "monochrome": true,
+      "order": 1,
+      "visible": true
+    },
+    {
+      "id": "teacher-jihee",
+      "nameKo": "지희",
+      "nameEn": "JIHEE",
+      "bio": "호흡의 결을 따라 몸의 균형을 세우는 시간",
+      "instagramUrl": "",
+      "photoUrl": "images/program-hatha.jpg",
+      "position": "center top",
+      "monochrome": true,
+      "order": 2,
+      "visible": true
+    },
+    {
+      "id": "teacher-sangil",
+      "nameKo": "상일",
+      "nameEn": "SANGIL",
+      "bio": "명확한 정렬과 흔들림 없는 중심의 에너지",
+      "instagramUrl": "",
+      "photoUrl": "images/naver-mudra-hands.jpg",
+      "position": "center center",
+      "monochrome": true,
+      "order": 3,
+      "visible": true
+    },
+    {
+      "id": "teacher-suye",
+      "nameKo": "수예",
+      "nameEn": "SUYE",
+      "bio": "긴장을 내려놓고 내면의 고요에 머무는 호흡",
+      "instagramUrl": "",
+      "photoUrl": "images/program-mysore.jpg",
+      "position": "center center",
+      "monochrome": true,
+      "order": 4,
+      "visible": true
+    },
+    {
+      "id": "teacher-hyunbi",
+      "nameKo": "현비",
+      "nameEn": "HYUNBI",
+      "bio": "매트 위 한 걸음씩 깊어지는 온전한 알아차림",
+      "instagramUrl": "",
+      "photoUrl": "images/naver-feet-alignment.jpg",
+      "position": "center center",
+      "monochrome": true,
+      "order": 5,
+      "visible": true
+    }
+  ]
+}

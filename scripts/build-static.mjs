@@ -8,6 +8,7 @@ const distDir = path.join(rootDir, 'dist');
 
 const STATIC_FILES = [
   'index.html',
+  'teachers.html',
   'stories.html',
   'gallery.html',
   'questions.html',
@@ -25,7 +26,7 @@ const STATIC_FILES = [
 
 const STATIC_DIRS = ['images', 'data'];
 
-const SEED_KEYS = ['home', 'stories', 'gallery', 'questions', 'schedule', 'popup', 'settings'];
+const SEED_KEYS = ['home', 'teachers', 'stories', 'gallery', 'questions', 'schedule', 'popup', 'settings'];
 
 async function copyRecursive(src, dest) {
   const stat = await fs.stat(src);

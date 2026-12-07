@@ -26,6 +26,13 @@
       previewUrl: 'index.html'
     },
     {
+      id: 'teachers',
+      group: 'CONTENT',
+      title: 'TEACHERS — 선생님 소개',
+      contentKey: 'teachers',
+      previewUrl: 'teachers.html'
+    },
+    {
       id: 'stories',
       group: 'CONTENT',
       title: 'STORIES — 소식·공지',
@@ -78,6 +85,7 @@
 
   const CONTENT_LABELS = {
     home: '메인 홈페이지',
+    teachers: 'TEACHERS (선생님 소개)',
     stories: 'STORIES (소식·공지)',
     gallery: 'GALLERY (사진 갤러리)',
     questions: 'QUESTIONS (FAQ)',
@@ -2134,6 +2142,444 @@
     }
   }
 
+  // ==================== 8-B. MODULE: TEACHERS (선생님 관리) ====================
+  function normalizeClientInstagramUrl(raw) {
+    const val = String(raw ?? '').trim();
+    if (!val) return '';
+    if (/^https?:\/\//i.test(val)) return val;
+    if (/^(www\.)?instagram\.com\//i.test(val)) return `https://${val}`;
+    const handle = val.replace(/^@+/, '').replace(/\/+$/, '');
+    if (/^[a-zA-Z0-9._]{1,40}$/.test(handle)) {
+      return `https://www.instagram.com/${handle}/`;
+    }
+    return val;
+  }
+
+  function extractInstagramDisplayHandle(urlStr) {
+    const norm = normalizeClientInstagramUrl(urlStr);
+    if (!norm) return '';
+    const m = norm.match(/instagram\.com\/([a-zA-Z0-9._]+)/i);
+    return m ? `@${m[1]}` : norm;
+  }
+
+  function renderTeachersModule(ws) {
+    const doc = state.workingData;
+    doc.items = Array.isArray(doc.items) ? doc.items : [];
+    doc.items.sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+    doc.items.forEach((item, idx) => {
+      item.order = idx + 1;
+    });
+
+    const activeCount = doc.items.filter((x) => x.visible !== false).length;
+
+    ws.innerHTML = `
+      ${renderDraftBannerHtml()}
+      <div class="cms-panel">
+        <div class="cms-panel-header">
+          <div>
+            <h2 class="cms-panel-title">선생님 프로필 목록 (<span class="cms-tabular">${doc.items.length}</span>명 · 공개 <span class="cms-tabular">${activeCount}</span>명)</h2>
+            <p class="cms-hint">3:4 세로형 에디토리얼 그리드로 <code>teachers.html</code>에 노출됩니다. 인스타그램 주소가 비어 있으면 아이콘이 자동 숨김 처리됩니다.</p>
+          </div>
+          <button type="button" id="btnAddTeacher" class="cms-btn cms-btn-primary">+ 새 선생님 등록</button>
+        </div>
+
+        ${
+          doc.items.length === 0
+            ? `<div class="cms-empty">등록된 선생님이 없습니다. 우측 상단 [+ 새 선생님 등록] 버튼을 눌러 프로필을 추가해 보세요.</div>`
+            : `<div class="cms-table-wrap">
+                <table class="cms-table">
+                  <thead>
+                    <tr>
+                      <th style="width:64px;">순서</th>
+                      <th style="width:74px;">3:4 사진</th>
+                      <th>한글 · 영문 이름</th>
+                      <th>한마디 수련 메시지</th>
+                      <th>인스타그램</th>
+                      <th>활성화</th>
+                      <th>정렬</th>
+                      <th style="text-align:right;">관리</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${doc.items
+                      .map((item, idx) => {
+                        const photo = item.photoUrl || item.image || 'images/director-portrait.jpg';
+                        const pos = item.position || 'center top';
+                        const monoCss = item.monochrome === false ? '' : 'filter:grayscale(1);';
+                        const instaHref = normalizeClientInstagramUrl(item.instagramUrl);
+                        const instaLabel = extractInstagramDisplayHandle(item.instagramUrl);
+                        return `
+                          <tr>
+                            <td class="cms-tabular"><strong>${String(item.order).padStart(2, '0')}</strong></td>
+                            <td>
+                              <div style="width:45px;height:60px;background:#141414;overflow:hidden;border:1px solid #E2E2E2;">
+                                <img src="${escapeHtml(photo)}" alt="${escapeHtml(item.nameKo || '')}" style="width:100%;height:100%;object-fit:cover;object-position:${escapeHtml(pos)};${monoCss}" />
+                              </div>
+                            </td>
+                            <td>
+                              <strong style="font-size:14px;">${escapeHtml(item.nameKo || '')}</strong>
+                              <span class="cms-hint" style="display:block;letter-spacing:0.08em;text-transform:uppercase;">${escapeHtml(String(item.nameEn || '').toUpperCase())}</span>
+                            </td>
+                            <td>
+                              <span style="color:#333333;">${escapeHtml(item.bio || '-')}</span>
+                            </td>
+                            <td>
+                              ${
+                                instaHref
+                                  ? `<a href="${escapeHtml(instaHref)}" target="_blank" rel="noopener noreferrer" class="cms-tag" style="border-color:#141414;">${escapeHtml(instaLabel)} ↗</a>`
+                                  : `<span class="cms-tag cms-tag-muted">미입력 (숨김)</span>`
+                              }
+                            </td>
+                            <td>
+                              <label class="cms-toggle">
+                                <input type="checkbox" data-tch-vis="${idx}" ${item.visible !== false ? 'checked' : ''} />
+                                <span class="cms-toggle-track"></span>
+                                <span>${item.visible !== false ? '공개' : '숨김'}</span>
+                              </label>
+                            </td>
+                            <td>
+                              <div class="cms-row-gap">
+                                <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-tch-up="${idx}" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                                <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-tch-dn="${idx}" ${idx === doc.items.length - 1 ? 'disabled' : ''}>↓</button>
+                              </div>
+                            </td>
+                            <td style="text-align:right;">
+                              <div class="cms-row-gap" style="justify-content:flex-end;">
+                                <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-tch-edit="${idx}">수정</button>
+                                <button type="button" class="cms-btn cms-btn-danger cms-btn-sm" data-tch-del="${idx}">삭제</button>
+                              </div>
+                            </td>
+                          </tr>
+                        `;
+                      })
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>`
+        }
+      </div>
+    `;
+
+    const discardBtn = ws.querySelector('[data-action="discard-draft"]');
+    if (discardBtn) discardBtn.onclick = handleDiscardDraft;
+
+    ws.querySelector('#btnAddTeacher').onclick = () => openTeacherDrawer(-1);
+
+    ws.querySelectorAll('[data-tch-vis]').forEach((chk) => {
+      chk.onchange = () => {
+        const idx = Number(chk.dataset.tchVis);
+        doc.items[idx].visible = chk.checked;
+        markDirty();
+        renderTeachersModule(ws);
+      };
+    });
+
+    ws.querySelectorAll('[data-tch-up]').forEach((btn) => {
+      btn.onclick = () => {
+        const i = Number(btn.dataset.tchUp);
+        if (i > 0) {
+          [doc.items[i - 1], doc.items[i]] = [doc.items[i], doc.items[i - 1]];
+          doc.items.forEach((t, idx) => { t.order = idx + 1; });
+          markDirty();
+          renderTeachersModule(ws);
+        }
+      };
+    });
+
+    ws.querySelectorAll('[data-tch-dn]').forEach((btn) => {
+      btn.onclick = () => {
+        const i = Number(btn.dataset.tchDn);
+        if (i < doc.items.length - 1) {
+          [doc.items[i + 1], doc.items[i]] = [doc.items[i], doc.items[i + 1]];
+          doc.items.forEach((t, idx) => { t.order = idx + 1; });
+          markDirty();
+          renderTeachersModule(ws);
+        }
+      };
+    });
+
+    ws.querySelectorAll('[data-tch-edit]').forEach((btn) => {
+      btn.onclick = () => openTeacherDrawer(Number(btn.dataset.tchEdit));
+    });
+
+    ws.querySelectorAll('[data-tch-del]').forEach((btn) => {
+      btn.onclick = async () => {
+        const idx = Number(btn.dataset.tchDel);
+        const target = doc.items[idx];
+        const ok = await openConfirmModal({
+          title: '선생님 프로필 삭제',
+          message: `"${target?.nameKo || ''} (${target?.nameEn || ''})" 선생님 프로필을 삭제하시겠습니까?\n삭제 후 상단 [공개하기]를 누르면 실제 홈페이지에 반영됩니다.`,
+          confirmText: '삭제',
+          danger: true
+        });
+        if (!ok) return;
+        doc.items.splice(idx, 1);
+        doc.items.forEach((t, i) => { t.order = i + 1; });
+        markDirty();
+        renderTeachersModule(ws);
+        showToast('목록에서 삭제되었습니다. [공개하기]를 누르면 사이트에 반영됩니다.');
+      };
+    });
+  }
+
+  function openTeacherDrawer(index) {
+    const doc = state.workingData;
+    const isNew = index < 0;
+    const draftT = isNew
+      ? {
+          id: `teacher-${Date.now()}`,
+          nameKo: '',
+          nameEn: '',
+          bio: '',
+          instagramUrl: '',
+          photoUrl: 'images/director-portrait.jpg',
+          position: 'center top',
+          monochrome: true,
+          order: doc.items.length + 1,
+          visible: true
+        }
+      : deepClone(doc.items[index]);
+
+    const overlay = document.getElementById('itemDrawerOverlay');
+    const titleEl = document.getElementById('itemDrawerTitle');
+    const bodyEl = document.getElementById('itemDrawerBody');
+    const footerEl = document.getElementById('itemDrawerFooter');
+    const closeBtn = document.getElementById('closeItemDrawerBtn');
+
+    titleEl.textContent = isNew ? '새 선생님 프로필 등록' : `${draftT.nameKo} 선생님 프로필 편집`;
+    overlay.hidden = false;
+
+    const close = () => {
+      overlay.hidden = true;
+    };
+    closeBtn.onclick = close;
+    overlay.onclick = (e) => {
+      if (e.target === overlay) close();
+    };
+
+    const renderDrawerContent = () => {
+      const bioLen = (draftT.bio || '').length;
+      const pos = draftT.position || 'center top';
+      const mono = draftT.monochrome !== false;
+      const normInsta = normalizeClientInstagramUrl(draftT.instagramUrl);
+
+      bodyEl.innerHTML = `
+        <div class="cms-stack">
+          <!-- 1) 3:4 Portrait Photo Upload & Preview -->
+          <div class="cms-img-widget">
+            <div class="cms-row-between">
+              <span class="cms-label">프로필 사진 (3:4 세로 비율 고정)</span>
+              <span class="cms-hint">권장 900×1200px · Blobs 저장 연동</span>
+            </div>
+
+            <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">
+              <div style="width:156px;aspect-ratio:3/4;background:#141414;border:1px solid #E2E2E2;overflow:hidden;flex-shrink:0;">
+                <img id="drTchPreviewImg" src="${escapeHtml(draftT.photoUrl || '')}" alt="3:4 미리보기" style="width:100%;height:100%;object-fit:cover;display:block;object-position:${escapeHtml(pos)};${mono ? 'filter:grayscale(1);' : ''}" />
+              </div>
+
+              <div class="cms-stack-sm" style="flex:1;min-width:200px;">
+                <div class="cms-row-gap" style="flex-wrap:wrap;">
+                  <input type="file" id="drTchFileInput" accept="image/jpeg,image/png,image/webp" hidden />
+                  <button type="button" id="drTchUploadBtn" class="cms-btn cms-btn-primary cms-btn-sm">프로필 사진 업로드</button>
+                  <button type="button" id="drTchPickBtn" class="cms-btn cms-btn-outline cms-btn-sm">미디어 보관함 선택</button>
+                </div>
+
+                <p class="cms-hint cms-mono" style="word-break:break-all;">${escapeHtml(draftT.photoUrl || '')}</p>
+
+                <div class="cms-row-between" style="padding-top:6px;border-top:1px solid #E8E8E8;">
+                  <div>
+                    <span class="cms-label" style="font-size:11.5px;">인물 크롭 기준점</span>
+                    <p class="cms-hint">얼굴이 잘리지 않도록 상단/중앙을 선택하세요.</p>
+                  </div>
+                  <div class="cms-pos-grid">
+                    ${OBJECT_POSITIONS.map(
+                      (p) => `<button type="button" class="cms-pos-cell ${pos === p.val ? 'is-active' : ''}" data-tpos="${p.val}" title="${p.label}"></button>`
+                    ).join('')}
+                  </div>
+                </div>
+
+                <label class="cms-toggle" style="padding-top:4px;">
+                  <input type="checkbox" id="drTchMono" ${mono ? 'checked' : ''} />
+                  <span class="cms-toggle-track"></span>
+                  <span>EDITION 모노톤(흑백) 톤 유지</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2) Korean Name & 3) English Name (Auto Uppercase) -->
+          <div class="cms-grid-2">
+            <div class="cms-field">
+              <label class="cms-label" for="drTchNameKo">한글 이름 *</label>
+              <input type="text" id="drTchNameKo" value="${escapeHtml(draftT.nameKo || '')}" required placeholder="예: 도연" class="cms-input" />
+            </div>
+            <div class="cms-field">
+              <label class="cms-label" for="drTchNameEn">
+                <span>영문 이름 *</span>
+                <span class="cms-hint">자동 대문자 변환</span>
+              </label>
+              <input type="text" id="drTchNameEn" value="${escapeHtml(String(draftT.nameEn || '').toUpperCase())}" required placeholder="예: DOYEON" class="cms-input" style="text-transform:uppercase;letter-spacing:0.08em;" />
+            </div>
+          </div>
+
+          <!-- 4) Short Bio Message (Max 30 chars + Live Counter) -->
+          <div class="cms-field">
+            <label class="cms-label" for="drTchBio">
+              <span>한마디 수련 메시지 (20자 내외 권장)</span>
+              <span id="drTchBioCount" class="cms-hint cms-tabular">${bioLen} / 30자</span>
+            </label>
+            <input type="text" id="drTchBio" maxlength="30" value="${escapeHtml(draftT.bio || '')}" placeholder="예: 오늘보다 조금 더 나은 나를 만나는 수련" class="cms-input" />
+          </div>
+
+          <!-- 5) Instagram URL or @handle (Optional, Auto-normalized) -->
+          <div class="cms-field">
+            <label class="cms-label" for="drTchInsta">
+              <span>인스타그램 주소 (선택)</span>
+              <span class="cms-hint">비워두면 아이콘 자동 숨김</span>
+            </label>
+            <input type="text" id="drTchInsta" value="${escapeHtml(draftT.instagramUrl || '')}" placeholder="@아이디 또는 https://www.instagram.com/..." class="cms-input" />
+            <p id="drTchInstaPreview" class="cms-hint">${normInsta ? `연결 링크 미리보기: ${escapeHtml(normInsta)}` : '인스타그램 주소 미입력 상태 (카드에서 아이콘이 표시되지 않습니다)'}</p>
+          </div>
+
+          <!-- 6) Order & Visibility -->
+          <div class="cms-grid-2" style="padding-top:8px;border-top:1px solid #E2E2E2;">
+            <div class="cms-field">
+              <label class="cms-label" for="drTchOrder">노출 순서 (숫자 정렬)</label>
+              <input type="number" id="drTchOrder" min="1" max="99" value="${Number(draftT.order) || 1}" class="cms-input cms-tabular" />
+            </div>
+            <div class="cms-field" style="justify-content:flex-end;padding-bottom:6px;">
+              <label class="cms-toggle">
+                <input type="checkbox" id="drTchVisible" ${draftT.visible !== false ? 'checked' : ''} />
+                <span class="cms-toggle-track"></span>
+                <span>홈페이지 공개 활성화</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const fileInp = bodyEl.querySelector('#drTchFileInput');
+      bodyEl.querySelector('#drTchUploadBtn').onclick = () => fileInp.click();
+      fileInp.onchange = async () => {
+        if (!fileInp.files?.length) return;
+        try {
+          const uploaded = await uploadImageFiles([fileInp.files[0]], 1600);
+          if (uploaded[0]) {
+            draftT.photoUrl = uploaded[0].url;
+            syncInputsBeforeRerender();
+            renderDrawerContent();
+          }
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+
+      bodyEl.querySelector('#drTchPickBtn').onclick = () => {
+        openMediaPicker({
+          maxDim: 1600,
+          onSelect: (url) => {
+            draftT.photoUrl = url;
+            syncInputsBeforeRerender();
+            renderDrawerContent();
+          }
+        });
+      };
+
+      bodyEl.querySelectorAll('[data-tpos]').forEach((btn) => {
+        btn.onclick = () => {
+          draftT.position = btn.dataset.tpos;
+          syncInputsBeforeRerender();
+          renderDrawerContent();
+        };
+      });
+
+      bodyEl.querySelector('#drTchMono').onchange = (e) => {
+        draftT.monochrome = e.target.checked;
+        const img = bodyEl.querySelector('#drTchPreviewImg');
+        if (img) img.style.filter = draftT.monochrome ? 'grayscale(1)' : '';
+      };
+
+      const nameEnInp = bodyEl.querySelector('#drTchNameEn');
+      nameEnInp.oninput = () => {
+        const start = nameEnInp.selectionStart;
+        nameEnInp.value = nameEnInp.value.toUpperCase();
+        try { nameEnInp.setSelectionRange(start, start); } catch (_) {}
+      };
+
+      const bioInp = bodyEl.querySelector('#drTchBio');
+      const bioCnt = bodyEl.querySelector('#drTchBioCount');
+      bioInp.oninput = () => {
+        if (bioInp.value.length > 30) bioInp.value = bioInp.value.slice(0, 30);
+        bioCnt.textContent = `${bioInp.value.length} / 30자`;
+      };
+
+      const instaInp = bodyEl.querySelector('#drTchInsta');
+      const instaPv = bodyEl.querySelector('#drTchInstaPreview');
+      instaInp.oninput = () => {
+        const resolved = normalizeClientInstagramUrl(instaInp.value);
+        instaPv.textContent = resolved
+          ? `연결 링크 미리보기: ${resolved}`
+          : '인스타그램 주소 미입력 상태 (카드에서 아이콘이 표시되지 않습니다)';
+      };
+    };
+
+    const syncInputsBeforeRerender = () => {
+      const ko = bodyEl.querySelector('#drTchNameKo');
+      if (ko) draftT.nameKo = ko.value;
+      const en = bodyEl.querySelector('#drTchNameEn');
+      if (en) draftT.nameEn = en.value.toUpperCase();
+      const bio = bodyEl.querySelector('#drTchBio');
+      if (bio) draftT.bio = bio.value.slice(0, 30);
+      const ins = bodyEl.querySelector('#drTchInsta');
+      if (ins) draftT.instagramUrl = ins.value;
+      const ord = bodyEl.querySelector('#drTchOrder');
+      if (ord) draftT.order = Number(ord.value) || 1;
+      const vis = bodyEl.querySelector('#drTchVisible');
+      if (vis) draftT.visible = vis.checked;
+    };
+
+    renderDrawerContent();
+
+    footerEl.innerHTML = `
+      <button type="button" id="drTchCancel" class="cms-btn cms-btn-outline">취소</button>
+      <button type="button" id="drTchApply" class="cms-btn cms-btn-primary">${isNew ? '선생님 추가' : '수정 적용'}</button>
+    `;
+
+    footerEl.querySelector('#drTchCancel').onclick = close;
+    footerEl.querySelector('#drTchApply').onclick = () => {
+      syncInputsBeforeRerender();
+      draftT.nameKo = String(draftT.nameKo || '').trim();
+      draftT.nameEn = String(draftT.nameEn || '').trim().toUpperCase();
+      draftT.bio = String(draftT.bio || '').trim().slice(0, 30);
+      draftT.instagramUrl = normalizeClientInstagramUrl(draftT.instagramUrl);
+
+      if (!draftT.nameKo) {
+        showToast('한글 이름을 입력해 주세요.', 'error');
+        bodyEl.querySelector('#drTchNameKo')?.focus();
+        return;
+      }
+      if (!draftT.nameEn) {
+        showToast('영문 이름을 입력해 주세요.', 'error');
+        bodyEl.querySelector('#drTchNameEn')?.focus();
+        return;
+      }
+
+      const desiredOrder = Math.max(1, Math.min(doc.items.length + (isNew ? 1 : 0), Number(draftT.order) || 1));
+      if (!isNew) {
+        doc.items.splice(index, 1);
+      }
+      doc.items.splice(desiredOrder - 1, 0, draftT);
+      doc.items.forEach((t, i) => {
+        t.order = i + 1;
+      });
+
+      close();
+      markDirty();
+      renderActiveWorkspace();
+      showToast(`${draftT.nameKo} (${draftT.nameEn}) 프로필이 반영되었습니다. [공개하기]를 눌러 저장하세요.`);
+    };
+  }
+
   // ==================== 9. MODULE 3: STORIES ====================
   function renderStoriesModule(ws) {
     const doc = state.workingData;
@@ -3815,6 +4261,9 @@
         break;
       case 'home':
         renderMainVisualEditor(ws);
+        break;
+      case 'teachers':
+        renderTeachersModule(ws);
         break;
       case 'stories':
         renderStoriesModule(ws);

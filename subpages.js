@@ -586,13 +586,188 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // -------------------------------------------------------------------------
-  // 5. Boot Current Subpage
+  // 5. TEACHERS PAGE (teachers.html — Flat Editorial 3-Col 3:4 Portrait Grid)
+  // -------------------------------------------------------------------------
+  const FALLBACK_TEACHERS = [
+    {
+      id: 'teacher-doyeon',
+      nameKo: '도연',
+      nameEn: 'DOYEON',
+      bio: '오늘보다 조금 더 나은 나를 만나는 수련',
+      instagramUrl: 'https://www.instagram.com/dhyana.yoga__dongtan/',
+      photoUrl: 'images/director-portrait.jpg',
+      position: 'center top',
+      monochrome: true,
+      order: 1,
+      visible: true
+    },
+    {
+      id: 'teacher-jihee',
+      nameKo: '지희',
+      nameEn: 'JIHEE',
+      bio: '호흡의 결을 따라 몸의 균형을 세우는 시간',
+      instagramUrl: '',
+      photoUrl: 'images/program-hatha.jpg',
+      position: 'center top',
+      monochrome: true,
+      order: 2,
+      visible: true
+    },
+    {
+      id: 'teacher-sangil',
+      nameKo: '상일',
+      nameEn: 'SANGIL',
+      bio: '명확한 정렬과 흔들림 없는 중심의 에너지',
+      instagramUrl: '',
+      photoUrl: 'images/naver-mudra-hands.jpg',
+      position: 'center center',
+      monochrome: true,
+      order: 3,
+      visible: true
+    },
+    {
+      id: 'teacher-suye',
+      nameKo: '수예',
+      nameEn: 'SUYE',
+      bio: '긴장을 내려놓고 내면의 고요에 머무는 호흡',
+      instagramUrl: '',
+      photoUrl: 'images/program-mysore.jpg',
+      position: 'center center',
+      monochrome: true,
+      order: 4,
+      visible: true
+    },
+    {
+      id: 'teacher-hyunbi',
+      nameKo: '현비',
+      nameEn: 'HYUNBI',
+      bio: '매트 위 한 걸음씩 깊어지는 온전한 알아차림',
+      instagramUrl: '',
+      photoUrl: 'images/naver-feet-alignment.jpg',
+      position: 'center center',
+      monochrome: true,
+      order: 5,
+      visible: true
+    }
+  ];
+
+  function resolveInstagramHref(raw) {
+    const val = String(raw ?? '').trim();
+    if (!val) return '';
+    if (/^https?:\/\//i.test(val)) return val;
+    if (/^(www\.)?instagram\.com\//i.test(val)) return `https://${val}`;
+    const handle = val.replace(/^@+/, '').replace(/\/+$/, '');
+    if (/^[a-zA-Z0-9._]{1,40}$/.test(handle)) {
+      return `https://www.instagram.com/${handle}/`;
+    }
+    return '';
+  }
+
+  async function initTeachersPage() {
+    const gridEl = document.getElementById('teachersGridStage');
+    if (!gridEl) return;
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeMenuOverlay();
+    });
+
+    let items = [];
+    try {
+      const apiRes = await fetch('/api/teachers');
+      if (apiRes.ok) {
+        const parsed = await apiRes.json();
+        if (Array.isArray(parsed?.items)) items = parsed.items;
+        else if (Array.isArray(parsed)) items = parsed;
+      }
+    } catch (_) {
+      // Fallback below
+    }
+
+    if (!items.length) {
+      try {
+        const doc = await loadCmsPublicJson('teachers', 'data/teachers.json');
+        if (Array.isArray(doc?.items)) items = doc.items;
+      } catch (_) {
+        // Use built-in fallback sample list
+      }
+    }
+
+    const visibleList = (items.length ? items : FALLBACK_TEACHERS)
+      .filter((t) => t && t.visible !== false && t.published !== false)
+      .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+
+    const finalList = visibleList.length ? visibleList : FALLBACK_TEACHERS;
+
+    gridEl.innerHTML = finalList
+      .map((item) => {
+        const nameKo = item.nameKo || '';
+        const nameEn = String(item.nameEn || '').toUpperCase();
+        const bio = item.bio || '';
+        const photoUrl = item.photoUrl || item.image || 'images/director-portrait.jpg';
+        const pos = item.position || 'center top';
+        const filterStyle = item.monochrome === false ? '' : 'filter: grayscale(1);';
+        const instaHref = resolveInstagramHref(item.instagramUrl);
+
+        const instaLinkHtml = instaHref
+          ? `<a
+               href="${escapeHtml(instaHref)}"
+               target="_blank"
+               rel="noopener noreferrer"
+               aria-label="${escapeHtml(nameKo)} 인스타그램"
+               title="Instagram"
+               class="text-[#767676] hover:text-[#111111] transition-colors inline-flex items-center justify-center p-1 -mr-1 shrink-0"
+             >
+               <svg class="w-[16px] h-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                 <rect x="2.5" y="2.5" width="19" height="19" rx="5" ry="5"></rect>
+                 <circle cx="12" cy="12" r="4.2"></circle>
+                 <circle cx="17.5" cy="6.5" r="0.9" fill="currentColor" stroke="none"></circle>
+               </svg>
+             </a>`
+          : '';
+
+        return `
+          <article class="ed-sub-reveal ed-teacher-card group flex flex-col">
+            <div class="ed-teacher-photo-wrap">
+              <img
+                src="${escapeHtml(photoUrl)}"
+                alt="${escapeHtml(nameKo)} ${escapeHtml(nameEn)}"
+                loading="lazy"
+                style="object-position: ${escapeHtml(pos)}; ${filterStyle}"
+              />
+            </div>
+            <div class="pt-4 flex items-center justify-between gap-3">
+              <div class="flex items-baseline gap-2.5 min-w-0">
+                <h2 class="text-[17px] sm:text-[18px] font-semibold text-[#111111] tracking-[-0.02em] leading-none">
+                  ${escapeHtml(nameKo)}
+                </h2>
+                <span class="text-[11.5px] sm:text-[12px] font-medium text-[#767676] uppercase tracking-[0.08em] leading-none truncate">
+                  ${escapeHtml(nameEn)}
+                </span>
+              </div>
+              ${instaLinkHtml}
+            </div>
+            ${
+              bio
+                ? `<p class="mt-2 text-[13.5px] sm:text-[14px] font-normal text-[#525252] leading-[1.6] break-keep">${escapeHtml(bio)}</p>`
+                : ''
+            }
+          </article>
+        `;
+      })
+      .join('');
+
+    revealSequentially(Array.from(gridEl.querySelectorAll('.ed-teacher-card')), 120);
+  }
+
+  // -------------------------------------------------------------------------
+  // 6. Boot Current Subpage
   // -------------------------------------------------------------------------
   if (typeof window.lucide !== 'undefined') {
     window.lucide.createIcons();
   }
 
   syncSubpageSettings();
+  if (pageType === 'teachers') initTeachersPage();
   if (pageType === 'stories') initStoriesPage();
   if (pageType === 'gallery') initGalleryPage();
   if (pageType === 'questions') initQuestionsPage();

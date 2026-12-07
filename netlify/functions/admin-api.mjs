@@ -16,6 +16,7 @@ import {
 } from '../lib/cms-lib.mjs';
 
 const BUILTIN_IMAGES = [
+  { url: 'images/director-portrait.jpg', name: '프로필 · 도연 원장 세로 화보' },
   { url: 'images/hero-studio-watch-removed.jpg', name: '메인 히어로 마이솔 핸즈온' },
   { url: 'images/director-kapotasana.jpg', name: '브랜드 철학 등 뒤 합장' },
   { url: 'images/mysore-hands-on.jpg', name: '1:1 마이솔 후굴 교정' },
