@@ -295,7 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (found) openStoryModal(found);
       });
     });
-    revealSequentially(storyCards, 120);
+    revealSequentially(storyCards, 180);
   }
 
   // -------------------------------------------------------------------------
@@ -433,7 +433,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Sequential breath-like reveal as cards enter viewport (PC + Mobile)
-    revealSequentially(galCards, 115);
+    revealSequentially(galCards, 180);
   }
 
   // -------------------------------------------------------------------------
@@ -541,7 +541,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
 
-    revealSequentially(Array.from(listEl.querySelectorAll('.ed-faq-item')), 55);
+    revealSequentially(Array.from(listEl.querySelectorAll('.ed-faq-item')), 100);
   }
 
   // -------------------------------------------------------------------------
