@@ -479,79 +479,13 @@ img {
   color: #ededed;
 }
 
-/* Timetable cell interactions */
+/* Desktop schedule filtering */
 .tt-cell {
-  position: relative;
-  transition: background-color 0.2s var(--ed-ease), color 0.12s ease-out, opacity 0.25s var(--ed-ease), border-color 0.2s ease;
-}
-
-.tt-cell::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background-color: var(--ed-gold);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.3s var(--ed-ease);
-}
-
-.tt-cell:hover:not(.is-dimmed)::before,
-.tt-cell.is-selected::before {
-  transform: scaleX(1);
-}
-
-.tt-cell:hover:not(.is-dimmed):not(.is-selected) {
-  background-color: #4b4b4b !important;
-  color: #ffffff !important;
-  z-index: 2;
-}
-
-.tt-cell:hover:not(.is-dimmed):not(.is-selected) .tt-title {
-  color: #ffffff !important;
-}
-
-.tt-cell:hover:not(.is-dimmed):not(.is-selected) .tt-meta {
-  color: rgba(255, 255, 255, 0.68) !important;
-}
-
-.tt-cell:hover:not(.is-dimmed):not(.is-selected) .tt-time {
-  color: var(--ed-gold) !important;
-}
-
-.tt-cell:hover:not(.is-dimmed):not(.is-selected) .tt-badge {
-  border-color: var(--ed-gold) !important;
-  color: var(--ed-gold) !important;
-  background-color: transparent !important;
-}
-
-.tt-cell:hover:not(.is-dimmed):not(.is-selected) .tt-hover-arrow {
-  color: var(--ed-gold) !important;
-}
-
-.tt-cell .tt-hover-arrow {
-  opacity: 0;
-  transform: translateX(-4px);
-  transition: opacity 0.22s var(--ed-ease), transform 0.22s var(--ed-ease), color 0.2s ease;
-}
-
-.tt-cell:hover .tt-hover-arrow,
-.tt-cell.is-selected .tt-hover-arrow {
-  opacity: 1;
-  transform: translateX(0);
+  transition: opacity 0.25s var(--ed-ease);
 }
 
 .tt-cell.is-dimmed {
   opacity: 0.16;
-  pointer-events: none;
-}
-
-.tt-cell.is-selected {
-  background-color: var(--ed-black) !important;
-  color: #ffffff !important;
-  z-index: 3;
 }
 
 /* Static cards for the eight limbs of yoga. */

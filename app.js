@@ -516,21 +516,12 @@ document.addEventListener('DOMContentLoaded', () => {
                   `;
                 }
 
-                const slotKey = `${col.key}-${cell.time}-${cell.title}`;
-                const isSelected = activeSlotKey === slotKey;
                 const isDimmed = activeFilter !== 'all' && cell.category !== activeFilter;
-                const dotHtml = getCategoryDotHtml(cell.category, isSelected);
-                const leftAccent =
-                  !isSelected && cell.category === 'mysore' ? 'tt-mysore-accent' : '';
+                const dotHtml = getCategoryDotHtml(cell.category);
+                const leftAccent = cell.category === 'mysore' ? 'tt-mysore-accent' : '';
 
                 return `
-                  <button
-                    type="button"
-                    onclick="selectTimetableSlot('${slotKey}', '${cell.booking}', '${cell.slot}')"
-                    class="tt-cell ${isSelected ? 'is-selected' : ''} ${
-                  isDimmed ? 'is-dimmed' : ''
-                } ${leftAccent} text-left px-4 py-2.5 border-l border-white/10 flex flex-col justify-center gap-1 min-h-[60px] cursor-pointer"
-                  >
+                  <div class="tt-cell ${isDimmed ? 'is-dimmed' : ''} ${leftAccent} text-left px-4 py-2.5 border-l border-white/10 flex flex-col justify-center gap-1 min-h-[60px]">
                     <div class="flex items-center justify-between gap-2 w-full">
                       <div class="flex items-center gap-2 min-w-0">
                         ${dotHtml}
@@ -541,11 +532,6 @@ document.addEventListener('DOMContentLoaded', () => {
                             : ''
                         }
                       </div>
-                      ${
-                        isSelected
-                          ? '<span class="text-[9px] font-extrabold text-[#9E9E9E] shrink-0">선택</span>'
-                          : '<span class="tt-hover-arrow text-xs font-bold text-white/80 shrink-0">→</span>'
-                      }
                     </div>
                     ${
                       row.showExactTime || cell.meta
@@ -563,7 +549,7 @@ document.addEventListener('DOMContentLoaded', () => {
                           </div>`
                         : ''
                     }
-                  </button>
+                  </div>
                 `;
               })
               .join('');
@@ -597,18 +583,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const isToday = day.jsDay === todayJsDay;
         const sessionsHtml = day.sessions
           .map((s) => {
-            const slotKey = `${day.key}-${s.time}-${s.title}`;
-            const isSelected = activeSlotKey === slotKey;
             const isDimmed = activeFilter !== 'all' && activeFilter !== 'weekend';
 
             return `
-              <button
-                type="button"
-                onclick="selectTimetableSlot('${slotKey}', '${s.booking}', '${s.slot}')"
-                class="tt-cell ${isSelected ? 'is-selected' : ''} ${
-              isDimmed ? 'is-dimmed' : ''
-            } flex-1 text-left px-4 py-2.5 border border-white/10 flex items-center justify-between gap-3 cursor-pointer"
-              >
+              <div class="tt-cell ${isDimmed ? 'is-dimmed' : ''} flex-1 text-left px-4 py-2.5 border border-white/10 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                   <span class="tt-time text-[14px] font-extrabold tracking-tight shrink-0">${s.time}</span>
                   <div class="min-w-0">
@@ -627,10 +605,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p class="tt-meta text-[11px] font-light truncate">${s.meta}</p>
                   </div>
                 </div>
-                <span class="tt-hover-arrow text-xs font-bold shrink-0 ${isSelected ? 'text-[#CFCFCF]' : 'text-white/80'}">${
-              isSelected ? '선택' : '→'
-            }</span>
-              </button>
+              </div>
             `;
           })
           .join('');
@@ -770,9 +745,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <p class="tt-meta text-xs font-light mt-0.5">${s.meta}</p>
                       </div>
                     </div>
-                    <span class="tt-meta text-xs font-bold">${
-                  isSelected ? '선택됨' : '→'
-                }</span>
+                    ${isSelected ? '<span class="tt-meta text-xs font-bold">선택됨</span>' : ''}
                   </button>
                 `;
               })
