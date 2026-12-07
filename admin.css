@@ -1319,7 +1319,8 @@ textarea {
 }
 
 /* ==================== 8. RESPONSIVE & MOBILE OPTIMIZATION ==================== */
-.cms-mobile-only {
+.cms-mobile-only,
+.cms-mobile-actionbar {
   display: none;
 }
 
