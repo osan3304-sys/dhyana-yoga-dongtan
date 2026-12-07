@@ -4,7 +4,6 @@
     {
       "id": "gal-01",
       "published": true,
-      "wide": false,
       "order": 1,
       "image": "images/naver-studio-hall.jpg",
       "title": "The Practice Hall",
@@ -13,25 +12,22 @@
     {
       "id": "gal-02",
       "published": true,
-      "wide": false,
       "order": 2,
-      "image": "images/naver-kapotasana-bw.jpg",
-      "title": "Kapotasana",
-      "caption": "깊은 후굴 속에서 호흡과 중심을 고요하게 바라보는 순간"
+      "image": "images/naver-portrait-ekapada.jpg",
+      "title": "Eka Pada Sirsasana",
+      "caption": "깊은 호흡 속에서 고요하게 머무는 집중의 순간"
     },
     {
       "id": "gal-03",
       "published": true,
-      "wide": false,
       "order": 3,
-      "image": "images/naver-mudra-hands.jpg",
-      "title": "Dhyana & Mudra",
-      "caption": "맞닿은 손끝과 고요한 좌법으로 이어지는 명상의 시간"
+      "image": "images/naver-kapotasana-bw.jpg",
+      "title": "Kapotasana",
+      "caption": "깊은 후굴 속에서 호흡과 중심을 바라보는 수련"
     },
     {
       "id": "gal-04",
       "published": true,
-      "wide": false,
       "order": 4,
       "image": "images/naver-updog-class.jpg",
       "title": "Urdhva Mukha Svanasana",
@@ -40,71 +36,87 @@
     {
       "id": "gal-05",
       "published": true,
-      "wide": false,
       "order": 5,
-      "image": "images/naver-warrior-flow.jpg",
-      "title": "Virabhadrasana I",
-      "caption": "단단한 하체의 뿌리 위로 뻗어 올리는 호흡의 에너지"
-    },
-    {
-      "id": "gal-06",
-      "published": true,
-      "wide": false,
-      "order": 6,
       "image": "images/naver-lounge-arch.jpg",
       "title": "Archway & Powder Lounge",
       "caption": "부드러운 곡선 아치와 차분한 여백이 맞이하는 라운지 공간"
     },
     {
+      "id": "gal-06",
+      "published": true,
+      "order": 6,
+      "image": "images/naver-mudra-hands.jpg",
+      "title": "Dhyana & Mudra",
+      "caption": "맞닿은 손끝과 고요한 좌법으로 이어지는 명상의 시간"
+    },
+    {
       "id": "gal-07",
       "published": true,
-      "wide": false,
       "order": 7,
+      "image": "images/naver-warrior-flow.jpg",
+      "title": "Virabhadrasana I",
+      "caption": "단단한 하체의 뿌리 위로 뻗어 올리는 호흡의 에너지"
+    },
+    {
+      "id": "gal-08",
+      "published": true,
+      "order": 8,
+      "image": "images/naver-portrait-lotus.jpg",
+      "title": "Stillness in Practice",
+      "caption": "흔들림 없는 중심과 균형을 탐구하는 시간"
+    },
+    {
+      "id": "gal-09",
+      "published": true,
+      "order": 9,
       "image": "images/naver-forward-fold.jpg",
       "title": "Paschimottanasana",
       "caption": "외부의 자극을 거두고 시선을 내면으로 모으는 깊은 전굴"
     },
     {
-      "id": "gal-08",
+      "id": "gal-10",
       "published": true,
-      "wide": false,
-      "order": 8,
+      "order": 10,
       "image": "images/naver-wheel-backbend.jpg",
       "title": "Urdhva Dhanurasana",
       "caption": "안전한 정렬과 힘의 방향 위에서 단단하게 열리는 후굴 수련"
     },
     {
-      "id": "gal-09",
+      "id": "gal-11",
       "published": true,
-      "wide": false,
-      "order": 9,
+      "order": 11,
+      "image": "images/naver-portrait-twist.jpg",
+      "title": "Marichyasana & Twist",
+      "caption": "호흡의 결을 따라 부드럽게 열리는 척추의 회전"
+    },
+    {
+      "id": "gal-12",
+      "published": true,
+      "order": 12,
       "image": "images/naver-feet-alignment.jpg",
       "title": "Awareness & Grounding",
       "caption": "매트 위 발끝까지 세심하게 깨어나는 몸의 감각과 정렬"
     },
     {
-      "id": "gal-10",
+      "id": "gal-13",
       "published": true,
-      "wide": false,
-      "order": 10,
+      "order": 13,
       "image": "images/naver-twist-balance.jpg",
       "title": "Alignment & Twist",
       "caption": "척추의 회전과 고른 호흡으로 몸의 균형을 찾아가는 시간"
     },
     {
-      "id": "gal-11",
+      "id": "gal-14",
       "published": true,
-      "wide": false,
-      "order": 11,
+      "order": 14,
       "image": "images/naver-workshop-gather.jpg",
       "title": "Shared Practice",
       "caption": "함께 호흡하고 수련의 깊이를 나누는 스페셜 클래스"
     },
     {
-      "id": "gal-12",
+      "id": "gal-15",
       "published": true,
-      "wide": false,
-      "order": 12,
+      "order": 15,
       "image": "images/naver-savasana-rest.jpg",
       "title": "Savasana · Stillness",
       "caption": "수련의 여운을 온전히 내려놓고 고요 속에 머무는 휴식"

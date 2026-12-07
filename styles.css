@@ -827,3 +827,46 @@ img {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+
+/* Smooth Breath-Like FAQ Accordion Transition */
+.ed-faq-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ed-faq-item.is-open .ed-faq-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.ed-faq-panel-inner {
+  overflow: hidden;
+}
+.ed-faq-plus {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.ed-faq-plus::before,
+.ed-faq-plus::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 1.25px;
+  background-color: currentColor;
+  transform: translateY(-50%);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+}
+.ed-faq-plus::after {
+  transform: translateY(-50%) rotate(90deg);
+}
+.ed-faq-item.is-open .ed-faq-plus::after {
+  transform: translateY(-50%) rotate(0deg);
+  opacity: 0;
+}

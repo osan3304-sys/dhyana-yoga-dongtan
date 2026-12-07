@@ -1,8 +1,9 @@
 /* ==========================================================================
    DHYANA_YOGA — Minimal Monochrome Subpages Controller
    · Bright gallery tone, zero 2nd-depth filter clutter
-   · JSON-driven rendering (ready for upcoming /admin.html CRUD upgrade)
-   · Automatic FAQPage JSON-LD sync for AEO (Answer Engine Optimization)
+   · Wide smooth-scrolling story reader modal (PC + Mobile)
+   · Sharp-corner Pinterest masonry gallery
+   · Smooth breath-like FAQ accordion + automatic FAQPage JSON-LD for AEO
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
   const pageType = document.body.dataset.subpage || '';
@@ -24,17 +25,32 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('resize', updateScrollControls);
   updateScrollControls();
 
+  function lockBodyScroll() {
+    document.body.style.overflow = 'hidden';
+    if (window.__dhyLenis && typeof window.__dhyLenis.stop === 'function') {
+      window.__dhyLenis.stop();
+    }
+  }
+
+  function unlockBodyScroll() {
+    if (document.querySelector('.ed-modal-open') || menuOverlay?.classList.contains('open')) {
+      return;
+    }
+    document.body.style.overflow = '';
+    if (window.__dhyLenis && typeof window.__dhyLenis.start === 'function') {
+      window.__dhyLenis.start();
+    }
+  }
+
   function closeMenuOverlay() {
     menuOverlay?.classList.remove('open');
-    if (!document.querySelector('.ed-modal-open')) {
-      document.body.style.overflow = '';
-    }
+    unlockBodyScroll();
   }
 
   function openMenuOverlay() {
     if (!menuOverlay) return;
     menuOverlay.classList.add('open');
-    document.body.style.overflow = 'hidden';
+    lockBodyScroll();
   }
 
   document.getElementById('openMenuBtn')?.addEventListener('click', openMenuOverlay);
@@ -69,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // -------------------------------------------------------------------------
-  // 2. STORIES PAGE (stories.html — Single Clean Depth)
+  // 2. STORIES PAGE (stories.html — Wide Smooth-Scroll Reader Modal)
   // -------------------------------------------------------------------------
   async function initStoriesPage() {
     const featuredEl = document.getElementById('storiesFeaturedStage');
@@ -104,32 +120,33 @@ document.addEventListener('DOMContentLoaded', () => {
         : '';
 
       modalBody.innerHTML = `
-        <div class="space-y-6">
-          <div class="aspect-[16/10] bg-[#111111] overflow-hidden">
-            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover object-center" />
+        <div class="space-y-6 sm:space-y-7 pb-4">
+          <div class="w-full bg-[#111111] overflow-hidden">
+            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" class="w-full max-h-[300px] sm:max-h-[460px] object-cover object-center block" />
           </div>
           <div class="space-y-2">
             <p class="text-[11px] font-bold tracking-[0.18em] text-[#767676]">${escapeHtml(item.date)}</p>
-            <h2 class="text-2xl sm:text-3xl font-bold text-[#111111] leading-snug tracking-[-0.02em]">
+            <h2 class="text-[22px] sm:text-[30px] font-bold text-[#111111] leading-snug tracking-[-0.02em]">
               ${escapeHtml(item.title)}
             </h2>
           </div>
-          <div class="space-y-4 text-[14.5px] font-light text-[#4A4A4A] leading-[1.9] border-t border-[#E2E2E2] pt-5">
+          <div class="space-y-4 text-[14.5px] sm:text-[15.5px] font-light text-[#4A4A4A] leading-[1.9] border-t border-[#E2E2E2] pt-5">
             ${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
           </div>
           ${ctaHtml}
         </div>
       `;
+      modalBody.scrollTop = 0;
       modal.classList.remove('hidden');
       modal.classList.add('flex', 'ed-modal-open');
-      document.body.style.overflow = 'hidden';
+      lockBodyScroll();
     }
 
     function closeStoryModal() {
       if (!modal) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex', 'ed-modal-open');
-      document.body.style.overflow = '';
+      unlockBodyScroll();
     }
 
     closeModalBtn?.addEventListener('click', closeStoryModal);
@@ -231,7 +248,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // -------------------------------------------------------------------------
-  // 3. GALLERY PAGE (gallery.html — Single Clean Depth, Pure Photography)
+  // 3. GALLERY PAGE (gallery.html — Sharp-Corner Pinterest Masonry)
   // -------------------------------------------------------------------------
   async function initGalleryPage() {
     const gridEl = document.getElementById('galleryGridStage');
@@ -248,7 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
       data = await loadJsonWithPreview('data/gallery.json', 'dhyana_gallery_preview');
     } catch (err) {
       console.error(err);
-      gridEl.innerHTML = `<div class="col-span-full bg-white border border-[#E2E2E2] py-16 text-center text-sm text-[#767676]">갤러리 데이터를 불러오지 못했습니다.</div>`;
+      gridEl.innerHTML = `<div class="bg-white border border-[#E2E2E2] py-16 text-center text-sm text-[#767676]">갤러리 데이터를 불러오지 못했습니다.</div>`;
       return;
     }
 
@@ -278,14 +295,14 @@ document.addEventListener('DOMContentLoaded', () => {
       updateLightbox();
       lightbox.classList.remove('hidden');
       lightbox.classList.add('flex', 'ed-modal-open');
-      document.body.style.overflow = 'hidden';
+      lockBodyScroll();
     }
 
     function closeLightbox() {
       if (!lightbox) return;
       lightbox.classList.add('hidden');
       lightbox.classList.remove('flex', 'ed-modal-open');
-      document.body.style.overflow = '';
+      unlockBodyScroll();
     }
 
     function stepLightbox(delta) {
@@ -329,33 +346,32 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (!currentList.length) {
-      gridEl.innerHTML = `<div class="col-span-full bg-white border border-[#E2E2E2] py-16 text-center text-sm font-light text-[#767676]">등록된 사진이 없습니다.</div>`;
+      gridEl.innerHTML = `<div class="bg-white border border-[#E2E2E2] py-16 text-center text-sm font-light text-[#767676]">등록된 사진이 없습니다.</div>`;
       return;
     }
 
+    // Pinterest-style masonry: natural image heights with sharp 0px square outer frames
     gridEl.innerHTML = currentList
-      .map((item, idx) => {
-        const spanClass = item.wide ? 'sm:col-span-2' : '';
-        const aspectClass = item.wide ? 'aspect-[16/10] sm:aspect-[16/9]' : 'aspect-[4/3]';
-        return `
+      .map(
+        (item, idx) => `
           <figure
             data-gal-idx="${idx}"
-            class="group ${spanClass} overflow-hidden cursor-pointer flex flex-col"
+            class="group break-inside-avoid mb-5 sm:mb-6 cursor-pointer inline-block w-full align-top"
           >
-            <div class="ed-photo-frame relative ${aspectClass} bg-[#111111] w-full">
+            <div class="ed-photo-frame rounded-none bg-[#111111] w-full">
               <img
                 src="${escapeHtml(item.image)}"
                 alt="${escapeHtml(item.caption || item.title)}"
                 loading="lazy"
-                class="w-full h-full object-cover object-center"
+                class="w-full h-auto block"
               />
             </div>
             <figcaption class="pt-2.5 pb-1 text-[12.5px] font-light text-[#525252] leading-snug">
               ${escapeHtml(item.caption || item.title)}
             </figcaption>
           </figure>
-        `;
-      })
+        `
+      )
       .join('');
 
     gridEl.querySelectorAll('[data-gal-idx]').forEach((card) => {
@@ -366,7 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // -------------------------------------------------------------------------
-  // 4. QUESTIONS PAGE (questions.html — Minimal Single-Column Hairline List)
+  // 4. QUESTIONS PAGE (questions.html — Smooth Animated Accordion + AEO)
   // -------------------------------------------------------------------------
   async function initQuestionsPage() {
     const listEl = document.getElementById('questionsAccordionStage');
@@ -407,63 +423,68 @@ document.addEventListener('DOMContentLoaded', () => {
       jsonLdEl.textContent = JSON.stringify(schema);
     }
 
-    let openId = allItems[0]?.id || null;
-
-    function renderAccordion() {
-      if (!allItems.length) {
-        listEl.innerHTML = `<div class="py-16 text-center text-sm font-light text-[#767676]">등록된 질문이 없습니다.</div>`;
-        return;
-      }
-
-      listEl.innerHTML = allItems
-        .map((item, idx) => {
-          const isOpen = openId === item.id;
-          const num = String(idx + 1).padStart(2, '0');
-          return `
-            <article class="border-b border-[#DCDCDC]">
-              <h3>
-                <button
-                  type="button"
-                  data-q-toggle="${escapeHtml(item.id)}"
-                  aria-expanded="${isOpen ? 'true' : 'false'}"
-                  class="w-full py-5 sm:py-6 flex items-start justify-between gap-4 text-left cursor-pointer group"
-                >
-                  <div class="flex items-baseline gap-3.5 sm:gap-6">
-                    <span class="text-[11.5px] font-bold tracking-[0.16em] text-[#888888] shrink-0">${num}</span>
-                    <span class="text-[15.5px] sm:text-[17.5px] font-bold text-[#111111] leading-snug group-hover:opacity-65 transition-opacity">
-                      ${escapeHtml(item.question)}
-                    </span>
-                  </div>
-                  <span class="text-xl leading-none font-light text-[#525252] shrink-0 pt-0.5 select-none" aria-hidden="true">
-                    ${isOpen ? '−' : '+'}
-                  </span>
-                </button>
-              </h3>
-              <div class="${isOpen ? 'block' : 'hidden'} pb-6 sm:pb-7 pl-7 sm:pl-11 pr-4 sm:pr-12 space-y-2">
-                ${
-                  item.lead
-                    ? `<p class="text-[14px] sm:text-[14.5px] font-medium text-[#111111] leading-[1.75]">${escapeHtml(item.lead)}</p>`
-                    : ''
-                }
-                <p class="text-[13.5px] sm:text-[14px] font-light text-[#525252] leading-[1.85]">
-                  ${escapeHtml(item.answer)}
-                </p>
-              </div>
-            </article>
-          `;
-        })
-        .join('');
-
-      listEl.querySelectorAll('[data-q-toggle]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const targetId = btn.dataset.qToggle;
-          openId = openId === targetId ? null : targetId;
-          renderAccordion();
-        });
-      });
+    if (!allItems.length) {
+      listEl.innerHTML = `<div class="py-16 text-center text-sm font-light text-[#767676]">등록된 질문이 없습니다.</div>`;
+      return;
     }
 
-    renderAccordion();
+    // Render once so CSS grid-template-rows transitions smoothly on open/close
+    listEl.innerHTML = allItems
+      .map((item, idx) => {
+        const isOpen = idx === 0;
+        const num = String(idx + 1).padStart(2, '0');
+        return `
+          <article class="ed-faq-item border-b border-[#DCDCDC] ${isOpen ? 'is-open' : ''}" data-q-item="${escapeHtml(item.id)}">
+            <h3>
+              <button
+                type="button"
+                data-q-toggle="${escapeHtml(item.id)}"
+                aria-expanded="${isOpen ? 'true' : 'false'}"
+                class="w-full py-5 sm:py-6 flex items-center justify-between gap-4 text-left cursor-pointer group"
+              >
+                <div class="flex items-baseline gap-3.5 sm:gap-6">
+                  <span class="text-[11.5px] font-bold tracking-[0.16em] text-[#888888] shrink-0">${num}</span>
+                  <span class="text-[15.5px] sm:text-[17.5px] font-bold text-[#111111] leading-snug group-hover:opacity-65 transition-opacity">
+                    ${escapeHtml(item.question)}
+                  </span>
+                </div>
+                <span class="ed-faq-plus text-[#525252]" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="ed-faq-panel">
+              <div class="ed-faq-panel-inner">
+                <div class="pb-6 sm:pb-7 pl-7 sm:pl-11 pr-4 sm:pr-12 space-y-2">
+                  ${
+                    item.lead
+                      ? `<p class="text-[14px] sm:text-[14.5px] font-medium text-[#111111] leading-[1.75]">${escapeHtml(item.lead)}</p>`
+                      : ''
+                  }
+                  <p class="text-[13.5px] sm:text-[14px] font-light text-[#525252] leading-[1.85]">
+                    ${escapeHtml(item.answer)}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+
+    listEl.querySelectorAll('[data-q-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.qToggle;
+        const targetArticle = listEl.querySelector(`[data-q-item="${targetId}"]`);
+        if (!targetArticle) return;
+        const willOpen = !targetArticle.classList.contains('is-open');
+
+        listEl.querySelectorAll('.ed-faq-item').forEach((art) => {
+          const isTarget = art === targetArticle && willOpen;
+          art.classList.toggle('is-open', isTarget);
+          const b = art.querySelector('[data-q-toggle]');
+          if (b) b.setAttribute('aria-expanded', isTarget ? 'true' : 'false');
+        });
+      });
+    });
   }
 
   // -------------------------------------------------------------------------
