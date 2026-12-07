@@ -342,20 +342,29 @@ img {
 .ed-consultation-card .ed-input-gray {
   background-color: #323232;
   border-color: #6E6E6E;
-  color: inherit;
+  color: #D6D6D6;
 }
 
 .ed-consultation-card .ed-input-gray::placeholder {
-  color: #C2C2C2;
+  color: #ACACAC;
   opacity: 1;
 }
 
-.ed-consultation-card .ed-input-gray:focus {
-  background-color: #3C3C3C;
-  border-color: #F5F5F5;
+.ed-consultation-card .ed-input-gray:hover {
+  border-color: #7F7F7F;
 }
 
-.ed-consultation-card :is(.ed-input-gray, button, a):focus-visible {
+.ed-consultation-card .ed-input-gray:focus {
+  background-color: #373737;
+  border-color: #9D9D9D;
+}
+
+.ed-consultation-card .ed-input-gray:focus-visible {
+  outline: 1px solid #9D9D9D;
+  outline-offset: -1px;
+}
+
+.ed-consultation-card :is(button, a):focus-visible {
   outline: 2px solid #F5F5F5;
   outline-offset: 2px;
 }
