@@ -17,7 +17,9 @@ import {
 
 const BUILTIN_IMAGES = [
   { url: 'images/director-portrait.jpg', name: '프로필 · 도연 원장 세로 화보' },
+  { url: 'images/teacher-jihee.jpg', name: '프로필 · 최지희 선생님 후굴 화보' },
   { url: 'images/teacher-sangil.jpg', name: '프로필 · 박상일 선생님 후굴 화보' },
+  { url: 'images/teacher-suye.jpg', name: '프로필 · 오수예 선생님 수련 화보' },
   { url: 'images/teacher-hyeonbi.jpg', name: '프로필 · 현비 선생님 수련 화보' },
   { url: 'images/teacher-m.jpg', name: '프로필 · M 선생님 아쉬탕가 수련' },
   { url: 'images/hero-studio-watch-removed.jpg', name: '메인 히어로 마이솔 핸즈온' },

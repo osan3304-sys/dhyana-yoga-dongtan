@@ -21,7 +21,7 @@ export function getEnv(name) {
 }
 
 export function getCmsStore() {
-  return getStore(STORE_NAME);
+  return getStore({ name: STORE_NAME, consistency: 'strong' });
 }
 
 export function sha256Hex(input) {

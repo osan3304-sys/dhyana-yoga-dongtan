@@ -121,6 +121,61 @@
     { val: 'right bottom', label: '우하' }
   ];
 
+  // ==================== 1-B. ARCHITECTURAL LINE ICON LIBRARY (24px grid, 1.7 stroke) ====================
+  const ICON_PATHS = {
+    dashboard: '<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+    teachers: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
+    stories: '<path d="M4 4h12v16H6a2 2 0 0 1-2-2z"/><path d="M16 8h4v10a2 2 0 0 1-2 2h-2"/><line x1="7.5" y1="8" x2="12.5" y2="8"/><line x1="7.5" y1="12" x2="12.5" y2="12"/><line x1="7.5" y1="16" x2="11" y2="16"/>',
+    gallery: '<rect x="3" y="3" width="18" height="18"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m21 15-5-5L5 21"/>',
+    questions: '<circle cx="12" cy="12" r="9.5"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.6-3 4.5"/><line x1="12" y1="17.6" x2="12.01" y2="17.6"/>',
+    schedule: '<rect x="3" y="4.5" width="18" height="16.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h2v2H8z"/>',
+    popup: '<rect x="3" y="4" width="18" height="16"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="16.5" y1="6.5" x2="17.5" y2="6.5"/><line x1="7" y1="13.5" x2="14" y2="13.5"/><line x1="7" y1="16.5" x2="11" y2="16.5"/>',
+    media: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.6"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><line x1="20.5" y1="20.5" x2="16" y2="16"/>',
+    plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>',
+    up: '<polyline points="18 15 12 9 6 15"/>',
+    down: '<polyline points="6 9 12 15 18 9"/>',
+    left: '<polyline points="15 18 9 12 15 6"/>',
+    right: '<polyline points="9 18 15 12 9 6"/>',
+    eye: '<path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 19.5C5.5 19.5 1.5 12 1.5 12a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.74A9.12 9.12 0 0 1 12 4.5c6.5 0 10.5 7.5 10.5 7.5a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1.5" y1="1.5" x2="22.5" y2="22.5"/>',
+    instagram: '<rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.2"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>',
+    external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
+    upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+    folder: '<path d="M3 6h6l2 2.5h10V20H3z"/>',
+    grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
+    list: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>',
+    alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    info: '<circle cx="12" cy="12" r="9.5"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+    pin: '<path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+    clock: '<circle cx="12" cy="12" r="9.5"/><polyline points="12 6.5 12 12 15.5 14"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 15"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    copy: '<rect x="9" y="9" width="13" height="13"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    tone: '<circle cx="12" cy="12" r="9.5"/><path d="M12 2.5v19"/><path d="M12 2.5a9.5 9.5 0 0 1 0 19z" fill="currentColor" stroke="none"/>',
+    zoom: '<circle cx="11" cy="11" r="7"/><line x1="20.5" y1="20.5" x2="16" y2="16"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>',
+    layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+    megaphone: '<path d="M3 11v3a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19.5 5.5a9 9 0 0 1 0 13"/>',
+    calendar: '<rect x="3" y="4.5" width="18" height="16.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    hash: '<line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/>',
+    sparkle: '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/>'
+  };
+
+  function icon(name, extraClass = '') {
+    const p = ICON_PATHS[name];
+    if (!p) return '';
+    return `<svg class="cms-svg ${extraClass}" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+  }
+
   // ==================== 2. GLOBAL RUNTIME STATE ====================
   const state = {
     authenticated: false,
@@ -154,7 +209,9 @@
     mediaTab: 'uploaded',
     mediaMaxDim: 1600,
     mediaCache: null,
-    settingsTab: 'general'
+    settingsTab: 'general',
+    teachersView: 'list',
+    teachersQuery: ''
   };
 
   // ==================== 3. UTILITIES & API CLIENT ====================
@@ -207,7 +264,7 @@
     const el = document.createElement('div');
     el.className = 'cms-toast';
     el.dataset.type = type;
-    el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+    el.innerHTML = `<span class="cms-inline-icon" style="gap:9px;align-items:flex-start;">${icon(type === 'error' ? 'alert' : 'check')}<span>${escapeHtml(message)}</span></span>`;
     stack.appendChild(el);
     setTimeout(() => {
       el.remove();
@@ -769,6 +826,14 @@
     btnVersions.hidden = !isEditable;
     mobileBar.hidden = !isEditable;
 
+    const modIconEl = document.getElementById('topbarModuleIcon');
+    if (modIconEl) modIconEl.innerHTML = icon(mod.id);
+    const btnRevert = document.getElementById('btnRevertDirty');
+    if (btnRevert) btnRevert.hidden = !(isEditable && state.isDirty);
+    btnPublish.classList.toggle('is-dirty-pulse', Boolean(isEditable && state.isDirty));
+    const mobPub = document.getElementById('btnMobilePublish');
+    if (mobPub) mobPub.classList.toggle('is-dirty-pulse', Boolean(isEditable && state.isDirty));
+
     if (!isEditable) {
       badge.dataset.state = 'clean';
       badge.textContent = '운영 정상';
@@ -805,10 +870,14 @@
                 const hasDraft =
                   (m.contentKey && state.overview?.sections?.[m.contentKey]?.hasDraft) ||
                   (m.contentKey === state.contentKey && state.hasDraft);
+                const cnt = m.contentKey ? state.overview?.sections?.[m.contentKey]?.itemCount : null;
                 return `
-                  <button type="button" class="cms-nav-item ${isActive ? 'is-active' : ''}" data-nav-mod="${m.id}">
-                    <span>${escapeHtml(m.title)}</span>
-                    ${hasDraft ? `<span class="cms-nav-draft-dot" title="임시저장 있음"></span>` : ''}
+                  <button type="button" class="cms-nav-item ${isActive ? 'is-active' : ''}" data-nav-mod="${m.id}" title="${escapeHtml(m.title)}">
+                    <span class="cms-nav-label">${icon(m.id)}<span>${escapeHtml(m.title)}</span></span>
+                    <span class="cms-nav-meta">
+                      ${cnt !== null && cnt !== undefined ? `<span class="cms-nav-count">${cnt}</span>` : ''}
+                      ${hasDraft ? `<span class="cms-nav-draft-dot" title="임시저장 있음 (미공개)"></span>` : ''}
+                    </span>
                   </button>
                 `;
               })
@@ -867,6 +936,10 @@
 
   async function handlePublishLive() {
     if (!state.contentKey || !state.workingData || state.isBusy) return;
+    if (!state.hasDraft && collectDiffEntries(state.liveData, state.workingData).length === 0) {
+      showToast('변경된 내용이 없습니다. 현재 공개본과 동일합니다.');
+      return;
+    }
     const label = CONTENT_LABELS[state.contentKey] || state.contentKey;
     const confirmed = await openConfirmModal({
       title: `${label} 실제 공개`,
@@ -938,10 +1011,11 @@
   function renderDraftBannerHtml() {
     if (!state.hasDraft) return '';
     return `
-      <div class="cms-panel" style="border-color:#141414;background:#FFFFFF;margin-bottom:16px;">
+      <div class="cms-panel" style="border-color:#FDE68A;background:#FFFBEB;margin-bottom:16px;">
         <div class="cms-panel-body" style="padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-          <div style="font-size:13px;">
-            <strong>임시저장 편집 중</strong> — 아직 실제 방문자 홈페이지에는 반영되지 않았습니다. 검토 후 우측 상단 <strong>[공개하기]</strong>를 눌러 반영하세요.
+          <div style="font-size:13px;display:flex;align-items:flex-start;gap:9px;color:#92400E;">
+            ${icon('alert')}
+            <span><strong>임시저장 편집 중</strong> — 아직 실제 방문자 홈페이지에는 반영되지 않았습니다. 검토 후 <strong>[공개하기]</strong>를 눌러 반영하세요.</span>
           </div>
           <button type="button" data-action="discard-draft" class="cms-btn cms-btn-outline cms-btn-sm">
             임시저장 취소 (현재 공개본 불러오기)
@@ -949,6 +1023,57 @@
         </div>
       </div>
     `;
+  }
+
+  function openImageLightbox(src, title = '') {
+    const overlay = document.getElementById('imageLightboxOverlay');
+    const img = document.getElementById('imageLightboxImg');
+    const ttl = document.getElementById('imageLightboxTitle');
+    if (!overlay || !img || !src) return;
+    img.src = src;
+    img.alt = title;
+    ttl.textContent = title ? `${title} · 원본 미리보기` : '이미지 원본 미리보기';
+    overlay.hidden = false;
+    const close = () => { overlay.hidden = true; };
+    document.getElementById('closeImageLightboxBtn').onclick = close;
+    overlay.onclick = (e) => { if (e.target === overlay || e.target.classList.contains('cms-modal-body')) close(); };
+  }
+
+  async function handleRevertDirty() {
+    if (!state.contentKey || !state.isDirty) return;
+    const ok = await openConfirmModal({
+      title: '수정 내용 되돌리기',
+      message: '저장하지 않은 수정 내용을 모두 취소하고 마지막 저장 상태로 되돌리시겠습니까?',
+      confirmText: '되돌리기',
+      danger: true
+    });
+    if (!ok) return;
+    state.workingData = deepClone(state.hasDraft ? state.draftData : state.liveData);
+    state.isDirty = false;
+    updateTopbarStatus();
+    renderActiveWorkspace();
+    showToast('마지막 저장 상태로 되돌렸습니다.');
+  }
+
+  function closeTopmostOverlay() {
+    const order = ['confirmModalOverlay', 'imageLightboxOverlay', 'mediaPickerOverlay', 'diffModalOverlay', 'versionDrawerOverlay', 'itemDrawerOverlay'];
+    for (const id of order) {
+      const el = document.getElementById(id);
+      if (el && !el.hidden) {
+        if (id === 'confirmModalOverlay') {
+          document.getElementById('confirmCancelBtn')?.click();
+        } else {
+          el.hidden = true;
+        }
+        return true;
+      }
+    }
+    const sb = document.getElementById('cmsSidebar');
+    if (sb?.classList.contains('is-open')) {
+      closeMobileSidebar();
+      return true;
+    }
+    return false;
   }
 
   function collectDiffEntries(beforeNode, afterNode, pathPrefix = '') {
@@ -999,23 +1124,64 @@
     const diffs = collectDiffEntries(state.liveData, state.workingData);
     overlay.hidden = false;
 
+    const FIELD_LABELS = {
+      items: '항목', nameKo: '한글 이름', nameEn: '영문 이름', bio: '한마디', instagramUrl: '인스타그램',
+      photoUrl: '프로필 사진', position: '사진 초점', monochrome: '흑백 톤', order: '순서', visible: '공개 여부',
+      published: '공개 여부', title: '제목', summary: '요약', body: '본문', image: '이미지', pcImage: 'PC 이미지',
+      mobileImage: '모바일 이미지', alt: '대체 텍스트', enabled: '사용', startDate: '시작일', endDate: '종료일',
+      linkUrl: '링크', linkText: '버튼명', label: '라벨', layoutMode: '팝업 형태', positionMode: '노출 위치',
+      dismissDays: '보지 않기 기간', showOnSubpages: '서브페이지 표시', siteTitle: '사이트 제목', metaDescription: '검색 설명',
+      metaKeywords: '검색 키워드', ogImage: '공유 이미지', ogTitle: '공유 제목', ogDescription: '공유 설명', question: '질문',
+      answer: '답변', lead: '핵심 답변', category: '분류', caption: '캡션', date: '날짜', pinned: '상단 고정',
+      hero: '메인 비주얼', philosophy: '브랜드 소개', showcase: '쇼케이스', programs: '프로그램', footer: '푸터'
+    };
+    const prettyPath = (p) => {
+      const docItems = state.workingData?.items || state.liveData?.items;
+      return String(p)
+        .split(' › ')
+        .map((seg) => {
+          const m = seg.match(/^(\w+)\[(\d+)\]$/);
+          if (m) {
+            const it = Array.isArray(docItems) ? docItems[Number(m[2]) - 1] : null;
+            const nm = it?.nameKo || it?.title || it?.question || '';
+            return `${FIELD_LABELS[m[1]] || m[1]} ${m[2]}${nm ? ` (${String(nm).slice(0, 14)})` : ''}`;
+          }
+          return FIELD_LABELS[seg] || seg;
+        })
+        .join(' › ');
+    };
+    const fmtVal = (v) => {
+      if (v === 'true') return '켜짐 (ON)';
+      if (v === 'false') return '꺼짐 (OFF)';
+      return v;
+    };
+    const isImg = (v) => /\.(jpe?g|png|webp)(\?|$)/i.test(v) || String(v).startsWith('/api/media-file/');
+
+    pubBtn.disabled = diffs.length === 0;
+
     if (diffs.length === 0) {
-      bodyEl.innerHTML = `<div class="cms-empty">현재 홈페이지에 공개된 내용과 동일합니다. (변경된 항목 없음)</div>`;
+      bodyEl.innerHTML = `
+        <div class="cms-diff-empty">
+          ${icon('check', 'cms-svg-xl')}
+          <strong>현재 홈페이지 공개본과 동일합니다</strong>
+          <p>변경된 항목이 없어 공개할 내용이 없습니다. 내용을 수정하면 이곳에서 수정 전·후를 비교할 수 있습니다.</p>
+        </div>`;
     } else {
       bodyEl.innerHTML = `
-        <p class="cms-hint" style="margin-bottom:14px;">총 <strong class="cms-tabular">${diffs.length}</strong>개 항목이 현재 공개본과 다릅니다.</p>
+        <div class="cms-diff-summary">${icon('info')}<span>총 <strong class="cms-tabular">${diffs.length}</strong>개 항목이 현재 공개본과 다릅니다. 확인 후 [이 내용으로 즉시 공개하기]를 눌러 반영하세요.</span></div>
         ${diffs
-          .map(
-            (d) => `
+          .map((d) => {
+            const kind = d.before === '(비어 있음)' ? 'add' : d.after === '(비어 있음)' ? 'del' : 'mod';
+            const kindLabel = kind === 'add' ? '추가' : kind === 'del' ? '삭제' : '수정';
+            return `
           <div class="cms-diff-item">
-            <div class="cms-diff-path">${escapeHtml(d.path)}</div>
+            <div class="cms-diff-path"><span>${escapeHtml(prettyPath(d.path))}</span><span class="cms-diff-kind" data-kind="${kind}">${kindLabel}</span></div>
             <div class="cms-diff-cols">
-              <div class="cms-diff-before"><div class="cms-hint" style="margin-bottom:4px;">현재 공개본</div>${escapeHtml(d.before)}</div>
-              <div class="cms-diff-after"><div class="cms-hint" style="margin-bottom:4px;">수정 후 편집본</div>${escapeHtml(d.after)}</div>
+              <div class="cms-diff-before"><div class="cms-hint" style="margin-bottom:4px;text-decoration:none;">현재 공개본</div>${escapeHtml(fmtVal(d.before))}${isImg(d.before) ? `<img class="cms-diff-thumb" src="${escapeHtml(d.before)}" alt="" />` : ''}</div>
+              <div class="cms-diff-after"><div class="cms-hint" style="margin-bottom:4px;">수정 후 편집본</div>${escapeHtml(fmtVal(d.after))}${isImg(d.after) ? `<img class="cms-diff-thumb" src="${escapeHtml(d.after)}" alt="" />` : ''}</div>
             </div>
-          </div>
-        `
-          )
+          </div>`;
+          })
           .join('')}
       `;
     }
@@ -1178,22 +1344,22 @@
           <!-- KPI Strip -->
           <div class="cms-kpi-grid">
             <div class="cms-kpi-cell">
-              <p class="cms-kpi-label">관리 콘텐츠 모듈</p>
+              <div class="cms-kpi-head"><p class="cms-kpi-label">관리 콘텐츠 모듈</p><span class="cms-kpi-icon">${icon('layers')}</span></div>
               <p class="cms-kpi-val">${secKeys.length}개</p>
               <p class="cms-kpi-sub">Netlify Blobs 운영 저장소</p>
             </div>
             <div class="cms-kpi-cell">
-              <p class="cms-kpi-label">미공개 임시저장</p>
+              <div class="cms-kpi-head"><p class="cms-kpi-label">미공개 임시저장</p><span class="cms-kpi-icon">${icon(draftCount > 0 ? 'alert' : 'check')}</span></div>
               <p class="cms-kpi-val">${draftCount}건</p>
               <p class="cms-kpi-sub">${draftCount > 0 ? '검토 후 공개 대기 중' : '모든 변경사항 공개 완료'}</p>
             </div>
             <div class="cms-kpi-cell">
-              <p class="cms-kpi-label">업로드 미디어</p>
+              <div class="cms-kpi-head"><p class="cms-kpi-label">업로드 미디어</p><span class="cms-kpi-icon">${icon('media')}</span></div>
               <p class="cms-kpi-val">${ov.mediaCount || 0}개</p>
               <p class="cms-kpi-sub">총 용량 ${formatBytes(ov.mediaTotalBytes || 0)}</p>
             </div>
             <div class="cms-kpi-cell">
-              <p class="cms-kpi-label">최근 관리자 활동</p>
+              <div class="cms-kpi-head"><p class="cms-kpi-label">최근 관리자 활동</p><span class="cms-kpi-icon">${icon('clock')}</span></div>
               <p class="cms-kpi-val" style="font-size:17px;line-height:1.4;">${lastLog ? escapeHtml(formatDateTime(lastLog.ts)) : '기록 없음'}</p>
               <p class="cms-kpi-sub">${lastLog ? escapeHtml(lastLog.detail || lastLog.action) : '첫 작업을 시작해 보세요'}</p>
             </div>
@@ -1206,10 +1372,38 @@
               <span class="cms-hint">콘텐츠 공개 즉시 GitHub 재배포 없이 홈페이지에 반영됩니다.</span>
             </div>
             <div class="cms-panel-body cms-grid-4">
-              <button type="button" class="cms-btn cms-btn-primary" data-jump="schedule">이번 달 시간표 이미지 교체</button>
-              <button type="button" class="cms-btn cms-btn-outline" data-jump="home">메인 홈페이지 비주얼 편집</button>
-              <button type="button" class="cms-btn cms-btn-outline" data-jump="stories">새 소식 · 공지사항 등록</button>
-              <button type="button" class="cms-btn cms-btn-outline" data-jump="gallery">갤러리 사진 다중 업로드</button>
+              <button type="button" class="cms-quick-card is-primary-card" data-jump="schedule">
+                <span class="cms-quick-icon">${icon('schedule', 'cms-svg-lg')}</span>
+                <span><span class="cms-quick-title">이번 달 시간표 교체</span><span class="cms-quick-sub">이미지 1장 업로드로 즉시 반영</span></span>
+              </button>
+              <button type="button" class="cms-quick-card" data-jump="teachers">
+                <span class="cms-quick-icon">${icon('teachers', 'cms-svg-lg')}</span>
+                <span><span class="cms-quick-title">선생님 프로필 관리</span><span class="cms-quick-sub">3:4 사진 · 한마디 · 인스타</span></span>
+              </button>
+              <button type="button" class="cms-quick-card" data-jump="stories">
+                <span class="cms-quick-icon">${icon('stories', 'cms-svg-lg')}</span>
+                <span><span class="cms-quick-title">새 소식 · 공지 등록</span><span class="cms-quick-sub">이벤트 · 워크숍 · 휴무 안내</span></span>
+              </button>
+              <button type="button" class="cms-quick-card" data-jump="popup">
+                <span class="cms-quick-icon">${icon('popup', 'cms-svg-lg')}</span>
+                <span><span class="cms-quick-title">방문자 팝업 설정</span><span class="cms-quick-sub">기간 · 위치 · N일간 보지 않기</span></span>
+              </button>
+              <button type="button" class="cms-quick-card" data-jump="home">
+                <span class="cms-quick-icon">${icon('home', 'cms-svg-lg')}</span>
+                <span><span class="cms-quick-title">메인 비주얼 편집</span><span class="cms-quick-sub">실시간 미리보기 편집기</span></span>
+              </button>
+              <button type="button" class="cms-quick-card" data-jump="gallery">
+                <span class="cms-quick-icon">${icon('gallery', 'cms-svg-lg')}</span>
+                <span><span class="cms-quick-title">갤러리 사진 업로드</span><span class="cms-quick-sub">여러 장 끌어다 놓기</span></span>
+              </button>
+              <button type="button" class="cms-quick-card" data-jump="settings" data-set-tab="seo">
+                <span class="cms-quick-icon">${icon('search', 'cms-svg-lg')}</span>
+                <span><span class="cms-quick-title">검색 노출 · SEO 메타</span><span class="cms-quick-sub">네이버 · 구글 · 카톡 공유</span></span>
+              </button>
+              <button type="button" class="cms-quick-card" data-jump="settings" data-set-tab="general">
+                <span class="cms-quick-icon">${icon('pin', 'cms-svg-lg')}</span>
+                <span><span class="cms-quick-title">연락처 · 오시는 길</span><span class="cms-quick-sub">운영시간 · 주차 안내</span></span>
+              </button>
             </div>
           </div>
 
@@ -1376,12 +1570,12 @@
       <div class="cms-visual-split">
         <div class="cms-preview-stage">
           <div class="cms-preview-toolbar">
-            <div class="cms-tabs">
-              <button type="button" class="cms-tab ${state.activeHomeViewport === 'pc' ? 'is-active' : ''}" data-vp="pc">PC (100%)</button>
-              <button type="button" class="cms-tab ${state.activeHomeViewport === 'tablet' ? 'is-active' : ''}" data-vp="tablet">태블릿 (768px)</button>
-              <button type="button" class="cms-tab ${state.activeHomeViewport === 'mobile' ? 'is-active' : ''}" data-vp="mobile">모바일 (390px)</button>
+            <div class="cms-tabs cms-tabs-scroll">
+              <button type="button" class="cms-tab ${state.activeHomeViewport === 'pc' ? 'is-active' : ''}" data-vp="pc">PC<span class="cms-hide-xs"> (100%)</span></button>
+              <button type="button" class="cms-tab ${state.activeHomeViewport === 'tablet' ? 'is-active' : ''}" data-vp="tablet">태블릿<span class="cms-hide-xs"> (768px)</span></button>
+              <button type="button" class="cms-tab ${state.activeHomeViewport === 'mobile' ? 'is-active' : ''}" data-vp="mobile">모바일<span class="cms-hide-xs"> (390px)</span></button>
             </div>
-            <button type="button" id="btnReloadPreview" class="cms-btn cms-btn-ghost cms-btn-sm">미리보기 새로고침</button>
+            <button type="button" id="btnReloadPreview" class="cms-btn cms-btn-ghost cms-btn-sm" title="미리보기 새로고침">${icon('history')}<span class="cms-hide-xs">새로고침</span></button>
           </div>
           <div class="cms-viewport-Wrap">
             <iframe id="homePreviewIframe" src="index.html?preview=1" data-vp="${state.activeHomeViewport}" class="cms-preview-iframe" title="실시간 홈페이지 미리보기"></iframe>
@@ -2162,7 +2356,7 @@
     return m ? `@${m[1]}` : norm;
   }
 
-  function renderTeachersModule(ws) {
+  function renderTeachersModuleLegacy(ws) {
     const doc = state.workingData;
     doc.items = Array.isArray(doc.items) ? doc.items : [];
     doc.items.sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
@@ -2322,6 +2516,231 @@
     });
   }
 
+  function renderTeachersModule(ws) {
+    const doc = state.workingData;
+    doc.items = Array.isArray(doc.items) ? doc.items : [];
+    doc.items.sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+    doc.items.forEach((item, idx) => {
+      item.order = idx + 1;
+    });
+
+    const activeCount = doc.items.filter((x) => x.visible !== false).length;
+    const q = state.teachersQuery.trim().toLowerCase();
+    const matches = (t) =>
+      !q || `${t.nameKo || ''} ${t.nameEn || ''} ${t.bio || ''} ${t.instagramUrl || ''}`.toLowerCase().includes(q);
+    const list = doc.items.map((t, idx) => ({ t, idx })).filter(({ t }) => matches(t));
+    const isGrid = state.teachersView === 'grid';
+
+    const rowHtml = ({ t: item, idx }) => {
+      const photo = item.photoUrl || item.image || 'images/director-portrait.jpg';
+      const pos = item.position || 'center top';
+      const mono = item.monochrome !== false;
+      const instaHref = normalizeClientInstagramUrl(item.instagramUrl);
+      const instaLabel = extractInstagramDisplayHandle(item.instagramUrl);
+      const vis = item.visible !== false;
+      return `
+        <tr class="${vis ? '' : 'is-row-muted'}">
+          <td class="cms-tabular cms-col-nowrap"><strong style="font-size:14px;">${String(item.order).padStart(2, '0')}</strong></td>
+          <td>
+            <div class="cms-thumb-3x4" data-tch-zoom="${idx}" title="클릭하여 원본 크게 보기">
+              <img src="${escapeHtml(photo)}" alt="${escapeHtml(item.nameKo || '')}" loading="lazy" style="object-position:${escapeHtml(pos)};${mono ? 'filter:grayscale(1);' : ''}" />
+            </div>
+          </td>
+          <td class="cms-m-grow">
+            <span class="cms-name-ko">${escapeHtml(item.nameKo || '')}</span>
+            <span class="cms-name-en">${escapeHtml(String(item.nameEn || '').toUpperCase())}</span>
+          </td>
+          <td class="cms-bio-cell cms-m-full">${escapeHtml(item.bio || '—')}</td>
+          <td class="cms-col-nowrap">
+            ${
+              instaHref
+                ? `<a href="${escapeHtml(instaHref)}" target="_blank" rel="noopener noreferrer" class="cms-insta-pill" title="${escapeHtml(instaHref)}">${icon('instagram')}<span class="cms-insta-pill-handle">${escapeHtml(instaLabel)}</span></a>`
+                : `<span class="cms-tag cms-tag-muted">${icon('eyeOff')}미입력</span>`
+            }
+          </td>
+          <td class="cms-col-nowrap">
+            <button type="button" class="cms-tone-btn" data-tch-tone="${idx}" title="흑백 / 컬러 전환">
+              <span class="cms-tone-dot ${mono ? '' : 'is-color'}"></span>${mono ? '흑백' : '컬러'}
+            </button>
+          </td>
+          <td class="cms-m-footer">
+            <label class="cms-toggle" title="홈페이지 노출">
+              <input type="checkbox" data-tch-vis="${idx}" ${vis ? 'checked' : ''} />
+              <span class="cms-toggle-track"></span>
+              <span>${vis ? '공개' : '숨김'}</span>
+            </label>
+            <div class="cms-row-gap">
+              <button type="button" class="cms-btn cms-btn-outline cms-btn-icon" data-tch-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="위로 이동" aria-label="위로 이동">${icon('up')}</button>
+              <button type="button" class="cms-btn cms-btn-outline cms-btn-icon" data-tch-dn="${idx}" ${idx === doc.items.length - 1 ? 'disabled' : ''} title="아래로 이동" aria-label="아래로 이동">${icon('down')}</button>
+              <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-tch-edit="${idx}">${icon('edit')}<span>수정</span></button>
+              <button type="button" class="cms-btn cms-btn-danger cms-btn-icon" data-tch-del="${idx}" title="삭제" aria-label="삭제">${icon('trash')}</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    };
+
+    const cardHtml = ({ t: item, idx }) => {
+      const photo = item.photoUrl || item.image || 'images/director-portrait.jpg';
+      const pos = item.position || 'center top';
+      const mono = item.monochrome !== false;
+      const vis = item.visible !== false;
+      const instaHref = normalizeClientInstagramUrl(item.instagramUrl);
+      return `
+        <article class="cms-tch-card ${vis ? '' : 'is-hidden-card'}" data-tch-edit="${idx}">
+          <div class="cms-tch-card-photo">
+            <img src="${escapeHtml(photo)}" alt="${escapeHtml(item.nameKo || '')}" loading="lazy" style="object-position:${escapeHtml(pos)};${mono ? 'filter:grayscale(1);' : ''}" />
+            <span class="cms-tch-card-badge">${String(item.order).padStart(2, '0')}${vis ? '' : ` · ${icon('eyeOff')} 숨김`}</span>
+            <span class="cms-tch-card-edit-hint">${icon('edit')} 클릭하여 편집</span>
+          </div>
+          <div style="padding-top:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div style="display:flex;align-items:baseline;gap:9px;min-width:0;">
+              <strong style="font-size:17px;font-weight:600;letter-spacing:-0.02em;white-space:nowrap;">${escapeHtml(item.nameKo || '')}</strong>
+              <span style="font-size:11.5px;font-weight:500;color:#767676;letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(String(item.nameEn || '').toUpperCase())}</span>
+            </div>
+            ${instaHref ? `<span style="color:#767676;display:inline-flex;">${icon('instagram')}</span>` : ''}
+          </div>
+          ${item.bio ? `<p style="margin:7px 0 0;font-size:13.5px;color:#525252;line-height:1.6;word-break:keep-all;">${escapeHtml(item.bio)}</p>` : ''}
+        </article>
+      `;
+    };
+
+    ws.innerHTML = `
+      ${renderDraftBannerHtml()}
+      <div class="cms-panel">
+        <div class="cms-panel-header">
+          <div style="min-width:0;">
+            <h2 class="cms-panel-title cms-inline-icon">${icon('teachers')}<span>선생님 프로필 <span class="cms-tabular">${doc.items.length}</span>명</span>
+              <span class="cms-tag cms-tag-live" style="margin-left:4px;">${icon('eye')}공개 ${activeCount}</span>
+              ${doc.items.length - activeCount > 0 ? `<span class="cms-tag cms-tag-muted">${icon('eyeOff')}숨김 ${doc.items.length - activeCount}</span>` : ''}
+            </h2>
+            <p class="cms-hint" style="margin-top:4px;">3:4 세로형 에디토리얼 그리드로 <code>teachers.html</code>에 노출됩니다. 사진을 누르면 원본을 크게 볼 수 있습니다.</p>
+          </div>
+          <button type="button" id="btnAddTeacher" class="cms-btn cms-btn-primary">${icon('plus')}<span>새 선생님 등록</span></button>
+        </div>
+
+        <div class="cms-panel-subbar">
+          <div class="cms-search-wrap">
+            ${icon('search')}
+            <input type="search" id="tchSearchInput" value="${escapeHtml(state.teachersQuery)}" placeholder="이름 · 한마디 · 인스타 검색" class="cms-input cms-input-search" />
+          </div>
+          <div class="cms-row-gap">
+            <div class="cms-tabs">
+              <button type="button" class="cms-tab cms-inline-icon ${!isGrid ? 'is-active' : ''}" data-tch-view="list">${icon('list')}<span>목록</span></button>
+              <button type="button" class="cms-tab cms-inline-icon ${isGrid ? 'is-active' : ''}" data-tch-view="grid">${icon('grid')}<span>실제 화면 미리보기</span></button>
+            </div>
+            <a href="teachers.html" target="_blank" rel="noopener noreferrer" class="cms-btn cms-btn-ghost cms-btn-sm" title="공개 페이지 열기">${icon('external')}<span class="cms-hide-xs">페이지</span></a>
+          </div>
+        </div>
+
+        ${
+          doc.items.length === 0
+            ? `<div class="cms-empty" style="border:0;">${icon('teachers', 'cms-svg-xl')}<p style="margin:10px 0 0;">등록된 선생님이 없습니다. [새 선생님 등록]을 눌러 프로필을 추가해 보세요.</p></div>`
+            : list.length === 0
+              ? `<div class="cms-empty" style="border:0;">"${escapeHtml(state.teachersQuery)}" 검색 결과가 없습니다.</div>`
+              : isGrid
+                ? `<div class="cms-teachers-preview-grid">${list.filter(({ t }) => t.visible !== false || true).map(cardHtml).join('')}</div>`
+                : `<div class="cms-table-wrap">
+                    <table class="cms-table cms-table-responsive">
+                      <thead>
+                        <tr>
+                          <th style="width:56px;">순서</th>
+                          <th style="width:72px;">사진</th>
+                          <th style="width:150px;">이름</th>
+                          <th>한마디 수련 메시지</th>
+                          <th style="width:170px;">인스타그램</th>
+                          <th style="width:80px;">톤</th>
+                          <th style="width:270px;">노출 · 정렬 · 관리</th>
+                        </tr>
+                      </thead>
+                      <tbody>${list.map(rowHtml).join('')}</tbody>
+                    </table>
+                  </div>`
+        }
+      </div>
+    `;
+
+    const discardBtn = ws.querySelector('[data-action="discard-draft"]');
+    if (discardBtn) discardBtn.onclick = handleDiscardDraft;
+
+    ws.querySelector('#btnAddTeacher').onclick = () => openTeacherDrawer(-1);
+
+    const searchInp = ws.querySelector('#tchSearchInput');
+    searchInp.oninput = () => {
+      state.teachersQuery = searchInp.value;
+      const caret = searchInp.selectionStart;
+      renderTeachersModule(ws);
+      const again = ws.querySelector('#tchSearchInput');
+      again.focus();
+      try { again.setSelectionRange(caret, caret); } catch (_) {}
+    };
+
+    ws.querySelectorAll('[data-tch-view]').forEach((btn) => {
+      btn.onclick = () => {
+        state.teachersView = btn.dataset.tchView;
+        renderTeachersModule(ws);
+      };
+    });
+
+    ws.querySelectorAll('[data-tch-zoom]').forEach((el) => {
+      el.onclick = () => {
+        const t = doc.items[Number(el.dataset.tchZoom)];
+        openImageLightbox(t?.photoUrl || t?.image, `${t?.nameKo || ''} ${t?.nameEn || ''}`.trim());
+      };
+    });
+
+    ws.querySelectorAll('[data-tch-tone]').forEach((btn) => {
+      btn.onclick = () => {
+        const t = doc.items[Number(btn.dataset.tchTone)];
+        t.monochrome = t.monochrome === false;
+        markDirty();
+        renderTeachersModule(ws);
+      };
+    });
+
+    ws.querySelectorAll('[data-tch-vis]').forEach((chk) => {
+      chk.onchange = () => {
+        doc.items[Number(chk.dataset.tchVis)].visible = chk.checked;
+        markDirty();
+        renderTeachersModule(ws);
+      };
+    });
+
+    const move = (i, dir) => {
+      const j = i + dir;
+      if (j < 0 || j >= doc.items.length) return;
+      [doc.items[i], doc.items[j]] = [doc.items[j], doc.items[i]];
+      doc.items.forEach((t, k) => { t.order = k + 1; });
+      markDirty();
+      renderTeachersModule(ws);
+    };
+    ws.querySelectorAll('[data-tch-up]').forEach((btn) => { btn.onclick = () => move(Number(btn.dataset.tchUp), -1); });
+    ws.querySelectorAll('[data-tch-dn]').forEach((btn) => { btn.onclick = () => move(Number(btn.dataset.tchDn), 1); });
+
+    ws.querySelectorAll('[data-tch-edit]').forEach((el) => {
+      el.onclick = () => openTeacherDrawer(Number(el.dataset.tchEdit));
+    });
+
+    ws.querySelectorAll('[data-tch-del]').forEach((btn) => {
+      btn.onclick = async () => {
+        const idx = Number(btn.dataset.tchDel);
+        const target = doc.items[idx];
+        const ok = await openConfirmModal({
+          title: '선생님 프로필 삭제',
+          message: `"${target?.nameKo || ''} (${target?.nameEn || ''})" 선생님 프로필을 삭제하시겠습니까?\n삭제 후 [공개하기]를 눌러야 실제 홈페이지에 반영됩니다.`,
+          confirmText: '삭제',
+          danger: true
+        });
+        if (!ok) return;
+        doc.items.splice(idx, 1);
+        doc.items.forEach((t, i) => { t.order = i + 1; });
+        markDirty();
+        renderTeachersModule(ws);
+        showToast('목록에서 삭제되었습니다. [공개하기]를 누르면 사이트에 반영됩니다.');
+      };
+    });
+  }
+
   function openTeacherDrawer(index) {
     const doc = state.workingData;
     const isNew = index < 0;
@@ -2349,8 +2768,22 @@
     titleEl.textContent = isNew ? '새 선생님 프로필 등록' : `${draftT.nameKo} 선생님 프로필 편집`;
     overlay.hidden = false;
 
-    const close = () => {
+    const initialSnapshot = JSON.stringify(draftT);
+    const forceClose = () => {
       overlay.hidden = true;
+    };
+    const close = async () => {
+      try { syncInputsBeforeRerender(); } catch (_) {}
+      if (JSON.stringify(draftT) !== initialSnapshot) {
+        const ok = await openConfirmModal({
+          title: '저장하지 않은 프로필 수정',
+          message: '입력한 내용이 아직 반영되지 않았습니다.\n반영하지 않고 닫으시겠습니까?',
+          confirmText: '닫기',
+          danger: true
+        });
+        if (!ok) return;
+      }
+      forceClose();
     };
     closeBtn.onclick = close;
     overlay.onclick = (e) => {
@@ -2380,8 +2813,8 @@
               <div class="cms-stack-sm" style="flex:1;min-width:200px;">
                 <div class="cms-row-gap" style="flex-wrap:wrap;">
                   <input type="file" id="drTchFileInput" accept="image/jpeg,image/png,image/webp" hidden />
-                  <button type="button" id="drTchUploadBtn" class="cms-btn cms-btn-primary cms-btn-sm">프로필 사진 업로드</button>
-                  <button type="button" id="drTchPickBtn" class="cms-btn cms-btn-outline cms-btn-sm">미디어 보관함 선택</button>
+                  <button type="button" id="drTchUploadBtn" class="cms-btn cms-btn-primary cms-btn-sm">${icon('upload')}<span>사진 업로드</span></button>
+                  <button type="button" id="drTchPickBtn" class="cms-btn cms-btn-outline cms-btn-sm">${icon('folder')}<span>보관함 선택</span></button>
                 </div>
 
                 <p class="cms-hint cms-mono" style="word-break:break-all;">${escapeHtml(draftT.photoUrl || '')}</p>
@@ -2542,7 +2975,7 @@
 
     footerEl.innerHTML = `
       <button type="button" id="drTchCancel" class="cms-btn cms-btn-outline">취소</button>
-      <button type="button" id="drTchApply" class="cms-btn cms-btn-primary">${isNew ? '선생님 추가' : '수정 적용'}</button>
+      <button type="button" id="drTchApply" class="cms-btn cms-btn-primary">${icon('check')}<span>${isNew ? '선생님 추가' : '수정 적용'}</span></button>
     `;
 
     footerEl.querySelector('#drTchCancel').onclick = close;
@@ -2573,7 +3006,7 @@
         t.order = i + 1;
       });
 
-      close();
+      forceClose();
       markDirty();
       renderActiveWorkspace();
       showToast(`${draftT.nameKo} (${draftT.nameEn}) 프로필이 반영되었습니다. [공개하기]를 눌러 저장하세요.`);
@@ -3601,15 +4034,18 @@
         <!-- Left: 1:1 Popup Preview -->
         <div class="cms-panel" style="background:#EAEAEA;">
           <div class="cms-panel-header" style="background:#FFFFFF;">
-            <h2 class="cms-panel-title">메인 레이어 팝업 실시간 미리보기</h2>
-            <span class="cms-tag ${pop.enabled ? 'cms-tag-dark' : ''}">${escapeHtml(periodStatus)}</span>
+            <h2 class="cms-panel-title cms-inline-icon">${icon('eye')}<span>팝업 미리보기</span></h2>
+            <div class="cms-row-gap">
+              <span class="cms-tag ${pop.enabled ? (periodStatus.startsWith('현재') ? 'cms-tag-live' : 'cms-tag-amber') : 'cms-tag-muted'}">${escapeHtml(periodStatus)}</span>
+              <a href="index.html?popupPreview=1" target="_blank" rel="noopener noreferrer" class="cms-btn cms-btn-outline cms-btn-sm" title="현재 공개된 팝업을 실제 홈페이지에서 강제로 띄워 확인합니다">${icon('external')}<span>실제 화면 확인</span></a>
+            </div>
           </div>
           <div class="cms-panel-body" style="display:flex;justify-content:center;padding:36px 20px;">
             <div style="width:100%;max-width:420px;background:#FFFFFF;border:1px solid #141414;">
-              <div id="pvPopImgWrap" style="background:#111111;max-height:260px;overflow:hidden;${pop.image ? '' : 'display:none;'}">
-                <img id="pvPopImg" src="${escapeHtml(pop.image || '')}" alt="" style="width:100%;max-height:260px;object-fit:cover;display:block;${pop.monochrome ? 'filter:grayscale(1);' : ''}" />
+              <div id="pvPopImgWrap" style="background:#111111;overflow:hidden;${pop.image && (pop.layoutMode || 'card') !== 'text' ? '' : 'display:none;'}${(pop.layoutMode || 'card') === 'image' ? 'max-height:520px;' : 'max-height:260px;'}">
+                <img id="pvPopImg" src="${escapeHtml(pop.image || '')}" alt="" style="width:100%;${(pop.layoutMode || 'card') === 'image' ? 'max-height:520px;object-fit:contain;' : 'max-height:260px;object-fit:cover;'}display:block;${pop.monochrome ? 'filter:grayscale(1);' : ''}" />
               </div>
-              <div style="padding:24px;" class="cms-stack-sm">
+              <div style="padding:24px;${(pop.layoutMode || 'card') === 'image' && pop.image ? 'display:none;' : ''}" class="cms-stack-sm">
                 <p id="pvPopLabel" style="margin:0;font-size:10.5px;font-weight:700;letter-spacing:0.2em;color:#767676;text-transform:uppercase;">${escapeHtml(pop.label || 'NOTICE')}</p>
                 <h3 id="pvPopTitle" style="margin:0;font-size:20px;font-weight:700;color:#111111;line-height:1.35;">${escapeHtml(pop.title || '')}</h3>
                 <p id="pvPopBody" style="margin:0;font-size:13.5px;color:#525252;line-height:1.75;white-space:pre-line;">${escapeHtml(pop.body || '')}</p>
@@ -3618,7 +4054,7 @@
                 </div>
               </div>
               <div style="border-top:1px solid #E2E2E2;background:#F6F6F6;padding:11px 18px;display:flex;align-items:center;justify-content:space-between;font-size:12px;">
-                <span id="pvPopDismiss" style="color:#666666;${pop.dismissTodayEnabled === false ? 'visibility:hidden;' : ''}">오늘 하루 보지 않기</span>
+                <span id="pvPopDismiss" style="color:#666666;${pop.dismissTodayEnabled === false ? 'visibility:hidden;' : ''}">${(Number(pop.dismissDays) || 1) === 1 ? '오늘 하루 보지 않기' : `${Number(pop.dismissDays)}일간 보지 않기`}</span>
                 <strong style="color:#111111;">닫기</strong>
               </div>
             </div>
@@ -3651,9 +4087,46 @@
               <label class="cms-toggle">
                 <input type="checkbox" id="popDismissChk" ${pop.dismissTodayEnabled !== false ? 'checked' : ''} />
                 <span class="cms-toggle-track"></span>
-                <span>「오늘 하루 보지 않기」 기능 사용</span>
+                <span>「N일간 보지 않기」 사용</span>
               </label>
-              <button type="button" id="btnResetPopupId" class="cms-btn cms-btn-outline cms-btn-sm" title="새 공지로 교체할 때 누르면 기존에 닫았던 방문자에게도 다시 노출됩니다.">새 팝업 ID 발급</button>
+              <div class="cms-row-gap">
+                <select id="popDismissDays" class="cms-select" style="height:32px;width:auto;font-size:12.5px;" ${pop.dismissTodayEnabled === false ? 'disabled' : ''}>
+                  ${[1, 3, 7].map((d) => `<option value="${d}" ${(Number(pop.dismissDays) || 1) === d ? 'selected' : ''}>${d === 1 ? '오늘 하루' : `${d}일간`}</option>`).join('')}
+                </select>
+                <button type="button" id="btnResetPopupId" class="cms-btn cms-btn-outline cms-btn-sm" title="새 공지로 교체할 때 누르면 기존에 닫았던 방문자에게도 다시 노출됩니다.">${icon('sparkle')}<span>새 팝업 ID</span></button>
+              </div>
+            </div>
+
+            <div class="cms-field">
+              <label class="cms-label"><span class="cms-label-icon-wrap">${icon('layers')}<span>팝업 형태</span></span></label>
+              <div class="cms-tabs">
+                ${[
+                  { v: 'card', l: '이미지 + 텍스트', i: 'popup' },
+                  { v: 'image', l: '이미지 포스터형', i: 'gallery' },
+                  { v: 'text', l: '텍스트 공지형', i: 'stories' }
+                ].map((o) => `<button type="button" class="cms-tab cms-inline-icon ${(pop.layoutMode || 'card') === o.v ? 'is-active' : ''}" data-pop-layout="${o.v}">${icon(o.i)}<span>${o.l}</span></button>`).join('')}
+              </div>
+            </div>
+
+            <div class="cms-field">
+              <label class="cms-label"><span class="cms-label-icon-wrap">${icon('pin')}<span>노출 위치</span></span></label>
+              <div class="cms-tabs">
+                ${[
+                  { v: 'center', l: '화면 중앙 (모달)' },
+                  { v: 'bottom-right', l: '우측 하단 플로팅' },
+                  { v: 'bottom-left', l: '좌측 하단 플로팅' }
+                ].map((o) => `<button type="button" class="cms-tab ${(pop.positionMode || 'center') === o.v ? 'is-active' : ''}" data-pop-pos="${o.v}">${o.l}</button>`).join('')}
+              </div>
+              <p class="cms-hint">플로팅형은 화면을 가리지 않아 방문자 이탈이 적습니다. 모바일에서는 하단 전체 폭으로 표시됩니다.</p>
+            </div>
+
+            <div class="cms-row-between" style="padding:10px 12px;background:#FAFAFA;border:1px solid #E2E2E2;">
+              <label class="cms-toggle">
+                <input type="checkbox" id="popSubpagesChk" ${pop.showOnSubpages ? 'checked' : ''} />
+                <span class="cms-toggle-track"></span>
+                <span>서브페이지에도 표시</span>
+              </label>
+              <span class="cms-hint">선생님·소식·갤러리·FAQ</span>
             </div>
 
             <div id="popImgMount"></div>
@@ -3730,9 +4203,21 @@
     ws.querySelector('#popEndDate').onchange = (e) => { pop.endDate = e.target.value; markDirty(); renderPopupModule(ws); };
     ws.querySelector('#popDismissChk').onchange = (e) => {
       pop.dismissTodayEnabled = e.target.checked;
-      ws.querySelector('#pvPopDismiss').style.visibility = e.target.checked ? 'visible' : 'hidden';
       markDirty();
+      renderPopupModule(ws);
     };
+    ws.querySelector('#popDismissDays').onchange = (e) => {
+      pop.dismissDays = Number(e.target.value) || 1;
+      markDirty();
+      renderPopupModule(ws);
+    };
+    ws.querySelectorAll('[data-pop-layout]').forEach((btn) => {
+      btn.onclick = () => { pop.layoutMode = btn.dataset.popLayout; markDirty(); renderPopupModule(ws); };
+    });
+    ws.querySelectorAll('[data-pop-pos]').forEach((btn) => {
+      btn.onclick = () => { pop.positionMode = btn.dataset.popPos; markDirty(); renderPopupModule(ws); };
+    });
+    ws.querySelector('#popSubpagesChk').onchange = (e) => { pop.showOnSubpages = e.target.checked; markDirty(); };
     ws.querySelector('#btnResetPopupId').onclick = () => {
       pop.id = `popup-${Date.now()}`;
       markDirty();
@@ -3929,13 +4414,223 @@
   }
 
   // ==================== 15. MODULE 9: SETTINGS, MIGRATION & AUDIT ====================
+  // ==================== 15-A. SEO META & SEARCH VISIBILITY TAB ====================
+  function renderSeoSettingsTab(stage, st) {
+    const base = String(st.canonicalBaseUrl || window.location.origin).replace(/\/+$/, '');
+    const host = base.replace(/^https?:\/\//, '');
+    const absImg = (u) => (!u ? '' : /^https?:\/\//i.test(u) ? u : `${base}/${String(u).replace(/^\/+/, '')}`);
+
+    const counterHtml = (id, len, min, max) => {
+      const tone = len === 0 ? '#B91C1C' : len < min ? '#B45309' : len > max ? '#B91C1C' : '#15803D';
+      return `<span id="${id}" class="cms-tabular" style="font-size:11.5px;font-weight:700;color:${tone};">${len}자 · 권장 ${min}~${max}자</span>`;
+    };
+
+    const checks = () => {
+      const t = String(st.siteTitle || '');
+      const d = String(st.metaDescription || '');
+      const kw = String(st.metaKeywords || '').split(',').map((x) => x.trim()).filter(Boolean);
+      return [
+        { ok: t.length >= 15 && t.length <= 60, warn: t.length > 0, label: `사이트 제목 길이 (${t.length}자)` },
+        { ok: d.length >= 70 && d.length <= 160, warn: d.length > 0, label: `검색 설명 길이 (${d.length}자)` },
+        { ok: /동탄/.test(t + d), warn: false, label: '지역 키워드 "동탄" 포함' },
+        { ok: /요가/.test(t + d), warn: false, label: '업종 키워드 "요가" 포함' },
+        { ok: kw.length >= 3, warn: kw.length > 0, label: `검색 키워드 ${kw.length}개` },
+        { ok: Boolean(st.ogImage), warn: false, label: '카톡·SNS 공유 이미지' },
+        { ok: Boolean(st.naverSiteVerification), warn: false, label: '네이버 서치어드바이저 인증' },
+        { ok: st.robotsAllow !== false, warn: false, label: '검색엔진 수집 허용' }
+      ];
+    };
+
+    const checkListHtml = () =>
+      checks()
+        .map(
+          (c) => `<div class="cms-seo-check-item"><span class="cms-seo-check-dot ${c.ok ? 'is-ok' : c.warn ? 'is-warn' : ''}"></span><span>${escapeHtml(c.label)}</span></div>`
+        )
+        .join('');
+
+    stage.innerHTML = `
+      <div class="cms-stack">
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <h2 class="cms-panel-title cms-inline-icon">${icon('search')}<span>검색 결과 · 카카오톡 공유 미리보기</span></h2>
+              <p class="cms-hint" style="margin-top:4px;">입력 즉시 네이버·구글 검색 결과와 카카오톡 링크 공유 카드 모양을 미리 확인할 수 있습니다.</p>
+            </div>
+            <span id="seoScoreTag" class="cms-tag"></span>
+          </div>
+          <div class="cms-panel-body cms-stack">
+            <div class="cms-seo-preview-grid">
+              <div class="cms-stack-sm">
+                <span class="cms-label"><span class="cms-label-icon-wrap">${icon('globe')}<span>네이버 · 구글 검색 결과</span></span></span>
+                <div class="cms-serp-box">
+                  <p class="cms-serp-site">${icon('globe')}<span>${escapeHtml(host)}</span></p>
+                  <p class="cms-serp-title" id="serpTitle">${escapeHtml(st.siteTitle || '사이트 제목을 입력하세요')}</p>
+                  <p class="cms-serp-desc" id="serpDesc">${escapeHtml(st.metaDescription || '검색 결과에 표시될 설명을 입력하세요.')}</p>
+                </div>
+              </div>
+              <div class="cms-stack-sm">
+                <span class="cms-label"><span class="cms-label-icon-wrap">${icon('megaphone')}<span>카카오톡 · SNS 공유 카드</span></span></span>
+                <div class="cms-og-card">
+                  <div class="cms-og-card-img"><img id="ogPvImg" src="${escapeHtml(st.ogImage || '')}" alt="" /></div>
+                  <div class="cms-og-card-body">
+                    <p class="cms-og-card-title" id="ogPvTitle">${escapeHtml(st.ogTitle || st.siteTitle || '')}</p>
+                    <p class="cms-og-card-desc" id="ogPvDesc">${escapeHtml(st.ogDescription || st.metaDescription || '')}</p>
+                    <p class="cms-og-card-host">${escapeHtml(host)}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <span class="cms-label" style="margin-bottom:8px;"><span class="cms-label-icon-wrap">${icon('check')}<span>검색 최적화 자동 점검</span></span></span>
+              <div class="cms-seo-check-list" id="seoCheckList">${checkListHtml()}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <h2 class="cms-panel-title cms-inline-icon">${icon('hash')}<span>기본 메타 정보 (메인 페이지)</span></h2>
+          </div>
+          <div class="cms-panel-body cms-stack">
+            <div class="cms-field">
+              <label class="cms-label"><span>사이트 제목 (Title)</span>${counterHtml('cntTitle', String(st.siteTitle || '').length, 15, 60)}</label>
+              <input type="text" data-seo="siteTitle" value="${escapeHtml(st.siteTitle || '')}" maxlength="90" class="cms-input" placeholder="예: 디야나요가 동탄점 · 동탄역 아쉬탕가 마이솔 · 하타요가" />
+              <p class="cms-hint">브라우저 탭과 검색 결과 제목으로 표시됩니다. 앞부분에 핵심 키워드(동탄 요가)를 두면 좋습니다.</p>
+            </div>
+            <div class="cms-field">
+              <label class="cms-label"><span>검색 설명 (Description)</span>${counterHtml('cntDesc', String(st.metaDescription || '').length, 70, 160)}</label>
+              <textarea data-seo="metaDescription" rows="3" maxlength="220" class="cms-textarea">${escapeHtml(st.metaDescription || '')}</textarea>
+            </div>
+            <div class="cms-field">
+              <label class="cms-label"><span>검색 키워드 (쉼표로 구분)</span><span class="cms-hint">네이버 참고용</span></label>
+              <input type="text" data-seo="metaKeywords" value="${escapeHtml(st.metaKeywords || '')}" class="cms-input" placeholder="동탄 요가, 동탄역 요가, 동탄 마이솔" />
+            </div>
+          </div>
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <h2 class="cms-panel-title cms-inline-icon">${icon('megaphone')}<span>카카오톡 · SNS 공유 설정</span></h2>
+            <span class="cms-hint">비워두면 위 제목·설명이 그대로 사용됩니다.</span>
+          </div>
+          <div class="cms-panel-body cms-stack">
+            <div class="cms-grid-2">
+              <div class="cms-field">
+                <label class="cms-label">공유 제목 (og:title)</label>
+                <input type="text" data-seo="ogTitle" value="${escapeHtml(st.ogTitle || '')}" class="cms-input" placeholder="(비우면 사이트 제목 사용)" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">공유 설명 (og:description)</label>
+                <input type="text" data-seo="ogDescription" value="${escapeHtml(st.ogDescription || '')}" class="cms-input" placeholder="(비우면 검색 설명 사용)" />
+              </div>
+            </div>
+            <div class="cms-field">
+              <label class="cms-label"><span>공유 대표 이미지 (권장 1200×630)</span></label>
+              <div class="cms-row-gap" style="flex-wrap:wrap;">
+                <input type="text" data-seo="ogImage" value="${escapeHtml(st.ogImage || '')}" class="cms-input cms-mono" style="flex:1;min-width:200px;" />
+                <button type="button" id="btnPickOgImage" class="cms-btn cms-btn-outline cms-btn-sm">${icon('folder')}<span>이미지 선택</span></button>
+              </div>
+              <p class="cms-hint">카카오톡은 공유 미리보기를 캐시하므로, 변경 후에는 카카오 개발자 도구의 “공유 디버거”에서 캐시 초기화가 필요할 수 있습니다.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <h2 class="cms-panel-title cms-inline-icon">${icon('shield')}<span>검색엔진 등록 · 수집 설정</span></h2>
+          </div>
+          <div class="cms-panel-body cms-stack">
+            <div class="cms-field">
+              <label class="cms-label">대표 도메인 (Canonical)</label>
+              <input type="url" data-seo="canonicalBaseUrl" value="${escapeHtml(st.canonicalBaseUrl || '')}" class="cms-input cms-mono" placeholder="https://dhyana-dongtan.netlify.app" />
+              <p class="cms-hint">개인 도메인을 연결하면 여기에 입력하세요. 모든 페이지의 대표 주소와 사이트맵이 이 도메인으로 맞춰집니다.</p>
+            </div>
+            <div class="cms-grid-2">
+              <div class="cms-field">
+                <label class="cms-label">네이버 사이트 인증 코드</label>
+                <input type="text" data-seo="naverSiteVerification" value="${escapeHtml(st.naverSiteVerification || '')}" class="cms-input cms-mono" placeholder="naver-site-verification content 값" />
+                <p class="cms-hint">네이버 서치어드바이저 → HTML 태그 방식의 content 값만 붙여 넣으세요.</p>
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">구글 사이트 인증 코드</label>
+                <input type="text" data-seo="googleSiteVerification" value="${escapeHtml(st.googleSiteVerification || '')}" class="cms-input cms-mono" placeholder="google-site-verification content 값" />
+                <p class="cms-hint">Google Search Console → HTML 태그 방식의 content 값</p>
+              </div>
+            </div>
+            <div class="cms-row-between" style="padding:12px 14px;background:#FAFAFA;border:1px solid #E3E3E0;">
+              <label class="cms-toggle">
+                <input type="checkbox" id="seoRobotsChk" ${st.robotsAllow !== false ? 'checked' : ''} />
+                <span class="cms-toggle-track"></span>
+                <span>검색엔진 수집 허용 (index, follow)</span>
+              </label>
+              <div class="cms-row-gap">
+                <a href="sitemap.xml" target="_blank" rel="noopener noreferrer" class="cms-btn cms-btn-ghost cms-btn-sm">${icon('external')}<span>sitemap.xml</span></a>
+                <a href="robots.txt" target="_blank" rel="noopener noreferrer" class="cms-btn cms-btn-ghost cms-btn-sm">${icon('external')}<span>robots.txt</span></a>
+              </div>
+            </div>
+            <div class="cms-row-gap" style="flex-wrap:wrap;">
+              <a href="https://searchadvisor.naver.com/" target="_blank" rel="noopener noreferrer" class="cms-btn cms-btn-outline cms-btn-sm">${icon('external')}<span>네이버 서치어드바이저</span></a>
+              <a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer" class="cms-btn cms-btn-outline cms-btn-sm">${icon('external')}<span>Google Search Console</span></a>
+              <a href="https://developers.kakao.com/tool/debugger/sharing" target="_blank" rel="noopener noreferrer" class="cms-btn cms-btn-outline cms-btn-sm">${icon('external')}<span>카카오 공유 디버거</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const refreshPreview = () => {
+      stage.querySelector('#serpTitle').textContent = st.siteTitle || '사이트 제목을 입력하세요';
+      stage.querySelector('#serpDesc').textContent = st.metaDescription || '검색 결과에 표시될 설명을 입력하세요.';
+      stage.querySelector('#ogPvTitle').textContent = st.ogTitle || st.siteTitle || '';
+      stage.querySelector('#ogPvDesc').textContent = st.ogDescription || st.metaDescription || '';
+      stage.querySelector('#ogPvImg').src = st.ogImage || '';
+      stage.querySelector('#seoCheckList').innerHTML = checkListHtml();
+      const list = checks();
+      const okCnt = list.filter((c) => c.ok).length;
+      const tag = stage.querySelector('#seoScoreTag');
+      tag.className = `cms-tag ${okCnt >= 7 ? 'cms-tag-live' : okCnt >= 5 ? 'cms-tag-amber' : 'cms-tag-danger'}`;
+      tag.textContent = `점검 ${okCnt} / ${list.length}`;
+      const t = String(st.siteTitle || '').length;
+      const d = String(st.metaDescription || '').length;
+      stage.querySelector('#cntTitle').outerHTML = counterHtml('cntTitle', t, 15, 60);
+      stage.querySelector('#cntDesc').outerHTML = counterHtml('cntDesc', d, 70, 160);
+    };
+
+    stage.querySelectorAll('[data-seo]').forEach((el) => {
+      el.oninput = () => {
+        st[el.dataset.seo] = el.value;
+        markDirty();
+        refreshPreview();
+      };
+    });
+    stage.querySelector('#seoRobotsChk').onchange = (e) => {
+      st.robotsAllow = e.target.checked;
+      markDirty();
+      refreshPreview();
+    };
+    stage.querySelector('#btnPickOgImage').onclick = () => {
+      openMediaPicker({
+        maxDim: 1600,
+        onSelect: (url) => {
+          st.ogImage = url;
+          stage.querySelector('[data-seo="ogImage"]').value = url;
+          markDirty();
+          refreshPreview();
+        }
+      });
+    };
+    refreshPreview();
+    void absImg;
+  }
+
   function renderSettingsModule(ws) {
     const st = state.workingData;
     const tabs = [
-      { id: 'general', label: '기본 정보 · 오시는 길' },
-      { id: 'links', label: 'SNS · 예약 · 회원 앱 링크' },
-      { id: 'migration', label: '버전 복원 · 클라이언트 이관' },
-      { id: 'audit', label: '보안 작업 이력' }
+      { id: 'general', label: '기본 정보 · 오시는 길', ic: 'pin' },
+      { id: 'seo', label: '검색 노출 · SEO 메타', ic: 'search' },
+      { id: 'links', label: 'SNS · 예약 · 앱 링크', ic: 'link' },
+      { id: 'migration', label: '버전 복원 · 이관', ic: 'history' },
+      { id: 'audit', label: '보안 작업 이력', ic: 'shield' }
     ];
 
     ws.innerHTML = `
@@ -3945,8 +4640,8 @@
           ${tabs
             .map(
               (t) => `
-            <button type="button" class="cms-tab ${state.settingsTab === t.id ? 'is-active' : ''}" data-stab="${t.id}">
-              ${escapeHtml(t.label)}
+            <button type="button" class="cms-tab cms-inline-icon ${state.settingsTab === t.id ? 'is-active' : ''}" data-stab="${t.id}">
+              ${icon(t.ic)}<span>${escapeHtml(t.label)}</span>
             </button>
           `
             )
@@ -3973,23 +4668,13 @@
       stage.innerHTML = `
         <div class="cms-panel">
           <div class="cms-panel-header">
-            <h2 class="cms-panel-title">브랜드 메타 · 연락처 · 오시는 길 공통 정보</h2>
+            <h2 class="cms-panel-title cms-inline-icon">${icon('pin')}<span>연락처 · 오시는 길 공통 정보</span></h2>
+            <span class="cms-hint">메인·서브페이지 푸터와 오시는 길에 공통 적용됩니다.</span>
           </div>
           <div class="cms-panel-body cms-stack">
-            <div class="cms-grid-2">
-              <div class="cms-field">
-                <label class="cms-label">헤더 브랜드 워드마크</label>
-                <input type="text" data-st="siteName" value="${escapeHtml(st.siteName || '')}" class="cms-input" />
-              </div>
-              <div class="cms-field">
-                <label class="cms-label">브라우저 타이틀 (SEO)</label>
-                <input type="text" data-st="siteTitle" value="${escapeHtml(st.siteTitle || '')}" class="cms-input" />
-              </div>
-            </div>
-
             <div class="cms-field">
-              <label class="cms-label">기본 메타 설명 (Description)</label>
-              <textarea data-st="metaDescription" rows="2" class="cms-textarea">${escapeHtml(st.metaDescription || '')}</textarea>
+              <label class="cms-label">헤더 브랜드 워드마크</label>
+              <input type="text" data-st="siteName" value="${escapeHtml(st.siteName || '')}" class="cms-input" />
             </div>
 
             <div class="cms-grid-3">
@@ -4046,6 +4731,8 @@
           </div>
         </div>
       `;
+    } else if (state.settingsTab === 'seo') {
+      renderSeoSettingsTab(stage, st);
     } else if (state.settingsTab === 'links') {
       stage.innerHTML = `
         <div class="cms-panel">
@@ -4435,7 +5122,13 @@
     document.getElementById('btnPublishLive').onclick = handlePublishLive;
     document.getElementById('btnOpenDiff').onclick = openDiffModal;
     document.getElementById('btnOpenVersions').onclick = () => openVersionDrawer(state.contentKey);
+    const revertBtn = document.getElementById('btnRevertDirty');
+    if (revertBtn) revertBtn.onclick = handleRevertDirty;
 
+    // ESC closes topmost overlay / drawer / mobile sidebar
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeTopmostOverlay();
+    });
     document.getElementById('btnMobileDraft').onclick = handleSaveDraft;
     document.getElementById('btnMobilePublish').onclick = handlePublishLive;
     document.getElementById('btnMobileVersions').onclick = () => openVersionDrawer(state.contentKey);

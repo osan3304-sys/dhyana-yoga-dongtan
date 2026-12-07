@@ -19,6 +19,7 @@ const STATIC_FILES = [
   'subpages.js',
   'motion.js',
   'cms-client.js',
+  'popup-widget.js',
   'admin.js',
   'robots.txt',
   'sitemap.xml'

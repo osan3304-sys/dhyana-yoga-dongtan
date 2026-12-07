@@ -65,6 +65,10 @@
     if (settings.siteTitle && !isPreviewIframe) {
       document.title = settings.siteTitle;
     }
+    if (settings.metaDescription && !isPreviewIframe) {
+      const md = document.querySelector('meta[name="description"]');
+      if (md) md.setAttribute('content', settings.metaDescription);
+    }
     if (settings.addressLine) {
       window.__dhyanaCurrentAddress = settings.addressLine;
     }
@@ -438,8 +442,19 @@
   }
 
   function applyPopup(popup, { forceShow = false } = {}) {
+    if (!popup) return;
+    // Prefer shared layout-aware widget (card / image / text · center / bottom floating · N-day dismiss)
+    if (window.DaramPopup && typeof window.DaramPopup.render === 'function') {
+      const legacy = document.getElementById('daramMainPopup');
+      if (legacy) {
+        legacy.classList.add('hidden');
+        legacy.classList.remove('flex');
+      }
+      window.DaramPopup.render(popup, { forceShow });
+      return;
+    }
     const modal = document.getElementById('daramMainPopup');
-    if (!modal || !popup) return;
+    if (!modal) return;
 
     const closePopup = () => {
       modal.classList.add('hidden');
@@ -536,6 +551,9 @@
   function applyBundle(bundle, opts = {}) {
     if (!bundle) return;
     currentBundle = bundle;
+    if (!opts.forcePopup && !isPreviewIframe && new URLSearchParams(window.location.search).get('popupPreview') === '1') {
+      opts = { ...opts, forcePopup: true };
+    }
     if (bundle.settings) applySettings(bundle.settings);
     if (bundle.home) applyHome(bundle.home, bundle.stories);
     if (bundle.schedule) applySchedule(bundle.schedule);

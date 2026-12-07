@@ -2,14 +2,14 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <title>DARAM CMS 1.0 — 디야나요가 동탄점 관리자</title>
   <link rel="icon" type="image/png" sizes="64x64" href="/images/dhyana-favicon.png" />
 
   <!-- Pretendard Variable Font -->
   <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="admin.css?v=2" />
+  <link rel="stylesheet" href="admin.css?v=4" />
 </head>
 <body>
 
@@ -24,16 +24,27 @@
       <!-- Standard Login Form -->
       <form id="loginForm" class="cms-login-form" autocomplete="on">
         <div class="cms-field">
-          <label for="loginId" class="cms-label">관리자 아이디</label>
+          <label for="loginId" class="cms-label">
+            <span class="cms-label-icon-wrap">
+              <svg class="cms-svg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span>관리자 아이디</span>
+            </span>
+          </label>
           <input type="text" id="loginId" name="username" autocomplete="username" required placeholder="관리자 ID 입력" class="cms-input" />
         </div>
         <div class="cms-field">
-          <label for="loginPassword" class="cms-label">비밀번호</label>
+          <label for="loginPassword" class="cms-label">
+            <span class="cms-label-icon-wrap">
+              <svg class="cms-svg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="0"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>비밀번호</span>
+            </span>
+          </label>
           <input type="password" id="loginPassword" name="password" autocomplete="current-password" required placeholder="비밀번호 입력" class="cms-input" />
         </div>
         <p id="loginErrorMsg" class="cms-error-msg" hidden></p>
         <button type="submit" id="loginSubmitBtn" class="cms-btn cms-btn-primary cms-btn-block">
-          관리자 로그인
+          <svg class="cms-svg" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          <span>관리자 로그인</span>
         </button>
       </form>
 
@@ -60,8 +71,14 @@
       </div>
 
       <div class="cms-gate-footer">
-        <a href="index.html" target="_blank" rel="noopener noreferrer">홈페이지 바로가기 ↗</a>
-        <span>보안 쿠키 인증 (HttpOnly · SameSite=Strict)</span>
+        <a href="index.html" target="_blank" rel="noopener noreferrer" class="cms-inline-icon">
+          <svg class="cms-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span>홈페이지 바로가기 ↗</span>
+        </a>
+        <span class="cms-inline-icon">
+          <svg class="cms-svg" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>HttpOnly 보안 인증</span>
+        </span>
       </div>
     </div>
   </div>
@@ -72,32 +89,48 @@
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebarBackdrop" class="cms-sidebar-backdrop" hidden></div>
 
-    <!-- ZONE 1: Left Fixed Dark Sidebar (248px, #141414) -->
+    <!-- ZONE 1: Left Fixed Dark Sidebar (268px, #141414) -->
     <aside id="cmsSidebar" class="cms-sidebar" aria-label="관리자 메뉴">
       <div class="cms-sidebar-header">
         <a href="#/dashboard" class="cms-sidebar-logo-link" aria-label="DARAM CMS 1.0 대시보드">
           <img src="images/daram-cms-logo.png" alt="DARAM CMS 1.0" class="cms-sidebar-logo" />
         </a>
-        <button type="button" id="closeSidebarMobileBtn" class="cms-icon-btn cms-mobile-only" aria-label="메뉴 닫기">✕</button>
+        <button type="button" id="closeSidebarMobileBtn" class="cms-icon-btn cms-mobile-only" aria-label="메뉴 닫기">
+          <svg class="cms-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
 
       <div class="cms-sidebar-site">
         <span class="cms-site-dot"></span>
         <span class="cms-site-name">디야나요가 동탄점</span>
+        <span class="cms-site-ed">LIVE</span>
       </div>
 
       <nav id="cmsNavGroups" class="cms-nav" aria-label="모듈 내비게이션">
-        <!-- Populated dynamically from DARAM_MODULES registry -->
+        <!-- Populated dynamically from DARAM_MODULES registry with icons -->
       </nav>
 
       <div class="cms-sidebar-footer">
+        <div class="cms-sidebar-shortcut-hint">
+          <span>단축키</span>
+          <span><kbd>Ctrl</kbd>+<kbd>S</kbd> 임시저장 · <kbd>Esc</kbd> 닫기</span>
+        </div>
         <a href="index.html" target="_blank" rel="noopener noreferrer" class="cms-sidebar-ext">
-          <span>실제 홈페이지 열기</span>
-          <span>↗</span>
+          <span class="cms-inline-icon">
+            <svg class="cms-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>실제 홈페이지 열기</span>
+          </span>
+          <svg class="cms-svg" viewBox="0 0 24 24"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
         </a>
         <div class="cms-sidebar-account">
-          <span id="adminActorLabel" class="cms-actor-id">admin</span>
-          <button type="button" id="logoutBtn" class="cms-logout-btn">로그아웃</button>
+          <span class="cms-actor-wrap">
+            <svg class="cms-svg" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span id="adminActorLabel" class="cms-actor-id">admin</span>
+          </span>
+          <button type="button" id="logoutBtn" class="cms-logout-btn cms-inline-icon">
+            <svg class="cms-svg" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>로그아웃</span>
+          </button>
         </div>
       </div>
     </aside>
@@ -105,44 +138,73 @@
     <!-- MAIN COLUMN (ZONE 2 + ZONE 3) -->
     <div class="cms-main-col">
 
-      <!-- ZONE 2: Sticky Context Action Bar (60px, #FFFFFF, 1px solid #E2E2E2) -->
+      <!-- ZONE 2: Sticky Context Action Bar (62px, #FFFFFF, 1px solid #E3E3E0) -->
       <header class="cms-topbar">
         <div class="cms-topbar-left">
           <button type="button" id="openSidebarMobileBtn" class="cms-mobile-menu-btn cms-mobile-only" aria-label="메뉴 열기">
-            <span></span><span></span>
+            <svg class="cms-svg" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
           </button>
           <div class="cms-title-wrap">
+            <span id="topbarModuleIcon" class="cms-topbar-mod-icon" aria-hidden="true"></span>
             <h1 id="topbarTitle" class="cms-page-title">대시보드</h1>
             <span id="topbarStatusBadge" class="cms-status-badge" data-state="clean">공개됨</span>
           </div>
         </div>
 
         <div id="topbarActions" class="cms-topbar-actions">
-          <button type="button" id="btnOpenVersions" class="cms-btn cms-btn-ghost" hidden>버전 복원</button>
-          <button type="button" id="btnOpenDiff" class="cms-btn cms-btn-ghost" hidden>전후 비교</button>
-          <a id="btnPreviewSite" href="index.html" target="_blank" rel="noopener noreferrer" class="cms-btn cms-btn-outline">홈페이지 보기 ↗</a>
-          <button type="button" id="btnSaveDraft" class="cms-btn cms-btn-outline" hidden>임시저장</button>
-          <button type="button" id="btnPublishLive" class="cms-btn cms-btn-primary" hidden>공개하기</button>
+          <button type="button" id="btnRevertDirty" class="cms-btn cms-btn-ghost cms-btn-sm" hidden title="저장 전 수정 내용을 되돌립니다">
+            <svg class="cms-svg" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            <span>되돌리기</span>
+          </button>
+          <button type="button" id="btnOpenVersions" class="cms-btn cms-btn-ghost" hidden>
+            <svg class="cms-svg" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 15"/></svg>
+            <span>버전 복원</span>
+          </button>
+          <button type="button" id="btnOpenDiff" class="cms-btn cms-btn-ghost" hidden>
+            <svg class="cms-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="18"/><rect x="14" y="3" width="7" height="18"/></svg>
+            <span class="cms-hide-xs">전후 비교</span><span class="cms-show-xs">비교</span>
+          </button>
+          <a id="btnPreviewSite" href="index.html" target="_blank" rel="noopener noreferrer" class="cms-btn cms-btn-outline">
+            <svg class="cms-svg" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            <span class="cms-hide-xs">홈페이지 보기</span><span class="cms-show-xs">사이트</span>
+          </a>
+          <button type="button" id="btnSaveDraft" class="cms-btn cms-btn-outline" hidden>
+            <svg class="cms-svg" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            <span>임시저장</span>
+          </button>
+          <button type="button" id="btnPublishLive" class="cms-btn cms-btn-primary" hidden>
+            <svg class="cms-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>공개하기</span>
+          </button>
         </div>
       </header>
 
-      <!-- ZONE 3: Modular Workspace (#F6F6F6) -->
+      <!-- ZONE 3: Modular Workspace (#F5F5F4) -->
       <main id="cmsWorkspace" class="cms-workspace">
         <!-- Active module renders here -->
       </main>
 
-      <!-- Mobile Sticky Bottom Action Bar (< 1024px, shown on editable modules) -->
+      <!-- Mobile/Tablet Sticky Bottom Action Bar (<= 1080px, shown on editable modules) -->
       <div id="mobileActionBar" class="cms-mobile-actionbar" hidden>
-        <button type="button" id="btnMobileVersions" class="cms-btn cms-btn-ghost">복원</button>
-        <button type="button" id="btnMobileDraft" class="cms-btn cms-btn-outline">임시저장</button>
-        <button type="button" id="btnMobilePublish" class="cms-btn cms-btn-primary">공개하기</button>
+        <button type="button" id="btnMobileVersions" class="cms-btn cms-btn-outline">
+          <svg class="cms-svg" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 15"/></svg>
+          <span>복원</span>
+        </button>
+        <button type="button" id="btnMobileDraft" class="cms-btn cms-btn-outline">
+          <svg class="cms-svg" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+          <span>임시저장</span>
+        </button>
+        <button type="button" id="btnMobilePublish" class="cms-btn cms-btn-primary">
+          <svg class="cms-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>공개하기</span>
+        </button>
       </div>
     </div>
   </div>
 
   <!-- ==================== 3. SHARED REUSABLE PRIMITIVE OVERLAYS ==================== -->
 
-  <!-- Slide-Over Item Editor Drawer (Used by STORIES & QUESTIONS) -->
+  <!-- Slide-Over Item Editor Drawer (Used by TEACHERS, STORIES & QUESTIONS) -->
   <div id="itemDrawerOverlay" class="cms-overlay" hidden>
     <div class="cms-drawer">
       <div class="cms-drawer-header">
@@ -173,6 +235,19 @@
         <button type="button" id="closeMediaPickerBtn" class="cms-close-btn">닫기 ✕</button>
       </div>
       <div id="mediaPickerBody" class="cms-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Full-Size Image Lightbox Preview Modal -->
+  <div id="imageLightboxOverlay" class="cms-overlay cms-overlay-center" hidden>
+    <div class="cms-modal cms-modal-lg" style="background:#141414;border-color:#2C2C2C;color:#FFFFFF;">
+      <div class="cms-drawer-header" style="border-bottom-color:#2C2C2C;">
+        <h2 id="imageLightboxTitle" class="cms-drawer-title" style="color:#FFFFFF;font-size:14px;">이미지 원본 미리보기</h2>
+        <button type="button" id="closeImageLightboxBtn" class="cms-close-btn" style="color:#FFFFFF;border-color:#444444;">닫기 ✕</button>
+      </div>
+      <div class="cms-modal-body" style="display:flex;align-items:center;justify-content:center;background:#0D0D0D;padding:20px;">
+        <img id="imageLightboxImg" src="" alt="" style="max-width:100%;max-height:72dvh;object-fit:contain;display:block;" />
+      </div>
     </div>
   </div>
 
@@ -210,6 +285,6 @@
   <!-- Toast Stack -->
   <div id="cmsToastStack" class="cms-toast-stack" aria-live="polite"></div>
 
-  <script src="admin.js?v=2"></script>
+  <script src="admin.js?v=4"></script>
 </body>
 </html>
