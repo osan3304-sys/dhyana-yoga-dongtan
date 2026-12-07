@@ -660,6 +660,18 @@ document.addEventListener('DOMContentLoaded', () => {
       monochrome: true,
       order: 6,
       visible: true
+    },
+    {
+      id: 'teacher-m',
+      nameKo: '엠',
+      nameEn: 'M',
+      bio: '감각을 안으로 거두고 호흡에 머무는 아쉬탕가 수련',
+      instagramUrl: 'https://www.instagram.com/pratyahara.ms/',
+      photoUrl: 'images/teacher-m.jpg',
+      position: 'center top',
+      monochrome: true,
+      order: 7,
+      visible: true
     }
   ];
 

@@ -74,16 +74,16 @@
       "visible": true
     },
     {
-      "id": "teacher-m-pending",
-      "nameKo": "M쌤 (가칭)",
-      "nameEn": "PENDING",
-      "bio": "프로필 확인 후 공개 예정입니다",
-      "instagramUrl": "",
-      "photoUrl": "images/concierge-tea.jpg",
-      "position": "center center",
+      "id": "teacher-m",
+      "nameKo": "엠",
+      "nameEn": "M",
+      "bio": "감각을 안으로 거두고 호흡에 머무는 아쉬탕가 수련",
+      "instagramUrl": "https://www.instagram.com/pratyahara.ms/",
+      "photoUrl": "images/teacher-m.jpg",
+      "position": "center top",
       "monochrome": true,
       "order": 7,
-      "visible": false
+      "visible": true
     }
   ]
 }
