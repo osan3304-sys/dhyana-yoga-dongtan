@@ -314,6 +314,26 @@ img {
   font-weight: 300;
 }
 
+/* iOS can add native date field padding outside its declared width. */
+#conciergeDate {
+  display: block;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 1023px) {
+  #conciergeDate {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  #conciergeDate::-webkit-date-and-time-value {
+    min-height: 1.5em;
+    text-align: left;
+  }
+}
+
 .ed-input-hairline {
   width: 100%;
   border-radius: 0px;
