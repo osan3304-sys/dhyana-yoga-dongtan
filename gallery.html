@@ -180,14 +180,19 @@
       </button>
     </div>
 
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-white/15">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/15">
       <div>
         <p id="lightboxTitle" class="text-xs font-bold tracking-[0.16em] uppercase text-white/60"></p>
         <p id="lightboxCaption" class="text-sm font-light text-white/90 mt-0.5"></p>
       </div>
-      <div class="flex sm:hidden items-center gap-2 self-end">
-        <button type="button" onclick="document.getElementById('prevLightboxBtn')?.click()" class="px-4 py-2 border border-white/25 text-xs tracking-[0.14em]">PREV</button>
-        <button type="button" onclick="document.getElementById('nextLightboxBtn')?.click()" class="px-4 py-2 border border-white/25 text-xs tracking-[0.14em]">NEXT</button>
+      <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
+        <div class="flex sm:hidden items-center gap-2">
+          <button type="button" onclick="document.getElementById('prevLightboxBtn')?.click()" class="px-4 py-2 border border-white/25 text-xs tracking-[0.14em] text-white/85 hover:border-white hover:text-white transition-colors">PREV</button>
+          <button type="button" onclick="document.getElementById('nextLightboxBtn')?.click()" class="px-4 py-2 border border-white/25 text-xs tracking-[0.14em] text-white/85 hover:border-white hover:text-white transition-colors">NEXT</button>
+        </div>
+        <button type="button" onclick="document.getElementById('closeLightboxBtn')?.click()" class="px-5 py-2 border border-white/65 text-xs font-bold tracking-[0.14em] text-white hover:bg-white hover:text-[#0B0B0B] transition-colors cursor-pointer">
+          닫기
+        </button>
       </div>
     </div>
   </div>
