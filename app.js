@@ -58,8 +58,11 @@ document.addEventListener('DOMContentLoaded', () => {
       image: 'images/mysore-adjust.jpg',
       imagePosition: 'center 48%',
       alt: '디야나요가 동탄점 원장님의 1:1 핸즈온 정렬 교정 수련 장면',
-      description:
-        '역동적인 호흡과 빈야사 흐름의 아쉬탕가 레드, 새벽의 고요한 실천 아비야사(ABHYĀSA)로 몸의 중심과 에너지를 깨웁니다.',
+      description: [
+        '역동적인 호흡과 빈야사 흐름의 아쉬탕가 레드,',
+        '새벽의 고요한 실천 아비야사(ABHYĀSA)로',
+        '몸의 중심과 에너지를 깨웁니다.',
+      ].join('\n'),
       highlights: [
         '인지(정렬/균형): 수 10:00 · 화 21:10 — 척추와 관절의 바른 쓰임과 힘의 방향을 명료하게 익힙니다.',
         '아쉬탕가 레드: 화·금 10:00 · 수 19:00 · 목 19:30(90분) — 호흡과 움직임의 리듬 속에서 에너지를 깨웁니다.',
@@ -330,9 +333,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ${item.schedule}
           </span>
         </div>
-        <p class="text-[13.5px] font-light text-[#525252] leading-[1.75] mt-3">
-          ${item.description}
-        </p>
+        <p class="mt-3 whitespace-pre-line text-[13.5px] font-light leading-[1.75] text-[#525252] lg:text-sm lg:font-normal lg:leading-[1.7] lg:tracking-normal lg:text-[#4A4A4A] lg:subpixel-antialiased">${item.description}</p>
       </article>
     `
       )
