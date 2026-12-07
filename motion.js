@@ -1,7 +1,7 @@
 /* ==========================================================================
    DHYANA_YOGA — Signature Breath Motion System
    · PC: Lenis inertia scroll (slow exhale glide) + hero / story parallax
-   · Mobile: native touch scroll, reveal choreography only (60fps friendly)
+   · Mobile: native touch scroll, text reveals and fades
    · prefers-reduced-motion: everything off
    ========================================================================== */
 (function () {
@@ -113,10 +113,17 @@
     header.appendChild(line);
   }
 
-  var heroImg = document.querySelector('[data-hero-img]');
-  var heroContent = document.querySelector('[data-hero-content]');
-  var heroCue = document.querySelector('[data-hero-cue]');
-  var heroSection = heroImg ? heroImg.closest('section') : null;
+  var heroes = [];
+  document.querySelectorAll('[data-hero-img]').forEach(function (img) {
+    var section = img.closest('section');
+    if (!section) return;
+    heroes.push({
+      section: section,
+      img: img,
+      content: section.querySelector('[data-hero-content]'),
+      cue: section.querySelector('[data-hero-cue]'),
+    });
+  });
   var parallaxEls = Array.prototype.slice.call(document.querySelectorAll('[data-parallax]'));
 
   var ticking = false;
@@ -133,27 +140,23 @@
       line.style.transform = 'scaleX(' + p.toFixed(4) + ')';
     }
 
-    // Hero: deep entrance — image sinks & scales, words exhale away
-    if (heroSection) {
-      var h = heroSection.offsetHeight || vh;
-      if (y < h * 1.1) {
-        var hp = Math.min(1, Math.max(0, y / h));
-        if (desktop && heroImg) {
-          heroImg.style.translate = '0 ' + (y * 0.28).toFixed(1) + 'px';
-          heroImg.style.scale = (1.04 + hp * 0.06).toFixed(4);
-        } else if (heroImg) {
-          heroImg.style.translate = '';
-          heroImg.style.scale = '';
-        }
-        if (heroContent) {
-          heroContent.style.opacity = Math.max(0, 1 - hp * 1.5).toFixed(3);
-          heroContent.style.translate = '0 ' + (-hp * (desktop ? 48 : 24)).toFixed(1) + 'px';
-        }
-        if (heroCue) heroCue.style.opacity = Math.max(0, 1 - hp * 3).toFixed(3);
-      }
-    }
+    // Hero exit: the image drifts and scales while the text lifts and fades.
+    heroes.forEach(function (hero) {
+      var box = hero.section.getBoundingClientRect();
+      if (box.bottom <= 0 || box.top >= vh) return;
 
-    // Parallax depth (stories: desktop only; showcase: all, softened on mobile)
+      var progress = Math.max(0, -box.top / box.height);
+      hero.img.style.translate = desktop ? '0 ' + (progress * box.height * 0.28).toFixed(1) + 'px' : '';
+      hero.img.style.scale = desktop ? (1.04 + progress * 0.06).toFixed(4) : '';
+
+      if (hero.content) {
+        hero.content.style.opacity = Math.max(0, 1 - progress * 1.5).toFixed(3);
+        hero.content.style.translate = '0 ' + (-progress * (desktop ? 48 : 24)).toFixed(1) + 'px';
+      }
+      if (hero.cue) hero.cue.style.opacity = Math.max(0, 1 - progress * 3).toFixed(3);
+    });
+
+    // Parallax depth for story images
     parallaxEls.forEach(function (el) {
       var desktopOnly = el.hasAttribute('data-parallax-desktop');
       if (desktopOnly && !desktop) { el.style.translate = ''; return; }
