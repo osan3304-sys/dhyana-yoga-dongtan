@@ -873,21 +873,38 @@ img {
 
 
 /* ==========================================================================
-   SMOOTH SUBPAGE TRANSITIONS (Cross-Document View Transitions + Soft Fade)
+   SMOOTH SUBPAGE TRANSITIONS (Cross-Document View Transitions + Soft Breath)
    ========================================================================== */
 @view-transition {
   navigation: auto;
 }
-::view-transition-old(root),
+#siteHeader {
+  view-transition-name: site-header;
+}
+::view-transition-old(root) {
+  animation: edVtOut 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 ::view-transition-new(root) {
-  animation-duration: 0.42s;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation: edVtIn 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+::view-transition-old(site-header),
+::view-transition-new(site-header) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+@keyframes edVtOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes edVtIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes edPageEnter {
   from {
     opacity: 0;
-    translate: 0 8px;
+    translate: 0 12px;
   }
   to {
     opacity: 1;
@@ -896,19 +913,22 @@ img {
 }
 
 .motion-on main {
-  animation: edPageEnter 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: edPageEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-body.ed-page-leave {
+body.ed-page-leave main,
+body.ed-page-leave footer {
   opacity: 0;
-  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  translate: 0 -6px;
+  transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), translate 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .motion-on main {
     animation: none !important;
   }
-  body.ed-page-leave {
+  body.ed-page-leave main,
+  body.ed-page-leave footer {
     transition: none !important;
   }
 }

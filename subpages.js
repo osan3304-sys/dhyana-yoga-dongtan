@@ -58,7 +58,12 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', closeMenuOverlay);
   });
   document.querySelectorAll('.overlay-nav-link').forEach((link) => {
-    link.addEventListener('click', closeMenuOverlay);
+    link.addEventListener('click', () => {
+      const href = link.getAttribute('href') || '';
+      if (href.startsWith('#') || link.getAttribute('aria-current') === 'page') {
+        closeMenuOverlay();
+      }
+    });
   });
 
   function escapeHtml(str) {

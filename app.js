@@ -250,7 +250,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.querySelectorAll('.overlay-nav-link').forEach((link) => {
-    link.addEventListener('click', () => closeAllOverlays());
+    link.addEventListener('click', () => {
+      const href = link.getAttribute('href') || '';
+      if (href.startsWith('#')) closeAllOverlays();
+    });
   });
 
   // Programs Overlay Preview Switcher (EDITION Destinations Style)

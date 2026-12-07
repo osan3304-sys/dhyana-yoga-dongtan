@@ -234,6 +234,6 @@
     document.body.classList.add('ed-page-leave');
     setTimeout(function () {
       window.location.href = url.href;
-    }, 220);
+    }, 320);
   });
 })();
