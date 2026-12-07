@@ -314,6 +314,35 @@ img {
   font-weight: 300;
 }
 
+/* Dark palette for the consultation form and its receipt. */
+.ed-consultation-card {
+  background-color: #202020;
+  border-color: #393939;
+  color: #F5F5F5;
+  color-scheme: dark;
+}
+
+.ed-consultation-card .ed-input-gray {
+  background-color: #323232;
+  border-color: #6E6E6E;
+  color: inherit;
+}
+
+.ed-consultation-card .ed-input-gray::placeholder {
+  color: #C2C2C2;
+  opacity: 1;
+}
+
+.ed-consultation-card .ed-input-gray:focus {
+  background-color: #3C3C3C;
+  border-color: #F5F5F5;
+}
+
+.ed-consultation-card :is(.ed-input-gray, button, a):focus-visible {
+  outline: 2px solid #F5F5F5;
+  outline-offset: 2px;
+}
+
 /* iOS can add native date field padding outside its declared width. */
 #conciergeDate {
   display: block;
