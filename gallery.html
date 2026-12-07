@@ -160,39 +160,41 @@
   </main>
 
   <!-- ==================== FULLSCREEN MONOCHROME LIGHTBOX ==================== -->
-  <div id="galleryLightbox" class="fixed inset-0 z-50 hidden flex-col justify-between bg-[#0B0B0B]/95 backdrop-blur-md text-white p-5 sm:p-8">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-3 text-[11px] font-bold tracking-[0.2em] uppercase text-white/70">
-        <span id="lightboxCounter" class="text-white">01 / 11</span>
-      </div>
-      <button id="closeLightboxBtn" type="button" aria-label="닫기" class="w-10 h-10 border border-white/25 flex items-center justify-center text-white hover:bg-white hover:text-black transition-colors cursor-pointer">
-        <i data-lucide="x" class="w-5 h-5 stroke-[1.5]"></i>
-      </button>
-    </div>
-
-    <div class="relative flex-1 flex items-center justify-center my-4 min-h-0">
-      <button id="prevLightboxBtn" type="button" aria-label="이전 사진" class="hidden sm:flex absolute left-0 z-10 w-11 h-11 border border-white/25 bg-black/50 items-center justify-center text-white hover:bg-white hover:text-black transition-colors cursor-pointer">
-        <i data-lucide="chevron-left" class="w-5 h-5"></i>
-      </button>
-      <img id="lightboxImg" src="" alt="" class="max-h-[72vh] max-w-full sm:max-w-[82vw] object-contain select-none" />
-      <button id="nextLightboxBtn" type="button" aria-label="다음 사진" class="hidden sm:flex absolute right-0 z-10 w-11 h-11 border border-white/25 bg-black/50 items-center justify-center text-white hover:bg-white hover:text-black transition-colors cursor-pointer">
-        <i data-lucide="chevron-right" class="w-5 h-5"></i>
-      </button>
-    </div>
-
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/15">
-      <div>
-        <p id="lightboxTitle" class="text-xs font-bold tracking-[0.16em] uppercase text-white/60"></p>
-        <p id="lightboxCaption" class="text-sm font-light text-white/90 mt-0.5"></p>
-      </div>
-      <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
-        <div class="flex sm:hidden items-center gap-2">
-          <button type="button" onclick="document.getElementById('prevLightboxBtn')?.click()" class="px-4 py-2 border border-white/25 text-xs tracking-[0.14em] text-white/85 hover:border-white hover:text-white transition-colors">PREV</button>
-          <button type="button" onclick="document.getElementById('nextLightboxBtn')?.click()" class="px-4 py-2 border border-white/25 text-xs tracking-[0.14em] text-white/85 hover:border-white hover:text-white transition-colors">NEXT</button>
+  <div id="galleryLightbox" class="fixed inset-0 z-50 hidden flex-col bg-[#0B0B0B]/96 backdrop-blur-md text-white px-5 sm:px-10 lg:px-14 py-5 sm:py-7">
+    <div class="max-w-[1440px] w-full mx-auto flex-1 flex flex-col justify-between min-h-0">
+      <div class="flex items-center justify-between h-10 shrink-0">
+        <div class="flex items-center gap-3 text-[11px] font-bold tracking-[0.22em] uppercase text-white/65">
+          <span id="lightboxCounter" class="text-white">01 / 15</span>
         </div>
-        <button type="button" onclick="document.getElementById('closeLightboxBtn')?.click()" class="px-5 py-2 border border-white/65 text-xs font-bold tracking-[0.14em] text-white hover:bg-white hover:text-[#0B0B0B] transition-colors cursor-pointer">
-          닫기
+        <button id="closeLightboxBtn" type="button" aria-label="닫기" class="w-10 h-10 -mr-2 flex items-center justify-center text-white/85 hover:text-white hover:opacity-60 transition-opacity cursor-pointer">
+          <i data-lucide="x" class="w-6 h-6 stroke-[1.35]"></i>
         </button>
+      </div>
+
+      <div class="relative flex-1 flex items-center justify-center my-4 min-h-0">
+        <button id="prevLightboxBtn" type="button" aria-label="이전 사진" class="hidden sm:flex absolute left-0 z-10 w-11 h-11 items-center justify-center text-white/65 hover:text-white transition-colors cursor-pointer">
+          <i data-lucide="chevron-left" class="w-7 h-7 stroke-[1.25]"></i>
+        </button>
+        <img id="lightboxImg" src="" alt="" class="max-h-[72vh] max-w-full sm:max-w-[82%] object-contain select-none" />
+        <button id="nextLightboxBtn" type="button" aria-label="다음 사진" class="hidden sm:flex absolute right-0 z-10 w-11 h-11 items-center justify-center text-white/65 hover:text-white transition-colors cursor-pointer">
+          <i data-lucide="chevron-right" class="w-7 h-7 stroke-[1.25]"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/15 shrink-0">
+        <div>
+          <p id="lightboxTitle" class="text-xs font-bold tracking-[0.16em] uppercase text-white/55"></p>
+          <p id="lightboxCaption" class="text-sm font-light text-white/90 mt-0.5"></p>
+        </div>
+        <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
+          <div class="flex sm:hidden items-center gap-2">
+            <button type="button" onclick="document.getElementById('prevLightboxBtn')?.click()" class="px-4 py-2 border border-white/25 text-xs tracking-[0.14em] text-white/85 hover:border-white hover:text-white transition-colors">PREV</button>
+            <button type="button" onclick="document.getElementById('nextLightboxBtn')?.click()" class="px-4 py-2 border border-white/25 text-xs tracking-[0.14em] text-white/85 hover:border-white hover:text-white transition-colors">NEXT</button>
+          </div>
+          <button type="button" onclick="document.getElementById('closeLightboxBtn')?.click()" class="px-5 py-2 border border-white/60 text-xs font-bold tracking-[0.14em] text-white hover:bg-white hover:text-[#0B0B0B] transition-colors cursor-pointer">
+            닫기
+          </button>
+        </div>
       </div>
     </div>
   </div>
