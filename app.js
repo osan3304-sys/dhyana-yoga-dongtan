@@ -840,10 +840,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  let currentScheduleMonth = '12월';
+
   window.applyDhyanaSchedule = function (data) {
     if (!data || typeof data !== 'object') return;
     if (Array.isArray(data.weekdayMatrix)) weekdayMatrix = data.weekdayMatrix;
     if (Array.isArray(data.weekendSchedule)) weekendSchedule = data.weekendSchedule;
+    if (data.monthLabel || data.periodLabel) {
+      currentScheduleMonth = data.monthLabel || data.periodLabel;
+    }
 
     const monthEl = document.getElementById('timetableMonthLabel');
     if (monthEl && (data.monthLabel || data.periodLabel)) {
@@ -864,6 +869,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     renderTimetable();
   };
+
+  document.querySelectorAll('[data-download-timetable]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (typeof window.exportDhyanaTimetablePng !== 'function') return;
+      btn.disabled = true;
+      try {
+        await window.exportDhyanaTimetablePng({
+          monthLabel: document.getElementById('timetableMonthLabel')?.textContent?.trim() || currentScheduleMonth,
+          weekdayMatrix,
+          weekendSchedule
+        });
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
 
   renderTimetable();
 

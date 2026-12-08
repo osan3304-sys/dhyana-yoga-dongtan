@@ -46,7 +46,7 @@
   <!-- Google Fonts: Noto Sans KR & Noto Sans (Full Weight Spectrum 100–900 for Bold Contrast) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100;200;300;400;500;700;800;900&family=Noto+Sans:wght@200;300;400;500;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100;200;300;400;500;700;800;900&family=Noto+Sans:wght@200;300;400;500;700;800;900&family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet" />
 
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -578,20 +578,31 @@
           </div>
         </div>
 
-        <!-- Luminous Category Legend on Charcoal -->
-        <div class="pt-3 pb-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11.5px] text-white/85 sm:gap-x-5 lg:pb-3 lg:justify-start">
-          <span class="inline-flex items-center gap-1.5 font-medium text-white">
-            <span class="w-2 h-2 bg-white inline-block"></span> 마이솔
-          </span>
-          <span class="inline-flex items-center gap-1.5 font-medium text-white">
-            <span class="w-2 h-2 bg-[#CFCFCF] inline-block"></span> 하타 · 심화
-          </span>
-          <span class="inline-flex items-center gap-1.5 font-medium text-white">
-            <span class="w-2 h-2 bg-[#969696] inline-block"></span> 아쉬탕가
-          </span>
-          <span class="inline-flex items-center gap-1.5 font-medium text-white">
-            <span class="w-2 h-2 border border-white/80 bg-transparent inline-block"></span> 인지 · 아비야사
-          </span>
+        <!-- Luminous Category Legend on Charcoal + PC Download Button on Far Right -->
+        <div class="pt-3 pb-6 lg:pb-3 flex flex-wrap items-center justify-center lg:justify-between gap-3">
+          <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11.5px] text-white/85 sm:gap-x-5 lg:justify-start">
+            <span class="inline-flex items-center gap-1.5 font-medium text-white">
+              <span class="w-2 h-2 bg-white inline-block"></span> 마이솔
+            </span>
+            <span class="inline-flex items-center gap-1.5 font-medium text-white">
+              <span class="w-2 h-2 bg-[#CFCFCF] inline-block"></span> 하타 · 심화
+            </span>
+            <span class="inline-flex items-center gap-1.5 font-medium text-white">
+              <span class="w-2 h-2 bg-[#969696] inline-block"></span> 아쉬탕가
+            </span>
+            <span class="inline-flex items-center gap-1.5 font-medium text-white">
+              <span class="w-2 h-2 border border-white/80 bg-transparent inline-block"></span> 인지 · 아비야사
+            </span>
+          </div>
+
+          <button
+            type="button"
+            data-download-timetable
+            class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 border border-white/25 text-[11.5px] font-medium tracking-[0.04em] text-white/85 hover:bg-white hover:text-[#141414] hover:border-white transition-colors cursor-pointer shrink-0"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>시간표 다운로드</span>
+          </button>
         </div>
 
         <!-- DESKTOP: Charcoal time-aligned matrix and weekend schedule -->
@@ -602,6 +613,18 @@
         <!-- MOBILE / TABLET: Charcoal 7-Day Selector Tabs + Session List -->
         <div id="timetableMobile" class="lg:hidden space-y-4 ed-reveal">
           <!-- Rendered dynamically by app.js -->
+        </div>
+
+        <!-- MOBILE / TABLET: Sleek Full-Width Timetable Image Download Button -->
+        <div class="lg:hidden pt-4">
+          <button
+            type="button"
+            data-download-timetable
+            class="w-full h-11 inline-flex items-center justify-center gap-2 border border-white/25 bg-white/[0.04] text-[12.5px] font-semibold tracking-[0.04em] text-white/90 active:bg-white active:text-[#141414] transition-colors cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>시간표 이미지 저장</span>
+          </button>
         </div>
 
       </div>
@@ -1221,7 +1244,8 @@
 
   <!-- Interactive Controller -->
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="app.js?v=24"></script>
+  <script src="timetable-export.js?v=1"></script>
+  <script src="app.js?v=25"></script>
   <script src="popup-widget.js?v=1"></script>
   <script src="cms-client.js?v=5"></script>
   <script src="motion.js?v=9"></script>

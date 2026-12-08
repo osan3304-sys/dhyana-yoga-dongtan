@@ -217,7 +217,7 @@ export function validateUrlsDeep(node, pathStr = 'root') {
       node[k] = normalizeInstagramUrl(v);
     }
     const checkVal = node[k];
-    if (typeof checkVal === 'string' && /(url|link|href|image|photo)/i.test(k) && !/(alt|label|text|title|caption)$/i.test(k)) {
+    if (typeof checkVal === 'string' && /(url|link|href|image|photo)/i.test(k) && !/(alt|label|text|title|caption|position|mode|style)$/i.test(k)) {
       if (!isSafeUrl(checkVal)) {
         return `허용되지 않는 링크 또는 경로 형식입니다 (${k}: ${checkVal.slice(0, 50)})`;
       }

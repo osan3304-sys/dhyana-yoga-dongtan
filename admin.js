@@ -4004,11 +4004,15 @@
     ws.querySelector('#schHoursWe').oninput = (e) => { sch.hoursWeekend = e.target.value; markDirty(); };
     ws.querySelector('#schHoursNote').oninput = (e) => { sch.hoursNote = e.target.value; markDirty(); };
 
-    // Editorial Paper-Style Timetable PNG Export (Reference Image 3 Style)
+    // Editorial Paper-Style Timetable PNG Export (Shared Generator)
     ws.querySelector('#btnSchExportImage').onclick = async () => {
       try {
         showToast('고해상도 시간표 이미지를 생성하고 있습니다...');
-        await exportEditorialTimetableImage(sch);
+        if (typeof window.exportDhyanaTimetablePng === 'function') {
+          await window.exportDhyanaTimetablePng(sch);
+        } else {
+          await exportEditorialTimetableImage(sch);
+        }
         showToast(`${sch.monthLabel || '정규'} 시간표 이미지(.png)가 다운로드되었습니다.`);
       } catch (err) {
         showToast(err?.message || '이미지 생성 중 오류가 발생했습니다.', 'error');

@@ -20,6 +20,7 @@ const STATIC_FILES = [
   'motion.js',
   'cms-client.js',
   'popup-widget.js',
+  'timetable-export.js',
   'admin.js',
   'robots.txt',
   'sitemap.xml'
