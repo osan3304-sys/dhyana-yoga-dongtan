@@ -3926,9 +3926,7 @@
                 <span class="cms-toggle-track"></span>
                 <span>시간표 공개</span>
               </label>
-              <input type="file" id="schImportJsonInput" accept=".json,application/json" hidden />
-              <button type="button" id="btnSchImportJson" class="cms-btn cms-btn-outline cms-btn-sm">${icon('upload')}<span>JSON 불러오기</span></button>
-              <button type="button" id="btnSchExportJson" class="cms-btn cms-btn-outline cms-btn-sm">${icon('download')}<span>JSON 백업</span></button>
+              <button type="button" id="btnSchExportImage" class="cms-btn cms-btn-primary cms-btn-sm">${icon('download')}<span>시간표 이미지 다운로드</span></button>
             </div>
           </div>
           <div class="cms-panel-body">
@@ -3959,7 +3957,7 @@
         <div class="cms-panel">
           <div class="cms-panel-header">
             <div>
-              <h2 class="cms-panel-title cms-inline-icon">${icon('grid')}<span>2. 평일 시간표 편집 (월 ~ 금 · 차콜 테마)</span></h2>
+              <h2 class="cms-panel-title cms-inline-icon">${icon('grid')}<span>2. 평일 시간표 편집</span></h2>
               <p class="cms-hint" style="margin-top:4px;">각 요일 칸을 클릭하면 수업명·시간·배지·카테고리를 바로 수정하거나 비울 수 있습니다. 모바일 화면에도 자동 반영됩니다.</p>
             </div>
             <div class="cms-row-gap">
@@ -4006,41 +4004,15 @@
     ws.querySelector('#schHoursWe').oninput = (e) => { sch.hoursWeekend = e.target.value; markDirty(); };
     ws.querySelector('#schHoursNote').oninput = (e) => { sch.hoursNote = e.target.value; markDirty(); };
 
-    // JSON Import / Export (Compatible with legacy timetable.json)
-    const impInp = ws.querySelector('#schImportJsonInput');
-    ws.querySelector('#btnSchImportJson').onclick = () => impInp.click();
-    impInp.onchange = async () => {
-      if (!impInp.files?.length) return;
+    // Editorial Paper-Style Timetable PNG Export (Reference Image 3 Style)
+    ws.querySelector('#btnSchExportImage').onclick = async () => {
       try {
-        const parsed = JSON.parse(await impInp.files[0].text());
-        if (!Array.isArray(parsed?.weekdayMatrix)) {
-          throw new Error('올바른 시간표 JSON 형식(weekdayMatrix)이 아닙니다.');
-        }
-        sch.monthLabel = parsed.monthLabel || sch.monthLabel;
-        sch.hoursWeekday = parsed.hoursWeekday || sch.hoursWeekday;
-        sch.hoursWeekend = parsed.hoursWeekend || sch.hoursWeekend;
-        sch.hoursNote = parsed.hoursNote ?? sch.hoursNote;
-        sch.weekdayMatrix = parsed.weekdayMatrix;
-        if (Array.isArray(parsed.weekendSchedule)) sch.weekendSchedule = parsed.weekendSchedule;
-        markDirty();
-        renderScheduleModule(ws);
-        showToast('시간표 JSON을 불러왔습니다. [공개하기]를 눌러 반영하세요.');
+        showToast('고해상도 시간표 이미지를 생성하고 있습니다...');
+        await exportEditorialTimetableImage(sch);
+        showToast(`${sch.monthLabel || '정규'} 시간표 이미지(.png)가 다운로드되었습니다.`);
       } catch (err) {
-        showToast(err.message || 'JSON 파일을 읽을 수 없습니다.', 'error');
-      } finally {
-        impInp.value = '';
+        showToast(err?.message || '이미지 생성 중 오류가 발생했습니다.', 'error');
       }
-    };
-
-    ws.querySelector('#btnSchExportJson').onclick = () => {
-      const blob = new Blob([JSON.stringify(sch, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `dhyana-timetable-${sch.monthLabel || 'schedule'}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('시간표 JSON 백업 파일이 다운로드되었습니다.');
     };
 
     // Weekday cell click -> Edit Drawer
@@ -4120,6 +4092,272 @@
         renderScheduleModule(ws);
       };
     });
+  }
+
+  // Editorial Warm Paper-Texture Timetable PNG Generator (Matches Studio Reference Style)
+  async function exportEditorialTimetableImage(sch) {
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (_) {}
+    }
+
+    const amBlock = (sch.weekdayMatrix || []).find((b) => b.period === 'AM') || { rows: [] };
+    const pmBlock = (sch.weekdayMatrix || []).find((b) => b.period === 'PM') || { rows: [] };
+    const amRows = amBlock.rows || [];
+    const pmRows = pmBlock.rows || [];
+
+    const sat = (sch.weekendSchedule || []).find((d) => d.key === 'SAT') || { sessions: [] };
+    const sun = (sch.weekendSchedule || []).find((d) => d.key === 'SUN') || { sessions: [] };
+    const splitAmPm = (sessions) => {
+      const am = [];
+      const pm = [];
+      (sessions || []).forEach((s) => {
+        const hr = parseInt(String(s.time || '0').split(':')[0], 10);
+        if (hr < 13) am.push(s);
+        else pm.push(s);
+      });
+      return { am, pm };
+    };
+    const satSplit = splitAmPm(sat.sessions);
+    const sunSplit = splitAmPm(sun.sessions);
+
+    const W = 1200;
+    const amRowH = 104;
+    const pmRowH = 148;
+    const amSectionH = Math.max(1, amRows.length) * amRowH;
+    const pmSectionH = Math.max(1, pmRows.length) * pmRowH;
+    const H = Math.max(1260, 340 + amSectionH + 170 + 95 + pmSectionH + 90);
+
+    const scale = 2; // Crisp 2x retina output
+    const canvas = document.createElement('canvas');
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    // 1. Warm Hanji / Linen Textured Paper Background (#EFECE6)
+    ctx.fillStyle = '#EFECE6';
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle procedural paper fiber speckles
+    let seed = 19202026;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 6500; i++) {
+      const x = rand() * W;
+      const y = rand() * H;
+      const r = 0.4 + rand() * 1.1;
+      const dark = rand() > 0.45;
+      ctx.fillStyle = dark ? 'rgba(130, 122, 108, 0.055)' : 'rgba(255, 255, 255, 0.09)';
+      ctx.fillRect(x, y, r, r);
+    }
+
+    const C_INK = '#3F4B41';      // Deep sage-charcoal
+    const C_SUB = '#5B645C';      // Muted sage-gray
+    const C_TERRA = '#A27060';    // Warm terracotta accent
+    const C_LINE = '#B48879';     // Terracotta divider rule
+    const SANS = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    const SERIF = '"Noto Serif KR", Georgia, "Batang", serif';
+
+    // 2. Top Editorial Header ("12월  디야나요가 정규수련")
+    const monthText = String(sch.monthLabel || '12월').trim();
+    const numMatch = monthText.match(/^(\d+)(.*)$/);
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    let cursorX = 96;
+    const headerY = 172;
+
+    if (numMatch) {
+      ctx.fillStyle = C_INK;
+      ctx.font = `400 108px ${SERIF}`;
+      ctx.fillText(numMatch[1], cursorX, headerY);
+      cursorX += ctx.measureText(numMatch[1]).width + 4;
+      if (numMatch[2]) {
+        ctx.font = `500 84px ${SERIF}`;
+        ctx.fillText(numMatch[2], cursorX, headerY - 2);
+        cursorX += ctx.measureText(numMatch[2]).width + 20;
+      }
+    } else {
+      ctx.fillStyle = C_INK;
+      ctx.font = `500 86px ${SERIF}`;
+      ctx.fillText(monthText, cursorX, headerY);
+      cursorX += ctx.measureText(monthText).width + 20;
+    }
+
+    ctx.fillStyle = C_SUB;
+    ctx.font = `500 28px ${SANS}`;
+    ctx.fillText('디야나요가 정규수련', cursorX, headerY - 4);
+
+    // Column X coordinates: [TIME, MON, TUE, WED, THU, FRI, SAT, SUN]
+    const padL = 74;
+    const padR = 64;
+    const timeColX = padL;
+    const dayStartX = 186;
+    const dayColW = (W - padR - dayStartX) / 7;
+    const dayCenterX = (i) => dayStartX + dayColW * (i + 0.5);
+    const dayLabels = ['월', '화', '수', '목', '금', '토', '일'];
+    const weekdayKeys = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
+
+    const drawBandHeader = (label, y) => {
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = C_INK;
+      ctx.font = `700 24px ${SANS}`;
+      ctx.fillText(label, timeColX, y);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = C_SUB;
+      ctx.font = `500 23px ${SANS}`;
+      dayLabels.forEach((d, idx) => {
+        ctx.fillText(d, dayCenterX(idx), y);
+      });
+
+      ctx.strokeStyle = C_LINE;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(dayStartX - 38, y + 32);
+      ctx.lineTo(W - padR, y + 32);
+      ctx.stroke();
+    };
+
+    const drawCenteredText = (text, x, y, font, color, maxW = dayColW - 12) => {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = font;
+      ctx.fillStyle = color;
+      if (maxW) ctx.fillText(text, x, y, maxW);
+      else ctx.fillText(text, x, y);
+    };
+
+    const formatShortTime = (t) => String(t || '').replace(/^0(\d:)/, '$1');
+
+    // 3. AM Section
+    const amHeaderY = 266;
+    drawBandHeader('AM', amHeaderY);
+
+    const amStartY = amHeaderY + 78;
+    amRows.forEach((row, rIdx) => {
+      const cy = amStartY + rIdx * amRowH;
+      const primaryTime = formatShortTime(String(row.timeLabel || '').split('/')[0].trim());
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = C_TERRA;
+      ctx.font = `700 22px ${SANS}`;
+      ctx.fillText(primaryTime, timeColX - 4, cy);
+
+      weekdayKeys.forEach((key, dIdx) => {
+        const cx = dayCenterX(dIdx);
+        const cell = row.cells?.[key];
+        if (!cell || !cell.title) {
+          drawCenteredText('-', cx, cy, `500 22px ${SANS}`, C_SUB);
+          return;
+        }
+        const subText = [cell.badge, cell.meta].filter(Boolean).join(' · ');
+        const isAccent = String(cell.meta || '').toUpperCase().includes('ABHY');
+        if (isAccent) {
+          drawCenteredText(cell.meta || cell.title, cx, cy - 2, `700 22px ${SANS}`, C_TERRA);
+          drawCenteredText(cell.title, cx, cy + 25, `500 17px ${SANS}`, C_SUB);
+        } else {
+          drawCenteredText(cell.title, cx, cy - (subText ? 4 : 0), `700 23px ${SANS}`, C_INK);
+          if (subText) {
+            drawCenteredText(subText, cx, cy + 24, `500 17px ${SANS}`, C_SUB);
+          }
+        }
+      });
+    });
+
+    // Weekend AM (SAT & SUN)
+    [
+      { list: satSplit.am, colIdx: 5 },
+      { list: sunSplit.am, colIdx: 6 }
+    ].forEach(({ list, colIdx }) => {
+      const cx = dayCenterX(colIdx);
+      if (!list.length) {
+        drawCenteredText('-', cx, amStartY + 34, `500 22px ${SANS}`, C_SUB);
+        return;
+      }
+      list.forEach((s, idx) => {
+        const cy = amStartY + 24 + idx * 108;
+        drawCenteredText(formatShortTime(s.time), cx, cy, `700 21px ${SANS}`, C_TERRA);
+        drawCenteredText(s.title, cx, cy + 32, `700 22px ${SANS}`, C_INK);
+        if (s.badge) {
+          drawCenteredText(s.badge, cx, cy + 58, `500 16px ${SANS}`, C_SUB);
+        }
+      });
+    });
+
+    // 4. Center Poetic Divider Quote
+    const quoteY = amStartY + amSectionH + 74;
+    drawCenteredText('몸과 호흡을 길잡이 삼아, 고요 속에 머무는 수련.', W / 2, quoteY, `500 24px ${SANS}`, C_TERRA, W - 120);
+
+    // 5. PM Section
+    const pmHeaderY = quoteY + 128;
+    drawBandHeader('PM', pmHeaderY);
+
+    const pmStartY = pmHeaderY + 82;
+    pmRows.forEach((row, rIdx) => {
+      const baseY = pmStartY + rIdx * pmRowH;
+      const primaryTime = formatShortTime(String(row.timeLabel || '').split('/')[0].trim());
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = C_TERRA;
+      ctx.font = `700 22px ${SANS}`;
+      ctx.fillText(primaryTime, timeColX - 4, baseY);
+
+      weekdayKeys.forEach((key, dIdx) => {
+        const cx = dayCenterX(dIdx);
+        const cell = row.cells?.[key];
+        if (!cell || !cell.title) {
+          return;
+        }
+        const cellTime = formatShortTime(cell.time || primaryTime);
+        const isOffset = Boolean(row.showExactTime && cellTime && cellTime !== primaryTime);
+        const subText = [cell.badge, cell.meta].filter(Boolean).join(' · ');
+
+        if (isOffset) {
+          const oy = baseY + 24;
+          drawCenteredText(cellTime, cx, oy, `700 21px ${SANS}`, C_TERRA);
+          drawCenteredText(cell.title, cx, oy + 32, `700 23px ${SANS}`, C_INK);
+          if (subText) {
+            drawCenteredText(subText, cx, oy + 59, `500 17px ${SANS}`, C_SUB);
+          }
+        } else {
+          drawCenteredText(cell.title, cx, baseY - 2, `700 23px ${SANS}`, C_INK);
+          if (subText) {
+            drawCenteredText(subText, cx, baseY + 26, `500 17px ${SANS}`, C_SUB);
+          }
+        }
+      });
+    });
+
+    // Weekend PM (SAT & SUN)
+    [
+      { list: satSplit.pm, colIdx: 5 },
+      { list: sunSplit.pm, colIdx: 6 }
+    ].forEach(({ list, colIdx }) => {
+      const cx = dayCenterX(colIdx);
+      if (!list.length) {
+        drawCenteredText('-', cx, pmStartY + 34, `500 22px ${SANS}`, C_SUB);
+        return;
+      }
+      list.forEach((s, idx) => {
+        const cy = pmStartY + 14 + idx * 116;
+        drawCenteredText(formatShortTime(s.time), cx, cy, `700 21px ${SANS}`, C_TERRA);
+        drawCenteredText(s.title, cx, cy + 32, `700 22px ${SANS}`, C_INK);
+      });
+    });
+
+    // Trigger clean PNG download
+    const dataUrl = canvas.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = `디야나요가_${monthText}_정규수련_시간표.png`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   }
 
   function openScheduleCellDrawer(bIdx, rIdx, dayKey) {
