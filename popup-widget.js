@@ -213,11 +213,43 @@
     if (popup && popup.showOnSubpages) render(popup);
   }
 
+  function trackPublicVisit() {
+    try {
+      if (new URLSearchParams(window.location.search).get('preview') === '1') return;
+      if (window.location.pathname.includes('admin.html')) return;
+      if (window.__daramVisitTracked) return;
+      window.__daramVisitTracked = true;
+
+      const payload = JSON.stringify({
+        path: window.location.pathname || '/',
+        ref: document.referrer || '',
+        vw: window.innerWidth || 0
+      });
+      if (navigator.sendBeacon) {
+        const blob = new Blob([payload], { type: 'application/json' });
+        navigator.sendBeacon('/api/public/visit', blob);
+      } else {
+        fetch('/api/public/visit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          keepalive: true
+        }).catch(() => {});
+      }
+    } catch {
+      // Non-fatal analytics beacon
+    }
+  }
+
   window.DaramPopup = { render, close, isDismissed };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', autoInitSubpage);
+    document.addEventListener('DOMContentLoaded', () => {
+      autoInitSubpage();
+      trackPublicVisit();
+    });
   } else {
     autoInitSubpage();
+    trackPublicVisit();
   }
 })();

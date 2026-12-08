@@ -1029,6 +1029,7 @@ export const INITIAL_SEEDS = {
     "robotsAllow": true,
     "smartCall": "0507-1316-1921",
     "smsPhone": "010-4125-1920",
+    "inquiryEmail": "osan3304@gmail.com",
     "kakaoChannel": "@디야나요가",
     "addressLine": "경기 화성시 동탄구 동탄감배산로 143 203동 2층 219, 220호",
     "stationLine": "GTX-A 동탄역 4번 출구 665m",

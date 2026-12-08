@@ -61,6 +61,13 @@
       previewUrl: 'index.html#timetable'
     },
     {
+      id: 'inquiries',
+      group: 'STUDIO',
+      title: '방문 상담 신청',
+      contentKey: null,
+      previewUrl: 'index.html#concierge'
+    },
+    {
       id: 'popup',
       group: 'STUDIO',
       title: '팝업 관리',
@@ -130,6 +137,7 @@
     gallery: '<rect x="3" y="3" width="18" height="18"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m21 15-5-5L5 21"/>',
     questions: '<circle cx="12" cy="12" r="9.5"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.6-3 4.5"/><line x1="12" y1="17.6" x2="12.01" y2="17.6"/>',
     schedule: '<rect x="3" y="4.5" width="18" height="16.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h2v2H8z"/>',
+    inquiries: '<path d="M4 4h16v12H5.5L4 17.5V4z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="12.5" x2="13" y2="12.5"/>',
     popup: '<rect x="3" y="4" width="18" height="16"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="16.5" y1="6.5" x2="17.5" y2="6.5"/><line x1="7" y1="13.5" x2="14" y2="13.5"/><line x1="7" y1="16.5" x2="11" y2="16.5"/>',
     media: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.6"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
@@ -203,13 +211,20 @@
     activeHomeViewport: 'pc',
     activeProgramIdx: 0,
     storiesFilter: 'ALL',
+    storiesQuery: '',
     galleryFilter: 'ALL',
-    questionsFilter: 'all',
+    galleryQuery: '',
+    questionsFilter: 'ALL',
+    questionsQuery: '',
     showJsonLdPreview: false,
     mediaTab: 'uploaded',
+    mediaUnusedOnly: false,
     mediaMaxDim: 1600,
     mediaCache: null,
     settingsTab: 'general',
+    auditFilter: 'ALL',
+    inquiriesQuery: '',
+    inquiriesStatus: 'ALL',
     teachersView: 'list',
     teachersQuery: ''
   };
@@ -1338,15 +1353,46 @@
       const secKeys = Object.keys(CONTENT_LABELS);
       const draftCount = secKeys.filter((k) => ov.sections?.[k]?.hasDraft).length;
       const lastLog = ov.auditLogs?.[0];
+      const inqStats = ov.inquiryStats || { total: 0, unread: 0 };
+      const an = ov.analytics || {
+        todayViews: 0,
+        todayUniques: 0,
+        weekViews: 0,
+        monthViews: 0,
+        totalViews: 0,
+        last14Days: [],
+        deviceSplit: { pc: 0, mobile: 0 },
+        topPages: [],
+        topReferrers: []
+      };
+
+      const maxDayViews = Math.max(1, ...(an.last14Days || []).map((d) => d.views || 0));
+      const devTotal = (an.deviceSplit?.pc || 0) + (an.deviceSplit?.mobile || 0);
+      const mobilePct = devTotal > 0 ? Math.round(((an.deviceSplit?.mobile || 0) / devTotal) * 100) : 0;
+      const pcPct = devTotal > 0 ? 100 - mobilePct : 0;
+
+      const formatPageName = (p) => {
+        if (p === '/' || p === '/index.html') return '메인 홈페이지 (/)';
+        if (p.includes('teachers')) return '선생님 소개 (teachers)';
+        if (p.includes('stories')) return '소식 · 공지 (stories)';
+        if (p.includes('gallery')) return '사진 갤러리 (gallery)';
+        if (p.includes('questions')) return 'FAQ 첫걸음 (questions)';
+        return p;
+      };
 
       ws.innerHTML = `
         <div class="cms-stack">
-          <!-- KPI Strip -->
+          <!-- KPI Strip (Visitor + Inquiries + Drafts + Media) -->
           <div class="cms-kpi-grid">
             <div class="cms-kpi-cell">
-              <div class="cms-kpi-head"><p class="cms-kpi-label">관리 콘텐츠 모듈</p><span class="cms-kpi-icon">${icon('layers')}</span></div>
-              <p class="cms-kpi-val">${secKeys.length}개</p>
-              <p class="cms-kpi-sub">Netlify Blobs 운영 저장소</p>
+              <div class="cms-kpi-head"><p class="cms-kpi-label">오늘 방문자 (UV / PV)</p><span class="cms-kpi-icon">${icon('globe')}</span></div>
+              <p class="cms-kpi-val cms-tabular">${an.todayUniques || 0}명 <span style="font-size:13px;font-weight:500;color:#767676;">/ ${an.todayViews || 0}회</span></p>
+              <p class="cms-kpi-sub cms-tabular">최근 7일 ${an.weekViews || 0}회 · 30일 ${an.monthViews || 0}회</p>
+            </div>
+            <div class="cms-kpi-cell" style="cursor:pointer;" data-jump="inquiries" title="방문 상담 신청 목록 보기">
+              <div class="cms-kpi-head"><p class="cms-kpi-label">방문 상담 신청</p><span class="cms-kpi-icon">${icon('inquiries')}</span></div>
+              <p class="cms-kpi-val cms-tabular">${inqStats.unread > 0 ? `신규 ${inqStats.unread}건` : `${inqStats.total}건`}</p>
+              <p class="cms-kpi-sub">${inqStats.unread > 0 ? `전체 ${inqStats.total}건 중 미확인 ${inqStats.unread}건 →` : '새로운 미확인 상담이 없습니다 →'}</p>
             </div>
             <div class="cms-kpi-cell">
               <div class="cms-kpi-head"><p class="cms-kpi-label">미공개 임시저장</p><span class="cms-kpi-icon">${icon(draftCount > 0 ? 'alert' : 'check')}</span></div>
@@ -1354,14 +1400,89 @@
               <p class="cms-kpi-sub">${draftCount > 0 ? '검토 후 공개 대기 중' : '모든 변경사항 공개 완료'}</p>
             </div>
             <div class="cms-kpi-cell">
-              <div class="cms-kpi-head"><p class="cms-kpi-label">업로드 미디어</p><span class="cms-kpi-icon">${icon('media')}</span></div>
-              <p class="cms-kpi-val">${ov.mediaCount || 0}개</p>
-              <p class="cms-kpi-sub">총 용량 ${formatBytes(ov.mediaTotalBytes || 0)}</p>
-            </div>
-            <div class="cms-kpi-cell">
               <div class="cms-kpi-head"><p class="cms-kpi-label">최근 관리자 활동</p><span class="cms-kpi-icon">${icon('clock')}</span></div>
               <p class="cms-kpi-val" style="font-size:17px;line-height:1.4;">${lastLog ? escapeHtml(formatDateTime(lastLog.ts)) : '기록 없음'}</p>
               <p class="cms-kpi-sub">${lastLog ? escapeHtml(lastLog.detail || lastLog.action) : '첫 작업을 시작해 보세요'}</p>
+            </div>
+          </div>
+
+          <!-- Visitor Analytics Panel -->
+          <div class="cms-panel">
+            <div class="cms-panel-header">
+              <div>
+                <h2 class="cms-panel-title cms-inline-icon">${icon('globe')}<span>방문자 통계 대시보드 (최근 14일 · 30일 요약)</span></h2>
+                <p class="cms-hint" style="margin-top:4px;">개인정보·쿠키를 저장하지 않는 자체 익명 집계입니다. 누적 조회수 <strong class="cms-tabular">${(an.totalViews || 0).toLocaleString()}</strong>회</p>
+              </div>
+              <span class="cms-tag cms-tabular">PC ${pcPct}% · 모바일 ${mobilePct}%</span>
+            </div>
+            <div class="cms-panel-body cms-stack">
+              <!-- 14-Day Bar Chart -->
+              <div>
+                <div style="display:flex;align-items:flex-end;gap:6px;height:132px;padding:12px 8px 4px;border:1px solid #EAEAEA;background:#FAFAFA;">
+                  ${(an.last14Days || [])
+                    .map((d) => {
+                      const pct = d.views > 0 ? Math.max(8, Math.round((d.views / maxDayViews) * 100)) : 2;
+                      return `
+                        <div style="flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;" title="${escapeHtml(d.date)} · 페이지뷰 ${d.views}회 · 방문자 ${d.uniques}명">
+                          <span class="cms-tabular" style="font-size:10px;color:${d.views > 0 ? '#111111' : '#BBBBBB'};font-weight:${d.views > 0 ? '700' : '400'};">${d.views > 0 ? d.views : ''}</span>
+                          <div style="width:100%;max-width:26px;height:${pct}%;background:${d.views > 0 ? '#141414' : '#E5E5E5'};transition:height 0.3s ease;"></div>
+                          <span class="cms-tabular" style="font-size:10px;color:#767676;white-space:nowrap;">${escapeHtml(d.label)}</span>
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </div>
+
+              <!-- Device Split + Top Pages + Top Referrers -->
+              <div class="cms-grid-2">
+                <div style="border:1px solid #EAEAEA;padding:14px 16px;" class="cms-stack-sm">
+                  <span class="cms-label" style="margin:0;">인기 페이지 TOP 5 (최근 30일)</span>
+                  ${
+                    (an.topPages || []).length === 0
+                      ? `<p class="cms-hint" style="margin:6px 0 0;">아직 집계된 방문 기록이 없습니다. 홈페이지 방문 시 자동으로 기록됩니다.</p>`
+                      : `<div class="cms-stack-sm" style="margin-top:4px;">
+                          ${an.topPages
+                            .map(
+                              (p) => `
+                            <div class="cms-row-between" style="font-size:12.5px;padding:4px 0;border-bottom:1px solid #F2F2F2;">
+                              <span style="color:#111111;font-weight:500;">${escapeHtml(formatPageName(p.path))}</span>
+                              <strong class="cms-tabular" style="color:#111111;">${p.views.toLocaleString()}회</strong>
+                            </div>
+                          `
+                            )
+                            .join('')}
+                        </div>`
+                  }
+                </div>
+                <div style="border:1px solid #EAEAEA;padding:14px 16px;" class="cms-stack-sm">
+                  <span class="cms-label" style="margin:0;">유입 경로 · 접속 기기 (최근 30일)</span>
+                  <div style="height:8px;background:#EAEAEA;display:flex;overflow:hidden;margin:4px 0;">
+                    <div style="width:${pcPct}%;background:#141414;" title="PC ${pcPct}%"></div>
+                    <div style="width:${mobilePct}%;background:#888888;" title="모바일 ${mobilePct}%"></div>
+                  </div>
+                  <div class="cms-row-between" style="font-size:11.5px;color:#525252;">
+                    <span>■ PC ${an.deviceSplit?.pc || 0}회 (${pcPct}%)</span>
+                    <span>■ 모바일 ${an.deviceSplit?.mobile || 0}회 (${mobilePct}%)</span>
+                  </div>
+                  <div style="border-top:1px solid #EAEAEA;padding-top:8px;margin-top:4px;">
+                    ${
+                      (an.topReferrers || []).length === 0
+                        ? `<p class="cms-hint" style="margin:0;">유입 경로 데이터 수집 대기 중</p>`
+                        : an.topReferrers
+                            .map(
+                              (r) => `
+                          <div class="cms-row-between" style="font-size:12.5px;padding:3px 0;">
+                            <span style="color:#333333;">${escapeHtml(r.source)}</span>
+                            <strong class="cms-tabular" style="color:#111111;">${r.views.toLocaleString()}회</strong>
+                          </div>
+                        `
+                            )
+                            .join('')
+                    }
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1372,7 +1493,11 @@
               <span class="cms-hint">콘텐츠 공개 즉시 GitHub 재배포 없이 홈페이지에 반영됩니다.</span>
             </div>
             <div class="cms-panel-body cms-grid-4">
-              <button type="button" class="cms-quick-card is-primary-card" data-jump="schedule">
+              <button type="button" class="cms-quick-card is-primary-card" data-jump="inquiries">
+                <span class="cms-quick-icon">${icon('inquiries', 'cms-svg-lg')}</span>
+                <span><span class="cms-quick-title">방문 상담 신청 (${inqStats.unread > 0 ? `신규 ${inqStats.unread}` : `${inqStats.total}건`})</span><span class="cms-quick-sub">접수 내역 · 알림 이메일 관리</span></span>
+              </button>
+              <button type="button" class="cms-quick-card" data-jump="schedule">
                 <span class="cms-quick-icon">${icon('schedule', 'cms-svg-lg')}</span>
                 <span><span class="cms-quick-title">이번 달 시간표 관리</span><span class="cms-quick-sub">평일·주말 수업 표 클릭 편집</span></span>
               </button>
@@ -1392,17 +1517,13 @@
                 <span class="cms-quick-icon">${icon('home', 'cms-svg-lg')}</span>
                 <span><span class="cms-quick-title">메인 비주얼 편집</span><span class="cms-quick-sub">실시간 미리보기 편집기</span></span>
               </button>
-              <button type="button" class="cms-quick-card" data-jump="gallery">
-                <span class="cms-quick-icon">${icon('gallery', 'cms-svg-lg')}</span>
-                <span><span class="cms-quick-title">갤러리 사진 업로드</span><span class="cms-quick-sub">여러 장 끌어다 놓기</span></span>
-              </button>
               <button type="button" class="cms-quick-card" data-jump="settings" data-set-tab="seo">
                 <span class="cms-quick-icon">${icon('search', 'cms-svg-lg')}</span>
                 <span><span class="cms-quick-title">검색 노출 · SEO 메타</span><span class="cms-quick-sub">네이버 · 구글 · 카톡 공유</span></span>
               </button>
-              <button type="button" class="cms-quick-card" data-jump="settings" data-set-tab="general">
-                <span class="cms-quick-icon">${icon('pin', 'cms-svg-lg')}</span>
-                <span><span class="cms-quick-title">연락처 · 오시는 길</span><span class="cms-quick-sub">운영시간 · 주차 안내</span></span>
+              <button type="button" class="cms-quick-card" data-jump="media">
+                <span class="cms-quick-icon">${icon('media', 'cms-svg-lg')}</span>
+                <span><span class="cms-quick-title">미디어 보관함 (${ov.mediaCount || 0})</span><span class="cms-quick-sub">URL 복사 · 미사용 정리</span></span>
               </button>
             </div>
           </div>
@@ -3100,7 +3221,19 @@
   function renderStoriesModule(ws) {
     const doc = state.workingData;
     doc.items = Array.isArray(doc.items) ? doc.items : [];
-    const filtered = doc.items;
+    const q = String(state.storiesQuery || '').trim().toLowerCase();
+    const pubFilter = state.storiesFilter || 'ALL';
+    const pubCnt = doc.items.filter((x) => x.published !== false).length;
+    const hideCnt = doc.items.length - pubCnt;
+    const filtered = doc.items.filter((item) => {
+      if (pubFilter === 'PUB' && item.published === false) return false;
+      if (pubFilter === 'HIDE' && item.published !== false) return false;
+      if (q) {
+        const hay = `${item.title || ''} ${item.summary || ''} ${item.date || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
 
     ws.innerHTML = `
       ${renderDraftBannerHtml()}
@@ -3113,9 +3246,20 @@
           <button type="button" id="btnAddStory" class="cms-btn cms-btn-primary">${icon('plus')}<span>새 소식 등록</span></button>
         </div>
 
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid #EAEAEA;background:#FAFAFA;">
+          <div class="cms-tabs">
+            <button type="button" class="cms-tab ${pubFilter === 'ALL' ? 'is-active' : ''}" data-st-filter="ALL">전체 (${doc.items.length})</button>
+            <button type="button" class="cms-tab ${pubFilter === 'PUB' ? 'is-active' : ''}" data-st-filter="PUB">공개 (${pubCnt})</button>
+            <button type="button" class="cms-tab ${pubFilter === 'HIDE' ? 'is-active' : ''}" data-st-filter="HIDE">숨김 (${hideCnt})</button>
+          </div>
+          <div class="cms-row-gap" style="flex:1;max-width:300px;min-width:180px;">
+            <input type="search" id="storiesSearchInput" value="${escapeHtml(state.storiesQuery || '')}" placeholder="제목 · 요약 검색..." class="cms-input" style="height:34px;font-size:12.5px;" />
+          </div>
+        </div>
+
         ${
           filtered.length === 0
-            ? `<div class="cms-empty">등록된 소식이 없습니다. 우측 상단 [+ 새 소식 등록]을 눌러 첫 공지를 작성해 보세요.</div>`
+            ? `<div class="cms-empty">${q || pubFilter !== 'ALL' ? '검색 조건에 맞는 소식이 없습니다.' : '등록된 소식이 없습니다. 우측 상단 [+ 새 소식 등록]을 눌러 첫 공지를 작성해 보세요.'}</div>`
             : `<div class="cms-table-wrap">
                 <table class="cms-table cms-table-responsive">
                   <thead>
@@ -3181,6 +3325,32 @@
     if (discardBtn) discardBtn.onclick = handleDiscardDraft;
 
     ws.querySelector('#btnAddStory').onclick = () => openStoryDrawer(-1);
+
+    ws.querySelectorAll('[data-st-filter]').forEach((btn) => {
+      btn.onclick = () => {
+        state.storiesFilter = btn.dataset.stFilter;
+        renderStoriesModule(ws);
+      };
+    });
+    const stSearch = ws.querySelector('#storiesSearchInput');
+    if (stSearch) {
+      let composing = false;
+      stSearch.addEventListener('compositionstart', () => { composing = true; });
+      stSearch.addEventListener('compositionend', (e) => {
+        composing = false;
+        state.storiesQuery = e.target.value;
+        renderStoriesModule(ws);
+        const nextInp = ws.querySelector('#storiesSearchInput');
+        if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); }
+      });
+      stSearch.oninput = (e) => {
+        if (composing) return;
+        state.storiesQuery = e.target.value;
+        renderStoriesModule(ws);
+        const nextInp = ws.querySelector('#storiesSearchInput');
+        if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); }
+      };
+    }
 
     ws.querySelectorAll('[data-story-pub]').forEach((chk) => {
       chk.onchange = () => {
@@ -3387,7 +3557,19 @@
       item.order = idx + 1;
     });
 
-    const filtered = doc.items;
+    const q = String(state.galleryQuery || '').trim().toLowerCase();
+    const pubFilter = state.galleryFilter || 'ALL';
+    const pubCnt = doc.items.filter((x) => x.published !== false).length;
+    const hideCnt = doc.items.length - pubCnt;
+    const filtered = doc.items.filter((item) => {
+      if (pubFilter === 'PUB' && item.published === false) return false;
+      if (pubFilter === 'HIDE' && item.published !== false) return false;
+      if (q) {
+        const hay = `${item.title || ''} ${item.caption || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
 
     ws.innerHTML = `
       ${renderDraftBannerHtml()}
@@ -3404,10 +3586,21 @@
             <button type="button" id="btnAddGalleryFromLibrary" class="cms-btn cms-btn-outline">${icon('folder')}<span>미디어 보관함에서 사진 추가</span></button>
           </div>
 
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid #EAEAEA;background:#FAFAFA;">
+            <div class="cms-tabs">
+              <button type="button" class="cms-tab ${pubFilter === 'ALL' ? 'is-active' : ''}" data-gal-filter="ALL">전체 (${doc.items.length})</button>
+              <button type="button" class="cms-tab ${pubFilter === 'PUB' ? 'is-active' : ''}" data-gal-filter="PUB">공개 (${pubCnt})</button>
+              <button type="button" class="cms-tab ${pubFilter === 'HIDE' ? 'is-active' : ''}" data-gal-filter="HIDE">숨김 (${hideCnt})</button>
+            </div>
+            <div class="cms-row-gap" style="flex:1;max-width:300px;min-width:180px;">
+              <input type="search" id="gallerySearchInput" value="${escapeHtml(state.galleryQuery || '')}" placeholder="제목 · 캡션 검색..." class="cms-input" style="height:34px;font-size:12.5px;" />
+            </div>
+          </div>
+
           <div class="cms-panel-body">
             ${
               filtered.length === 0
-                ? `<div class="cms-empty">등록된 갤러리 사진이 없습니다.</div>`
+                ? `<div class="cms-empty">${q || pubFilter !== 'ALL' ? '검색 조건에 맞는 갤러리 사진이 없습니다.' : '등록된 갤러리 사진이 없습니다.'}</div>`
                 : `<div class="cms-media-grid">
                     ${filtered
                       .map((item) => {
@@ -3510,6 +3703,32 @@
       });
     };
 
+    ws.querySelectorAll('[data-gal-filter]').forEach((btn) => {
+      btn.onclick = () => {
+        state.galleryFilter = btn.dataset.galFilter;
+        renderGalleryModule(ws);
+      };
+    });
+    const galSearch = ws.querySelector('#gallerySearchInput');
+    if (galSearch) {
+      let composing = false;
+      galSearch.addEventListener('compositionstart', () => { composing = true; });
+      galSearch.addEventListener('compositionend', (e) => {
+        composing = false;
+        state.galleryQuery = e.target.value;
+        renderGalleryModule(ws);
+        const nextInp = ws.querySelector('#gallerySearchInput');
+        if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); }
+      });
+      galSearch.oninput = (e) => {
+        if (composing) return;
+        state.galleryQuery = e.target.value;
+        renderGalleryModule(ws);
+        const nextInp = ws.querySelector('#gallerySearchInput');
+        if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); }
+      };
+    }
+
     ws.querySelectorAll('[data-gcat]').forEach((btn) => {
       btn.onclick = () => {
         state.galleryFilter = btn.dataset.gcat;
@@ -3600,9 +3819,19 @@
       q.order = idx + 1;
     });
 
-    const filtered = doc.items;
-
+    const q = String(state.questionsQuery || '').trim().toLowerCase();
+    const pubFilter = (state.questionsFilter || 'ALL').toUpperCase();
     const publishedItems = doc.items.filter((x) => x.published !== false);
+    const hideCnt = doc.items.length - publishedItems.length;
+    const filtered = doc.items.filter((item) => {
+      if (pubFilter === 'PUB' && item.published === false) return false;
+      if (pubFilter === 'HIDE' && item.published !== false) return false;
+      if (q) {
+        const hay = `${item.question || ''} ${item.lead || ''} ${item.answer || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
     const jsonLdPreview = JSON.stringify(
       {
         '@context': 'https://schema.org',
@@ -3643,9 +3872,20 @@
               : ''
           }
 
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid #EAEAEA;background:#FAFAFA;">
+            <div class="cms-tabs">
+              <button type="button" class="cms-tab ${pubFilter === 'ALL' ? 'is-active' : ''}" data-q-filter="ALL">전체 (${doc.items.length})</button>
+              <button type="button" class="cms-tab ${pubFilter === 'PUB' ? 'is-active' : ''}" data-q-filter="PUB">공개 (${publishedItems.length})</button>
+              <button type="button" class="cms-tab ${pubFilter === 'HIDE' ? 'is-active' : ''}" data-q-filter="HIDE">숨김 (${hideCnt})</button>
+            </div>
+            <div class="cms-row-gap" style="flex:1;max-width:300px;min-width:180px;">
+              <input type="search" id="questionsSearchInput" value="${escapeHtml(state.questionsQuery || '')}" placeholder="질문 · 답변 검색..." class="cms-input" style="height:34px;font-size:12.5px;" />
+            </div>
+          </div>
+
           ${
             filtered.length === 0
-              ? `<div class="cms-empty">등록된 FAQ가 없습니다.</div>`
+              ? `<div class="cms-empty">${q || pubFilter !== 'ALL' ? '검색 조건에 맞는 FAQ가 없습니다.' : '등록된 FAQ가 없습니다.'}</div>`
               : `<div class="cms-table-wrap">
                   <table class="cms-table cms-table-responsive">
                     <thead>
@@ -3708,6 +3948,32 @@
     };
 
     ws.querySelector('#btnAddQuestion').onclick = () => openQuestionDrawer(-1);
+
+    ws.querySelectorAll('[data-q-filter]').forEach((btn) => {
+      btn.onclick = () => {
+        state.questionsFilter = btn.dataset.qFilter;
+        renderQuestionsModule(ws);
+      };
+    });
+    const qSearch = ws.querySelector('#questionsSearchInput');
+    if (qSearch) {
+      let composing = false;
+      qSearch.addEventListener('compositionstart', () => { composing = true; });
+      qSearch.addEventListener('compositionend', (e) => {
+        composing = false;
+        state.questionsQuery = e.target.value;
+        renderQuestionsModule(ws);
+        const nextInp = ws.querySelector('#questionsSearchInput');
+        if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); }
+      });
+      qSearch.oninput = (e) => {
+        if (composing) return;
+        state.questionsQuery = e.target.value;
+        renderQuestionsModule(ws);
+        const nextInp = ws.querySelector('#questionsSearchInput');
+        if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); }
+      };
+    }
 
     ws.querySelectorAll('[data-q-pub]').forEach((chk) => {
       chk.onchange = () => {
@@ -5019,14 +5285,28 @@
                   기본 스튜디오 사진 (${builtin.length})
                 </button>
               </div>
+              ${
+                state.mediaTab === 'uploaded'
+                  ? `<label class="cms-toggle" style="font-size:12.5px;">
+                      <input type="checkbox" id="mediaUnusedToggle" ${state.mediaUnusedOnly ? 'checked' : ''} />
+                      <span class="cms-toggle-track"></span>
+                      <span>미사용 이미지만 보기 (${uploaded.filter((m) => !Array.isArray(m.usedIn) || m.usedIn.length === 0).length})</span>
+                    </label>`
+                  : ''
+              }
             </div>
             <div class="cms-panel-body">
               ${
                 state.mediaTab === 'uploaded'
-                  ? uploaded.length === 0
-                    ? `<div class="cms-empty">아직 업로드된 미디어가 없습니다.</div>`
-                    : `<div class="cms-media-grid">
-                        ${uploaded
+                  ? (() => {
+                      const shown = state.mediaUnusedOnly
+                        ? uploaded.filter((m) => !Array.isArray(m.usedIn) || m.usedIn.length === 0)
+                        : uploaded;
+                      if (shown.length === 0) {
+                        return `<div class="cms-empty">${state.mediaUnusedOnly ? '미사용 이미지가 없습니다. 모든 업로드 이미지가 사용 중입니다.' : '아직 업로드된 미디어가 없습니다.'}</div>`;
+                      }
+                      return `<div class="cms-media-grid">
+                        ${shown
                           .map((m) => {
                             const inUse = Array.isArray(m.usedIn) && m.usedIn.length > 0;
                             return `
@@ -5047,7 +5327,7 @@
                                     }
                                   </div>
                                   <div class="cms-row-between" style="padding-top:6px;border-top:1px solid #EAEAEA;margin-top:auto;">
-                                    <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-copy-url="${escapeHtml(m.url)}">경로 복사</button>
+                                    <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-copy-url="${escapeHtml(m.url)}">${icon('copy')}<span>URL 복사</span></button>
                                     <button type="button" class="cms-btn cms-btn-danger cms-btn-sm" data-del-media="${escapeHtml(m.id)}" ${inUse ? 'disabled title="사용 중인 이미지는 삭제할 수 없습니다."' : ''}>
                                       ${inUse ? '사용중 보호' : '삭제'}
                                     </button>
@@ -5057,7 +5337,8 @@
                             `;
                           })
                           .join('')}
-                      </div>`
+                      </div>`;
+                    })()
                   : `<div class="cms-media-grid">
                       ${builtin
                         .map(
@@ -5069,7 +5350,7 @@
                           <div class="cms-media-card-body">
                             <strong style="font-size:12.5px;">${escapeHtml(b.name)}</strong>
                             <span class="cms-hint cms-mono" style="word-break:break-all;">${escapeHtml(b.url)}</span>
-                            <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-copy-url="${escapeHtml(b.url)}" style="margin-top:auto;">경로 복사</button>
+                            <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-copy-url="${escapeHtml(b.url)}" style="margin-top:auto;">${icon('copy')}<span>URL 복사</span></button>
                           </div>
                         </div>
                       `
@@ -5121,10 +5402,22 @@
         };
       });
 
+      const unusedToggle = ws.querySelector('#mediaUnusedToggle');
+      if (unusedToggle) {
+        unusedToggle.onchange = (e) => {
+          state.mediaUnusedOnly = e.target.checked;
+          renderMediaModule(ws);
+        };
+      }
+
       ws.querySelectorAll('[data-copy-url]').forEach((btn) => {
         btn.onclick = async () => {
-          await navigator.clipboard?.writeText(btn.dataset.copyUrl);
-          showToast('이미지 경로가 클립보드에 복사되었습니다.');
+          const raw = btn.dataset.copyUrl || '';
+          const fullUrl = /^https?:\/\//i.test(raw)
+            ? raw
+            : `${window.location.origin}${raw.startsWith('/') ? raw : `/${raw}`}`;
+          await navigator.clipboard?.writeText(fullUrl);
+          showToast('이미지 전체 주소(URL)가 클립보드에 복사되었습니다.');
         };
       });
 
@@ -5417,7 +5710,7 @@
               <input type="text" data-st="siteName" value="${escapeHtml(st.siteName || '')}" class="cms-input" />
             </div>
 
-            <div class="cms-grid-3">
+            <div class="cms-grid-2">
               <div class="cms-field">
                 <label class="cms-label">네이버 스마트콜 번호</label>
                 <input type="text" data-st="smartCall" value="${escapeHtml(st.smartCall || '')}" class="cms-input cms-tabular" />
@@ -5426,9 +5719,16 @@
                 <label class="cms-label">문자 상담 번호</label>
                 <input type="text" data-st="smsPhone" value="${escapeHtml(st.smsPhone || '')}" class="cms-input cms-tabular" />
               </div>
+            </div>
+            <div class="cms-grid-2">
               <div class="cms-field">
                 <label class="cms-label">카카오톡 채널명</label>
                 <input type="text" data-st="kakaoChannel" value="${escapeHtml(st.kakaoChannel || '')}" class="cms-input" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label">방문 상담 접수 수신 이메일</label>
+                <input type="email" data-st="inquiryEmail" value="${escapeHtml(st.inquiryEmail || 'osan3304@gmail.com')}" placeholder="예: studio@example.com" class="cms-input" />
+                <p class="cms-hint">홈페이지에서 방문 상담 신청 시 이 이메일로 알림이 발송되며, 관리자 [방문 상담 신청]에도 자동 저장됩니다.</p>
               </div>
             </div>
 
@@ -5554,14 +5854,30 @@
           <div class="cms-panel">
             <div class="cms-panel-header">
               <h2 class="cms-panel-title cms-inline-icon">${icon('shield')}<span>관리자 비밀번호 변경 · 해시(SHA-256) 생성기</span></h2>
+              <span id="pwStatusBadge" class="cms-tag ${state.overview?.passwordOverride?.active ? 'cms-tag-dark' : 'cms-tag-muted'}">
+                ${
+                  state.overview?.passwordOverride?.active
+                    ? `CMS 변경 비밀번호 적용 중 (${escapeHtml(formatDateTime(state.overview.passwordOverride.updatedAt))})`
+                    : 'Netlify 환경변수 기본 비밀번호 사용 중'
+                }
+              </span>
             </div>
             <div class="cms-panel-body cms-stack">
-              <p class="cms-hint">새 비밀번호를 입력하고 <strong>SHA-256 해시 생성</strong>을 누르면 브라우저에서 안전하게 암호화됩니다. 생성된 해시는 복사하거나 버튼 한 번으로 서버에 즉시 적용할 수 있습니다. (입력한 원본 비밀번호는 외부로 전송되지 않습니다.)</p>
+              <p class="cms-hint">새 비밀번호를 입력하고 <strong>SHA-256 해시 생성</strong>을 누르면 브라우저에서 안전하게 암호화됩니다. 생성된 해시는 복사하거나 현재 비밀번호 확인 후 버튼 한 번으로 서버에 즉시 적용할 수 있습니다.</p>
 
-              <div class="cms-row-gap" style="flex-wrap:wrap;">
-                <input type="password" id="stHashPlain" placeholder="새 관리자 비밀번호 입력 (6자 이상 권장)" class="cms-input" style="max-width:320px;" autocomplete="new-password" />
-                <button type="button" id="btnToggleHashPlain" class="cms-btn cms-btn-outline" title="비밀번호 보기/숨기기">보기</button>
-                <button type="button" id="btnGenStHash" class="cms-btn cms-btn-outline">SHA-256 해시 생성</button>
+              <div class="cms-grid-2">
+                <div class="cms-field">
+                  <label class="cms-label">현재 비밀번호 확인 (즉시 적용 시 필수)</label>
+                  <input type="password" id="stHashCurrentPw" placeholder="현재 로그인 비밀번호 입력" class="cms-input" autocomplete="current-password" />
+                </div>
+                <div class="cms-field">
+                  <label class="cms-label">새 관리자 비밀번호</label>
+                  <div class="cms-row-gap">
+                    <input type="password" id="stHashPlain" placeholder="새 비밀번호 입력 (6자 이상 권장)" class="cms-input" style="flex:1;" autocomplete="new-password" />
+                    <button type="button" id="btnToggleHashPlain" class="cms-btn cms-btn-outline" title="비밀번호 보기/숨기기">보기</button>
+                    <button type="button" id="btnGenStHash" class="cms-btn cms-btn-outline">해시 생성</button>
+                  </div>
+                </div>
               </div>
 
               <div class="cms-row-gap" style="flex-wrap:wrap;">
@@ -5720,6 +6036,13 @@
 
       btnApplyHash.onclick = async () => {
         const hex = hashResultEl.value.trim();
+        const curPwEl = stage.querySelector('#stHashCurrentPw');
+        const currentPassword = curPwEl ? curPwEl.value : '';
+        if (!currentPassword) {
+          showToast('보안을 위해 현재 비밀번호를 먼저 입력해 주세요.', 'error');
+          curPwEl?.focus();
+          return;
+        }
         if (!/^[a-f0-9]{64}$/i.test(hex)) {
           showToast('먼저 SHA-256 해시를 생성해 주세요.', 'error');
           return;
@@ -5732,11 +6055,20 @@
         if (!ok) return;
         try {
           btnApplyHash.disabled = true;
-          await cmsFetch('/api/admin/password', {
+          const res = await cmsFetch('/api/admin/password', {
             method: 'POST',
-            body: { passHash: hex }
+            body: { currentPassword, passHash: hex }
           });
           hashPlainEl.value = '';
+          if (curPwEl) curPwEl.value = '';
+          const badge = stage.querySelector('#pwStatusBadge');
+          if (badge) {
+            badge.className = 'cms-tag cms-tag-dark';
+            badge.textContent = `CMS 변경 비밀번호 적용 중 (${formatDateTime(res.updatedAt)})`;
+          }
+          if (state.overview) {
+            state.overview.passwordOverride = { active: true, updatedAt: res.updatedAt };
+          }
           showToast('새 관리자 비밀번호가 서버에 즉시 적용되었습니다!');
         } catch (err) {
           showToast(err.message || '비밀번호 적용 중 오류가 발생했습니다.', 'error');
@@ -5758,6 +6090,14 @@
             method: 'POST',
             body: { resetToEnv: true }
           });
+          const badge = stage.querySelector('#pwStatusBadge');
+          if (badge) {
+            badge.className = 'cms-tag cms-tag-muted';
+            badge.textContent = 'Netlify 환경변수 기본 비밀번호 사용 중';
+          }
+          if (state.overview) {
+            state.overview.passwordOverride = { active: false, updatedAt: null };
+          }
           showToast('Netlify 환경변수 기본 비밀번호로 복원되었습니다.');
         } catch (err) {
           showToast(err.message || '복원 중 오류가 발생했습니다.', 'error');
@@ -5767,46 +6107,81 @@
       stage.innerHTML = `<div class="cms-skeleton"></div>`;
       cmsFetch('/api/admin/overview')
         .then((ov) => {
-          const logs = ov.auditLogs || [];
-          stage.innerHTML = `
-            <div class="cms-panel">
-              <div class="cms-panel-header">
-                <h2 class="cms-panel-title">관리자 보안 작업 이력 (최근 25건)</h2>
-              </div>
-              ${
-                logs.length === 0
-                  ? `<div class="cms-empty">기록된 이력이 없습니다.</div>`
-                  : `<div class="cms-table-wrap">
-                      <table class="cms-table">
-                        <thead>
-                          <tr>
-                            <th>일시</th>
-                            <th>관리자</th>
-                            <th>작업 코드</th>
-                            <th>대상</th>
-                            <th>내용</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          ${logs
-                            .map(
-                              (l) => `
+          const allLogs = ov.auditLogs || [];
+          const renderAuditTable = () => {
+            const af = state.auditFilter || 'ALL';
+            const matchFilter = (l) => {
+              const a = String(l.action || '');
+              if (af === 'ALL') return true;
+              if (af === 'PUBLISH') return a === 'PUBLISH' || a === 'RESTORE_PUBLISH';
+              if (af === 'DRAFT') return a.startsWith('DRAFT') || a === 'RESET_SEED';
+              if (af === 'RESTORE') return a.startsWith('RESTORE') || a.includes('BUNDLE');
+              if (af === 'AUTH') return a === 'LOGIN' || a.startsWith('PASSWORD');
+              if (af === 'MEDIA') return a.startsWith('MEDIA');
+              if (af === 'INQUIRY') return a.startsWith('INQUIRY');
+              return true;
+            };
+            const logs = allLogs.filter(matchFilter);
+
+            stage.innerHTML = `
+              <div class="cms-panel">
+                <div class="cms-panel-header">
+                  <h2 class="cms-panel-title cms-inline-icon">${icon('history')}<span>관리자 보안 작업 이력 (최근 <span class="cms-tabular">${logs.length}</span> / ${allLogs.length}건)</span></h2>
+                </div>
+                <div style="padding:12px 18px;border-bottom:1px solid #EAEAEA;background:#FAFAFA;">
+                  <div class="cms-tabs cms-tabs-scroll">
+                    <button type="button" class="cms-tab ${af === 'ALL' ? 'is-active' : ''}" data-af="ALL">전체 (${allLogs.length})</button>
+                    <button type="button" class="cms-tab ${af === 'PUBLISH' ? 'is-active' : ''}" data-af="PUBLISH">공개</button>
+                    <button type="button" class="cms-tab ${af === 'DRAFT' ? 'is-active' : ''}" data-af="DRAFT">임시저장</button>
+                    <button type="button" class="cms-tab ${af === 'RESTORE' ? 'is-active' : ''}" data-af="RESTORE">복원·백업</button>
+                    <button type="button" class="cms-tab ${af === 'AUTH' ? 'is-active' : ''}" data-af="AUTH">로그인·보안</button>
+                    <button type="button" class="cms-tab ${af === 'MEDIA' ? 'is-active' : ''}" data-af="MEDIA">미디어</button>
+                    <button type="button" class="cms-tab ${af === 'INQUIRY' ? 'is-active' : ''}" data-af="INQUIRY">상담관리</button>
+                  </div>
+                </div>
+                ${
+                  logs.length === 0
+                    ? `<div class="cms-empty">선택한 유형의 작업 이력이 없습니다.</div>`
+                    : `<div class="cms-table-wrap">
+                        <table class="cms-table cms-table-responsive">
+                          <thead>
                             <tr>
-                              <td class="cms-tabular">${escapeHtml(formatDateTime(l.ts))}</td>
-                              <td>${escapeHtml(l.actor || '-')}</td>
-                              <td><span class="cms-tag">${escapeHtml(l.action)}</span></td>
-                              <td>${escapeHtml(l.target || '-')}</td>
-                              <td>${escapeHtml(l.detail || '')}</td>
+                              <th>일시</th>
+                              <th>관리자</th>
+                              <th>작업 코드</th>
+                              <th>대상</th>
+                              <th>내용</th>
                             </tr>
-                          `
-                            )
-                            .join('')}
-                        </tbody>
-                      </table>
-                    </div>`
-              }
-            </div>
-          `;
+                          </thead>
+                          <tbody>
+                            ${logs
+                              .map(
+                                (l) => `
+                              <tr>
+                                <td class="cms-tabular cms-col-nowrap">${escapeHtml(formatDateTime(l.ts))}</td>
+                                <td class="cms-col-nowrap">${escapeHtml(l.actor || '-')}</td>
+                                <td class="cms-col-nowrap"><span class="cms-tag">${escapeHtml(l.action)}</span></td>
+                                <td class="cms-col-nowrap">${escapeHtml(l.target || '-')}</td>
+                                <td class="cms-m-grow">${escapeHtml(l.detail || '')}</td>
+                              </tr>
+                            `
+                              )
+                              .join('')}
+                          </tbody>
+                        </table>
+                      </div>`
+                }
+              </div>
+            `;
+
+            stage.querySelectorAll('[data-af]').forEach((btn) => {
+              btn.onclick = () => {
+                state.auditFilter = btn.dataset.af;
+                renderAuditTable();
+              };
+            });
+          };
+          renderAuditTable();
         })
         .catch((err) => {
           stage.innerHTML = `<div class="cms-empty">${escapeHtml(err.message)}</div>`;
@@ -5819,6 +6194,247 @@
         markDirty();
       };
     });
+  }
+
+  // ==================== 15-B. MODULE: VISIT INQUIRIES (방문 상담 신청) ====================
+  async function renderInquiriesModule(ws) {
+    ws.innerHTML = `<div class="cms-skeleton"></div>`;
+    try {
+      const data = await cmsFetch('/api/admin/inquiries');
+      const items = Array.isArray(data.items) ? data.items : [];
+      let currentEmail = data.inquiryEmail || 'osan3304@gmail.com';
+
+      const statusMeta = {
+        new: { label: '신규 접수', cls: 'cms-tag-dark' },
+        contacted: { label: '연락 완료', cls: 'cms-tag-muted' },
+        done: { label: '상담 완료', cls: '' }
+      };
+
+      const renderView = () => {
+        const q = String(state.inquiriesQuery || '').trim().toLowerCase();
+        const stFilter = state.inquiriesStatus || 'ALL';
+        const cntNew = items.filter((x) => !x.status || x.status === 'new').length;
+        const cntContacted = items.filter((x) => x.status === 'contacted').length;
+        const cntDone = items.filter((x) => x.status === 'done').length;
+
+        const filtered = items.filter((item) => {
+          const st = item.status || 'new';
+          if (stFilter !== 'ALL' && st !== stFilter) return false;
+          if (q) {
+            const hay = `${item.refId || ''} ${item.name || ''} ${item.phone || ''} ${item.notes || ''} ${item.memo || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        ws.innerHTML = `
+          <div class="cms-stack">
+            <!-- Admin Notification Email Quick Editor -->
+            <div class="cms-panel">
+              <div class="cms-panel-header">
+                <div>
+                  <h2 class="cms-panel-title cms-inline-icon">${icon('inquiries')}<span>방문 상담 접수 알림 이메일 설정</span></h2>
+                  <p class="cms-hint" style="margin-top:4px;">홈페이지에서 방문 상담이 접수되면 아래 관리자 이메일로 자동 발송되며, 동시에 아래 목록에도 실시간 저장됩니다.</p>
+                </div>
+              </div>
+              <div class="cms-panel-body">
+                <div class="cms-row-gap" style="flex-wrap:wrap;">
+                  <input type="email" id="inqAdminEmailInput" value="${escapeHtml(currentEmail)}" placeholder="상담 알림 받을 이메일 주소 입력" class="cms-input" style="max-width:360px;" />
+                  <button type="button" id="btnSaveInqEmail" class="cms-btn cms-btn-primary">수신 이메일 저장</button>
+                </div>
+                <p class="cms-hint" style="margin-top:8px;">* 새 이메일로 처음 변경한 경우, 첫 상담 접수 시 FormSubmit 인증 메일이 1회 발송될 수 있으니 메일함에서 인증 버튼을 눌러 주세요.</p>
+              </div>
+            </div>
+
+            <!-- Inquiries List Panel -->
+            <div class="cms-panel">
+              <div class="cms-panel-header">
+                <h2 class="cms-panel-title">상담 신청 접수 목록 (<span class="cms-tabular">${items.length}</span>건)</h2>
+                <button type="button" id="btnRefreshInquiries" class="cms-btn cms-btn-outline cms-btn-sm">${icon('history')}<span>새로고침</span></button>
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid #EAEAEA;background:#FAFAFA;">
+                <div class="cms-tabs cms-tabs-scroll">
+                  <button type="button" class="cms-tab ${stFilter === 'ALL' ? 'is-active' : ''}" data-inq-st="ALL">전체 (${items.length})</button>
+                  <button type="button" class="cms-tab ${stFilter === 'new' ? 'is-active' : ''}" data-inq-st="new">신규 접수 (${cntNew})</button>
+                  <button type="button" class="cms-tab ${stFilter === 'contacted' ? 'is-active' : ''}" data-inq-st="contacted">연락 완료 (${cntContacted})</button>
+                  <button type="button" class="cms-tab ${stFilter === 'done' ? 'is-active' : ''}" data-inq-st="done">상담 완료 (${cntDone})</button>
+                </div>
+                <div class="cms-row-gap" style="flex:1;max-width:300px;min-width:180px;">
+                  <input type="search" id="inqSearchInput" value="${escapeHtml(state.inquiriesQuery || '')}" placeholder="성함 · 연락처 · 문의내용 검색..." class="cms-input" style="height:34px;font-size:12.5px;" />
+                </div>
+              </div>
+
+              ${
+                filtered.length === 0
+                  ? `<div class="cms-empty">${q || stFilter !== 'ALL' ? '조건에 맞는 상담 신청 내역이 없습니다.' : '아직 접수된 방문 상담 신청이 없습니다. 홈페이지에서 상담 신청이 들어오면 여기에 자동으로 쌓입니다.'}</div>`
+                  : `<div class="cms-table-wrap">
+                      <table class="cms-table cms-table-responsive">
+                        <thead>
+                          <tr>
+                            <th style="width:140px;">접수번호 · 일시</th>
+                            <th style="width:150px;">신청인 · 연락처</th>
+                            <th style="width:170px;">희망 방문일 · 경험</th>
+                            <th>문의 내용 · 관리자 메모</th>
+                            <th style="width:130px;">처리 상태</th>
+                            <th style="text-align:right;width:72px;">삭제</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${filtered
+                            .map((item) => {
+                              const st = item.status || 'new';
+                              const sm = statusMeta[st] || statusMeta.new;
+                              return `
+                                <tr class="${st === 'done' ? 'is-row-muted' : ''}">
+                                  <td class="cms-tabular cms-col-nowrap">
+                                    <strong style="font-size:12.5px;display:block;">${escapeHtml(item.refId || item.id)}</strong>
+                                    <span class="cms-hint">${escapeHtml(formatDateTime(item.createdAt))}</span>
+                                  </td>
+                                  <td class="cms-col-nowrap">
+                                    <strong style="font-size:14px;display:block;">${escapeHtml(item.name)}</strong>
+                                    <a href="tel:${escapeHtml(item.phone)}" class="cms-tabular" style="font-size:12.5px;color:#111111;text-decoration:underline;">${escapeHtml(item.phone)}</a>
+                                  </td>
+                                  <td>
+                                    <strong style="font-size:12.5px;display:block;">${escapeHtml(item.date || '-')} · ${escapeHtml(item.time || '-')}</strong>
+                                    <span class="cms-hint">${escapeHtml(item.level || '-')}</span>
+                                  </td>
+                                  <td class="cms-m-grow">
+                                    <p style="margin:0 0 8px;font-size:13px;color:#222222;white-space:pre-line;line-height:1.55;">${escapeHtml(item.notes || '(문의 내용 없음)')}</p>
+                                    <div class="cms-row-gap">
+                                      <input type="text" data-inq-memo="${escapeHtml(item.id)}" value="${escapeHtml(item.memo || '')}" placeholder="상담 메모 입력 후 저장..." class="cms-input" style="height:30px;font-size:12px;flex:1;" />
+                                      <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-inq-save-memo="${escapeHtml(item.id)}" style="height:30px;">메모 저장</button>
+                                    </div>
+                                  </td>
+                                  <td class="cms-col-nowrap">
+                                    <span class="cms-tag ${sm.cls}" style="margin-bottom:6px;display:inline-flex;">${escapeHtml(sm.label)}</span>
+                                    <select class="cms-select" data-inq-status="${escapeHtml(item.id)}" style="height:32px;font-size:12px;">
+                                      <option value="new" ${st === 'new' ? 'selected' : ''}>신규 접수</option>
+                                      <option value="contacted" ${st === 'contacted' ? 'selected' : ''}>연락 완료</option>
+                                      <option value="done" ${st === 'done' ? 'selected' : ''}>상담 완료</option>
+                                    </select>
+                                  </td>
+                                  <td class="cms-m-footer" style="text-align:right;">
+                                    <button type="button" class="cms-btn cms-btn-danger cms-btn-icon" data-inq-del="${escapeHtml(item.id)}" title="삭제">${icon('trash')}</button>
+                                  </td>
+                                </tr>
+                              `;
+                            })
+                            .join('')}
+                        </tbody>
+                      </table>
+                    </div>`
+              }
+            </div>
+          </div>
+        `;
+
+        ws.querySelector('#btnSaveInqEmail').onclick = async () => {
+          const inp = ws.querySelector('#inqAdminEmailInput');
+          const email = (inp?.value || '').trim();
+          if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            showToast('올바른 이메일 주소를 입력해 주세요.', 'error');
+            inp?.focus();
+            return;
+          }
+          try {
+            await cmsFetch('/api/admin/inquiry-email', { method: 'POST', body: { email } });
+            currentEmail = email;
+            showToast(`상담 접수 알림 이메일이 ${email} 로 저장되었습니다!`);
+          } catch (err) {
+            showToast(err.message || '이메일 저장에 실패했습니다.', 'error');
+          }
+        };
+
+        ws.querySelector('#btnRefreshInquiries').onclick = () => renderInquiriesModule(ws);
+
+        ws.querySelectorAll('[data-inq-st]').forEach((btn) => {
+          btn.onclick = () => {
+            state.inquiriesStatus = btn.dataset.inqSt;
+            renderView();
+          };
+        });
+
+        const searchEl = ws.querySelector('#inqSearchInput');
+        if (searchEl) {
+          let composing = false;
+          searchEl.addEventListener('compositionstart', () => { composing = true; });
+          searchEl.addEventListener('compositionend', (e) => {
+            composing = false;
+            state.inquiriesQuery = e.target.value;
+            renderView();
+            const nextInp = ws.querySelector('#inqSearchInput');
+            if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); }
+          });
+          searchEl.oninput = (e) => {
+            if (composing) return;
+            state.inquiriesQuery = e.target.value;
+            renderView();
+            const nextInp = ws.querySelector('#inqSearchInput');
+            if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); }
+          };
+        }
+
+        ws.querySelectorAll('[data-inq-status]').forEach((sel) => {
+          sel.onchange = async () => {
+            const id = sel.dataset.inqStatus;
+            const status = sel.value;
+            try {
+              const res = await cmsFetch('/api/admin/inquiry-update', { method: 'POST', body: { id, status } });
+              const found = items.find((x) => x.id === id);
+              if (found && res.item) Object.assign(found, res.item);
+              showToast('상담 처리 상태가 변경되었습니다.');
+              renderView();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          };
+        });
+
+        ws.querySelectorAll('[data-inq-save-memo]').forEach((btn) => {
+          btn.onclick = async () => {
+            const id = btn.dataset.inqSaveMemo;
+            const memoInput = ws.querySelector(`[data-inq-memo="${id}"]`);
+            const memo = memoInput ? memoInput.value : '';
+            try {
+              const res = await cmsFetch('/api/admin/inquiry-update', { method: 'POST', body: { id, memo } });
+              const found = items.find((x) => x.id === id);
+              if (found && res.item) Object.assign(found, res.item);
+              showToast('관리자 메모가 저장되었습니다.');
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          };
+        });
+
+        ws.querySelectorAll('[data-inq-del]').forEach((btn) => {
+          btn.onclick = async () => {
+            const id = btn.dataset.inqDel;
+            const found = items.find((x) => x.id === id);
+            const ok = await openConfirmModal({
+              title: '상담 신청 삭제',
+              message: `"${found?.name || id}" 님의 방문 상담 신청 내역을 삭제하시겠습니까?`,
+              confirmText: '삭제하기',
+              danger: true
+            });
+            if (!ok) return;
+            try {
+              await cmsFetch(`/api/admin/inquiry-delete?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+              const idx = items.findIndex((x) => x.id === id);
+              if (idx >= 0) items.splice(idx, 1);
+              showToast('상담 신청 내역이 삭제되었습니다.');
+              renderView();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          };
+        });
+      };
+
+      renderView();
+    } catch (err) {
+      ws.innerHTML = `<div class="cms-empty">${escapeHtml(err.message)}</div>`;
+    }
   }
 
   // ==================== 16. ROUTER & MODULE LIFECYCLE ====================
@@ -5847,6 +6463,9 @@
         break;
       case 'schedule':
         renderScheduleModule(ws);
+        break;
+      case 'inquiries':
+        renderInquiriesModule(ws);
         break;
       case 'popup':
         renderPopupModule(ws);
@@ -5940,6 +6559,18 @@
   }
 
   function bindGlobalEvents() {
+    // Login password show/hide toggle
+    const toggleLoginPwBtn = document.getElementById('toggleLoginPwBtn');
+    const loginPwInput = document.getElementById('loginPassword');
+    if (toggleLoginPwBtn && loginPwInput) {
+      toggleLoginPwBtn.onclick = () => {
+        const isPw = loginPwInput.type === 'password';
+        loginPwInput.type = isPw ? 'text' : 'password';
+        toggleLoginPwBtn.textContent = isPw ? '숨기기' : '보기';
+        toggleLoginPwBtn.setAttribute('aria-label', isPw ? '비밀번호 숨기기' : '비밀번호 보기');
+      };
+    }
+
     // Login form
     const loginForm = document.getElementById('loginForm');
     const loginErr = document.getElementById('loginErrorMsg');

@@ -5,6 +5,7 @@ import {
   collectMediaReferences,
   CONTENT_KEYS,
   createBackupAndPrune,
+  getAuthConfig,
   getCmsStore,
   getDraftWithMeta,
   getLiveWithMeta,
@@ -12,6 +13,8 @@ import {
   listBackups,
   purgeCmsCache,
   requireAdmin,
+  sha256Hex,
+  timingSafeEqualHex,
   validateUrlsDeep
 } from '../lib/cms-lib.mjs';
 
@@ -113,14 +116,120 @@ export default async (req, context) => {
     const mediaIndex = (await store.get('media/index', { type: 'json' })) || [];
     const mediaList = Array.isArray(mediaIndex) ? mediaIndex : [];
     const totalBytes = mediaList.reduce((acc, m) => acc + (Number(m.size) || 0), 0);
-    const auditLogs = ((await store.get('logs/audit', { type: 'json' })) || []).slice(0, 25);
+    const auditLogs = ((await store.get('logs/audit', { type: 'json' })) || []).slice(0, 100);
+
+    let passwordOverride = { active: false, updatedAt: null, updatedBy: null };
+    try {
+      const cred = await store.get('auth/credentials', { type: 'json' });
+      if (cred && typeof cred.passHash === 'string' && /^[a-f0-9]{64}$/i.test(cred.passHash)) {
+        passwordOverride = {
+          active: true,
+          updatedAt: cred.updatedAt || null,
+          updatedBy: cred.updatedBy || null
+        };
+      }
+    } catch {
+      // Non-fatal
+    }
+
+    let inquiryStats = { total: 0, unread: 0 };
+    try {
+      const inqList = (await store.get('inquiries/list', { type: 'json' })) || [];
+      if (Array.isArray(inqList)) {
+        inquiryStats = {
+          total: inqList.length,
+          unread: inqList.filter((x) => !x.status || x.status === 'new').length
+        };
+      }
+    } catch {
+      // Non-fatal
+    }
+
+    let analytics = {
+      todayViews: 0,
+      todayUniques: 0,
+      weekViews: 0,
+      monthViews: 0,
+      totalViews: 0,
+      last14Days: [],
+      deviceSplit: { pc: 0, mobile: 0 },
+      topPages: [],
+      topReferrers: []
+    };
+    try {
+      const aDoc = (await store.get('analytics/daily', { type: 'json' })) || { days: {}, totalViews: 0 };
+      const daysObj = aDoc && typeof aDoc.days === 'object' ? aDoc.days : {};
+      const nowKst = Date.now() + 9 * 60 * 60 * 1000;
+      const getKeyOffset = (daysAgo) => new Date(nowKst - daysAgo * 86400000).toISOString().slice(0, 10);
+      const todayKey = getKeyOffset(0);
+      const todayEntry = daysObj[todayKey] || {};
+
+      let weekViews = 0;
+      let monthViews = 0;
+      let pcTotal = 0;
+      let mobileTotal = 0;
+      const pageTotals = {};
+      const refTotals = {};
+
+      for (let i = 0; i < 30; i++) {
+        const k = getKeyOffset(i);
+        const d = daysObj[k];
+        if (!d) continue;
+        const v = Number(d.views) || 0;
+        monthViews += v;
+        if (i < 7) weekViews += v;
+        pcTotal += Number(d.pc) || 0;
+        mobileTotal += Number(d.mobile) || 0;
+        for (const [pk, pv] of Object.entries(d.pages || {})) {
+          pageTotals[pk] = (pageTotals[pk] || 0) + (Number(pv) || 0);
+        }
+        for (const [rk, rv] of Object.entries(d.referrers || {})) {
+          refTotals[rk] = (refTotals[rk] || 0) + (Number(rv) || 0);
+        }
+      }
+
+      const last14Days = [];
+      for (let i = 13; i >= 0; i--) {
+        const k = getKeyOffset(i);
+        const d = daysObj[k] || {};
+        last14Days.push({
+          date: k,
+          label: k.slice(5).replace('-', '/'),
+          views: Number(d.views) || 0,
+          uniques: Number(d.uniques) || 0
+        });
+      }
+
+      analytics = {
+        todayViews: Number(todayEntry.views) || 0,
+        todayUniques: Number(todayEntry.uniques) || 0,
+        weekViews,
+        monthViews,
+        totalViews: Number(aDoc.totalViews) || monthViews,
+        last14Days,
+        deviceSplit: { pc: pcTotal, mobile: mobileTotal },
+        topPages: Object.entries(pageTotals)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5)
+          .map(([path, views]) => ({ path, views })),
+        topReferrers: Object.entries(refTotals)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5)
+          .map(([source, views]) => ({ source, views }))
+      };
+    } catch {
+      // Non-fatal
+    }
 
     return jsonResponse({
       adminId: actor,
       sections,
       mediaCount: mediaList.length,
       mediaTotalBytes: totalBytes,
-      auditLogs
+      auditLogs,
+      passwordOverride,
+      inquiryStats,
+      analytics
     });
   }
 
@@ -495,6 +604,17 @@ export default async (req, context) => {
       return jsonResponse({ error: 'BAD_JSON', message: '잘못된 요청 형식입니다.' }, 400);
     }
 
+    const auth = getAuthConfig();
+    let currentEffectiveHash = auth.passHash;
+    try {
+      const existingCred = await store.get('auth/credentials', { type: 'json' });
+      if (existingCred && typeof existingCred.passHash === 'string' && /^[a-f0-9]{64}$/i.test(existingCred.passHash)) {
+        currentEffectiveHash = existingCred.passHash.toLowerCase();
+      }
+    } catch {
+      // Fallback to env var hash
+    }
+
     if (body.resetToEnv === true) {
       try {
         await store.delete('auth/credentials');
@@ -503,6 +623,21 @@ export default async (req, context) => {
       }
       await appendAuditLog(store, actor, 'PASSWORD_RESET', 'auth', 'Netlify 환경변수 기본 비밀번호로 복원');
       return jsonResponse({ ok: true, reset: true });
+    }
+
+    const currentPassword = String(body.currentPassword || '');
+    if (!currentPassword) {
+      return jsonResponse(
+        { error: 'CURRENT_PASSWORD_REQUIRED', message: '보안을 위해 현재 비밀번호를 입력해 주세요.' },
+        400
+      );
+    }
+    const currentInputHash = sha256Hex(currentPassword);
+    if (!timingSafeEqualHex(currentInputHash, currentEffectiveHash)) {
+      return jsonResponse(
+        { error: 'CURRENT_PASSWORD_MISMATCH', message: '현재 비밀번호가 일치하지 않습니다.' },
+        403
+      );
     }
 
     const passHash = String(body.passHash || '').trim().toLowerCase();
@@ -521,6 +656,86 @@ export default async (req, context) => {
     });
     await appendAuditLog(store, actor, 'PASSWORD_CHANGE', 'auth', '관리자 비밀번호 SHA-256 해시 즉시 반영');
     return jsonResponse({ ok: true, updatedAt: nowIso });
+  }
+
+  // 15. Visit Consultation Inquiries Management
+  if (action === 'inquiries' && req.method === 'GET') {
+    const [rawList, liveSettings] = await Promise.all([
+      store.get('inquiries/list', { type: 'json' }),
+      getLiveWithMeta(store, 'settings')
+    ]);
+    const items = Array.isArray(rawList) ? rawList : [];
+    return jsonResponse({
+      items,
+      inquiryEmail: liveSettings?.data?.inquiryEmail || 'osan3304@gmail.com'
+    });
+  }
+
+  if (action === 'inquiry-update' && req.method === 'POST') {
+    let body = {};
+    try {
+      body = await req.json();
+    } catch {
+      return jsonResponse({ error: 'BAD_JSON' }, 400);
+    }
+    const id = String(body.id || '').trim();
+    if (!id) return jsonResponse({ error: 'MISSING_ID' }, 400);
+
+    const allowedStatuses = ['new', 'contacted', 'done'];
+    const rawList = (await store.get('inquiries/list', { type: 'json' })) || [];
+    const list = Array.isArray(rawList) ? rawList : [];
+    const target = list.find((x) => x.id === id);
+    if (!target) return jsonResponse({ error: 'NOT_FOUND', message: '상담 신청 내역을 찾을 수 없습니다.' }, 404);
+
+    if (body.status && allowedStatuses.includes(body.status)) {
+      target.status = body.status;
+    }
+    if (body.memo !== undefined) {
+      target.memo = String(body.memo || '').slice(0, 500);
+    }
+    target.updatedAt = new Date().toISOString();
+
+    await store.setJSON('inquiries/list', list);
+    await appendAuditLog(store, actor, 'INQUIRY_UPDATE', target.refId || id, `${target.name} 상담 상태/메모 수정 (${target.status})`);
+    return jsonResponse({ ok: true, item: target });
+  }
+
+  if (action === 'inquiry-delete' && req.method === 'DELETE') {
+    const id = url.searchParams.get('id') || '';
+    if (!id) return jsonResponse({ error: 'MISSING_ID' }, 400);
+
+    const rawList = (await store.get('inquiries/list', { type: 'json' })) || [];
+    const list = Array.isArray(rawList) ? rawList : [];
+    const found = list.find((x) => x.id === id);
+    const nextList = list.filter((x) => x.id !== id);
+    await store.setJSON('inquiries/list', nextList);
+    await appendAuditLog(store, actor, 'INQUIRY_DELETE', found?.refId || id, `${found?.name || id} 상담 신청 삭제`);
+    return jsonResponse({ ok: true });
+  }
+
+  if (action === 'inquiry-email' && req.method === 'POST') {
+    let body = {};
+    try {
+      body = await req.json();
+    } catch {
+      return jsonResponse({ error: 'BAD_JSON' }, 400);
+    }
+    const email = String(body.email || '').trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return jsonResponse({ error: 'INVALID_EMAIL', message: '올바른 이메일 주소를 입력해 주세요.' }, 400);
+    }
+
+    const currentSettings = await getLiveWithMeta(store, 'settings');
+    const nextSettings = { ...(currentSettings.data || {}), inquiryEmail: email };
+    const nowIso = new Date().toISOString();
+    nextSettings.updatedAt = nowIso.slice(0, 10);
+
+    await store.setJSON('live/settings', nextSettings, {
+      metadata: { updatedAt: nowIso, updatedBy: actor }
+    });
+    await purgeCmsCache(['daram-public', 'daram-settings']);
+    await appendAuditLog(store, actor, 'INQUIRY_EMAIL', 'settings', `상담 접수 수신 이메일 변경 → ${email}`);
+    return jsonResponse({ ok: true, inquiryEmail: email });
   }
 
   return jsonResponse({ error: 'UNKNOWN_ACTION' }, 404);

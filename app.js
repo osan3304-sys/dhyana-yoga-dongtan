@@ -951,9 +951,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let issuedPassClipboardText = '';
 
-  function issueSanctuaryPass({ name, phone, program, date, time, level }) {
+  function issueSanctuaryPass({ name, phone, program, date, time, level, refId }) {
     const randomDigits = Math.floor(1000 + Math.random() * 9000);
-    const passId = `DHY-2026-${randomDigits}`;
+    const passId = refId || `DHY-2026-${randomDigits}`;
 
     document.getElementById('passIdText').textContent = passId;
     document.getElementById('passGuest').textContent = `${name} (${phone})`;
@@ -985,7 +985,9 @@ document.addEventListener('DOMContentLoaded', () => {
       submitBtn.innerHTML = '<span>상담 접수 전송 중...</span>';
     }
 
+    const refId = `DHY-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
     const payload = {
+      refId,
       name: document.getElementById('guestName').value.trim(),
       phone: document.getElementById('guestPhone').value.trim(),
       program: document.getElementById('conciergeProgram').value || '방문 상담 예약',
@@ -995,25 +997,35 @@ document.addEventListener('DOMContentLoaded', () => {
       notes: (document.getElementById('conciergeNotes')?.value || '').trim()
     };
 
+    const targetEmail = String(window.__dhyanaInquiryEmail || 'osan3304@gmail.com').trim();
+
     try {
-      await fetch('https://formsubmit.co/ajax/osan3304@gmail.com', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
-        body: JSON.stringify({
-          _subject: `[디야나요가 동탄점] 방문 상담 예약 — ${payload.name}`,
-          _template: 'table',
-          _captcha: 'false',
-          성함: payload.name,
-          연락처: payload.phone,
-          상담_방문_날짜: payload.date,
-          희망_시간대: payload.time,
-          수련_경험: payload.level,
-          문의_내용: payload.notes || '(미입력)'
+      await Promise.allSettled([
+        fetch('/api/public/inquiry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }),
+        fetch(`https://formsubmit.co/ajax/${encodeURIComponent(targetEmail)}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          body: JSON.stringify({
+            _subject: `[디야나요가 동탄점] 방문 상담 예약 — ${payload.name} (${refId})`,
+            _template: 'table',
+            _captcha: 'false',
+            접수번호: refId,
+            성함: payload.name,
+            연락처: payload.phone,
+            상담_방문_날짜: payload.date,
+            희망_시간대: payload.time,
+            수련_경험: payload.level,
+            문의_내용: payload.notes || '(미입력)'
+          })
         })
-      });
+      ]);
     } catch (err) {
       // Fallback: pass card still displays with copyable summary
     } finally {

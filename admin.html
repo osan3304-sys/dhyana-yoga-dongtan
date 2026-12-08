@@ -42,7 +42,10 @@
               <span>비밀번호</span>
             </span>
           </label>
-          <input type="password" id="loginPassword" name="password" autocomplete="current-password" required placeholder="비밀번호 입력" class="cms-input" />
+          <div style="position:relative;display:flex;align-items:center;">
+            <input type="password" id="loginPassword" name="password" autocomplete="current-password" required placeholder="비밀번호 입력" class="cms-input" style="padding-right:64px;" />
+            <button type="button" id="toggleLoginPwBtn" aria-label="비밀번호 보기" style="position:absolute;right:6px;height:30px;padding:0 8px;border:1px solid #E2E2E2;background:#FAFAFA;color:#525252;font-size:11.5px;font-weight:600;cursor:pointer;">보기</button>
+          </div>
         </div>
         <p id="loginErrorMsg" class="cms-error-msg" hidden></p>
         <button type="submit" id="loginSubmitBtn" class="cms-btn cms-btn-primary cms-btn-block">
@@ -289,6 +292,6 @@
   <div id="cmsToastStack" class="cms-toast-stack" aria-live="polite"></div>
 
   <script src="timetable-export.js?v=2"></script>
-  <script src="admin.js?v=13"></script>
+  <script src="admin.js?v=14"></script>
 </body>
 </html>

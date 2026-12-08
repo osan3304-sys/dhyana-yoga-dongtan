@@ -72,6 +72,9 @@
     if (settings.addressLine) {
       window.__dhyanaCurrentAddress = settings.addressLine;
     }
+    if (settings.inquiryEmail) {
+      window.__dhyanaInquiryEmail = settings.inquiryEmail;
+    }
 
     // Header wordmark
     if (settings.siteName) {
