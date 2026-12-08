@@ -3020,44 +3020,32 @@
   function renderStoriesModule(ws) {
     const doc = state.workingData;
     doc.items = Array.isArray(doc.items) ? doc.items : [];
-    const cats = ['ALL', 'NOTICE', 'EVENT', 'WORKSHOP', 'JOURNAL'];
-    const filtered =
-      state.storiesFilter === 'ALL'
-        ? doc.items
-        : doc.items.filter((x) => (x.category || 'NOTICE') === state.storiesFilter);
+    const filtered = doc.items;
 
     ws.innerHTML = `
       ${renderDraftBannerHtml()}
       <div class="cms-panel">
         <div class="cms-panel-header">
-          <div class="cms-tabs">
-            ${cats
-              .map(
-                (c) => `
-              <button type="button" class="cms-tab ${state.storiesFilter === c ? 'is-active' : ''}" data-scat="${c}">
-                ${c === 'ALL' ? `전체 (${doc.items.length})` : c}
-              </button>
-            `
-              )
-              .join('')}
+          <div>
+            <h2 class="cms-panel-title cms-inline-icon">${icon('stories')}<span>소식 · 공지 목록 (<span class="cms-tabular">${doc.items.length}</span>건)</span></h2>
+            <p class="cms-hint" style="margin-top:4px;">분류 없이 최신순·지정 순서대로 <code>stories.html</code>과 메인 소식 영역에 노출됩니다.</p>
           </div>
-          <button type="button" id="btnAddStory" class="cms-btn cms-btn-primary">+ 새 소식 등록</button>
+          <button type="button" id="btnAddStory" class="cms-btn cms-btn-primary">${icon('plus')}<span>새 소식 등록</span></button>
         </div>
 
         ${
           filtered.length === 0
             ? `<div class="cms-empty">등록된 소식이 없습니다. 우측 상단 [+ 새 소식 등록]을 눌러 첫 공지를 작성해 보세요.</div>`
             : `<div class="cms-table-wrap">
-                <table class="cms-table">
+                <table class="cms-table cms-table-responsive">
                   <thead>
                     <tr>
-                      <th style="width:72px;">대표사진</th>
-                      <th>분류</th>
+                      <th style="width:76px;">대표사진</th>
                       <th>제목 · 요약</th>
-                      <th>게시일</th>
-                      <th>상태</th>
-                      <th>순서</th>
-                      <th style="text-align:right;">관리</th>
+                      <th style="width:96px;">게시일</th>
+                      <th style="width:110px;">상태</th>
+                      <th style="width:90px;">순서</th>
+                      <th style="text-align:right;width:130px;">관리</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -3065,38 +3053,37 @@
                       .map((item) => {
                         const realIdx = doc.items.indexOf(item);
                         return `
-                          <tr>
+                          <tr class="${item.published !== false ? '' : 'is-row-muted'}">
                             <td>
-                              <div style="width:56px;height:38px;background:#141414;overflow:hidden;border:1px solid #E2E2E2;">
-                                ${item.image ? `<img src="${escapeHtml(item.image)}" alt="" style="width:100%;height:100%;object-fit:cover;" />` : ''}
+                              <div class="cms-thumb-16x10">
+                                ${item.image ? `<img src="${escapeHtml(item.image)}" alt="" />` : ''}
                               </div>
                             </td>
-                            <td>
-                              <span class="cms-tag">${escapeHtml(item.category || 'NOTICE')}</span>
-                              ${item.pinned ? `<span class="cms-tag cms-tag-dark" style="margin-left:4px;">상단고정</span>` : ''}
+                            <td class="cms-m-grow">
+                              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <strong style="font-size:14px;">${escapeHtml(item.title)}</strong>
+                                ${item.pinned ? `<span class="cms-tag cms-tag-dark">상단고정</span>` : ''}
+                              </div>
+                              <span class="cms-hint" style="display:block;margin-top:2px;">${escapeHtml((item.summary || '').slice(0, 68))}</span>
                             </td>
-                            <td>
-                              <strong style="display:block;">${escapeHtml(item.title)}</strong>
-                              <span class="cms-hint">${escapeHtml((item.summary || '').slice(0, 56))}</span>
-                            </td>
-                            <td class="cms-tabular">${escapeHtml(item.date || '')}</td>
-                            <td>
+                            <td class="cms-tabular cms-col-nowrap">${escapeHtml(item.date || '')}</td>
+                            <td class="cms-col-nowrap">
                               <label class="cms-toggle">
                                 <input type="checkbox" data-story-pub="${realIdx}" ${item.published !== false ? 'checked' : ''} />
                                 <span class="cms-toggle-track"></span>
                                 <span>${item.published !== false ? '공개' : '숨김'}</span>
                               </label>
                             </td>
-                            <td>
+                            <td class="cms-col-nowrap">
                               <div class="cms-row-gap">
-                                <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-story-up="${realIdx}" ${realIdx === 0 ? 'disabled' : ''}>↑</button>
-                                <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-story-dn="${realIdx}" ${realIdx === doc.items.length - 1 ? 'disabled' : ''}>↓</button>
+                                <button type="button" class="cms-btn cms-btn-outline cms-btn-icon" data-story-up="${realIdx}" ${realIdx === 0 ? 'disabled' : ''}>${icon('up')}</button>
+                                <button type="button" class="cms-btn cms-btn-outline cms-btn-icon" data-story-dn="${realIdx}" ${realIdx === doc.items.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
                               </div>
                             </td>
-                            <td style="text-align:right;">
+                            <td class="cms-m-footer" style="text-align:right;">
                               <div class="cms-row-gap" style="justify-content:flex-end;">
-                                <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-story-edit="${realIdx}">수정</button>
-                                <button type="button" class="cms-btn cms-btn-danger cms-btn-sm" data-story-del="${realIdx}">삭제</button>
+                                <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-story-edit="${realIdx}">${icon('edit')}<span>수정</span></button>
+                                <button type="button" class="cms-btn cms-btn-danger cms-btn-icon" data-story-del="${realIdx}" title="삭제">${icon('trash')}</button>
                               </div>
                             </td>
                           </tr>
@@ -3112,13 +3099,6 @@
 
     const discardBtn = ws.querySelector('[data-action="discard-draft"]');
     if (discardBtn) discardBtn.onclick = handleDiscardDraft;
-
-    ws.querySelectorAll('[data-scat]').forEach((btn) => {
-      btn.onclick = () => {
-        state.storiesFilter = btn.dataset.scat;
-        renderStoriesModule(ws);
-      };
-    });
 
     ws.querySelector('#btnAddStory').onclick = () => openStoryDrawer(-1);
 
@@ -3214,19 +3194,9 @@
 
     bodyEl.innerHTML = `
       <div class="cms-stack">
-        <div class="cms-grid-2">
-          <div class="cms-field">
-            <label class="cms-label">카테고리</label>
-            <select id="drStoryCat" class="cms-select">
-              ${['NOTICE', 'EVENT', 'WORKSHOP', 'JOURNAL']
-                .map((c) => `<option value="${c}" ${draftItem.category === c ? 'selected' : ''}>${c}</option>`)
-                .join('')}
-            </select>
-          </div>
-          <div class="cms-field">
-            <label class="cms-label">게시 표기 날짜</label>
-            <input type="text" id="drStoryDate" value="${escapeHtml(draftItem.date || '')}" placeholder="예: 2026.12" class="cms-input cms-tabular" />
-          </div>
+        <div class="cms-field">
+          <label class="cms-label">게시 표기 날짜</label>
+          <input type="text" id="drStoryDate" value="${escapeHtml(draftItem.date || '')}" placeholder="예: 2026.12" class="cms-input cms-tabular" />
         </div>
 
         <div class="cms-row-gap" style="gap:24px;">
@@ -3299,7 +3269,7 @@
         showToast('소식 제목을 입력해 주세요.', 'error');
         return;
       }
-      draftItem.category = bodyEl.querySelector('#drStoryCat').value;
+      draftItem.category = draftItem.category || 'NOTICE';
       draftItem.date = bodyEl.querySelector('#drStoryDate').value.trim() || '2026.12';
       draftItem.published = bodyEl.querySelector('#drStoryPub').checked;
       draftItem.pinned = bodyEl.querySelector('#drStoryPin').checked;
@@ -3337,11 +3307,7 @@
       item.order = idx + 1;
     });
 
-    const cats = ['ALL', 'PRACTICE', 'SPACE', 'MOMENTS'];
-    const filtered =
-      state.galleryFilter === 'ALL'
-        ? doc.items
-        : doc.items.filter((x) => (x.category || 'PRACTICE') === state.galleryFilter);
+    const filtered = doc.items;
 
     ws.innerHTML = `
       ${renderDraftBannerHtml()}
@@ -3354,30 +3320,20 @@
 
         <div class="cms-panel">
           <div class="cms-panel-header">
-            <div class="cms-tabs">
-              ${cats
-                .map(
-                  (c) => `
-                <button type="button" class="cms-tab ${state.galleryFilter === c ? 'is-active' : ''}" data-gcat="${c}">
-                  ${c === 'ALL' ? `전체 (${doc.items.length})` : c}
-                </button>
-              `
-                )
-                .join('')}
-            </div>
-            <button type="button" id="btnAddGalleryFromLibrary" class="cms-btn cms-btn-outline">+ 미디어 보관함에서 사진 추가</button>
+            <h2 class="cms-panel-title cms-inline-icon">${icon('gallery')}<span>갤러리 사진 목록 (<span class="cms-tabular">${doc.items.length}</span>장)</span></h2>
+            <button type="button" id="btnAddGalleryFromLibrary" class="cms-btn cms-btn-outline">${icon('folder')}<span>미디어 보관함에서 사진 추가</span></button>
           </div>
 
           <div class="cms-panel-body">
             ${
               filtered.length === 0
-                ? `<div class="cms-empty">해당 분류에 등록된 갤러리 사진이 없습니다.</div>`
+                ? `<div class="cms-empty">등록된 갤러리 사진이 없습니다.</div>`
                 : `<div class="cms-media-grid">
                     ${filtered
                       .map((item) => {
                         const idx = doc.items.indexOf(item);
                         return `
-                          <div class="cms-media-card">
+                          <div class="cms-media-card ${item.published !== false ? '' : 'is-card-muted'}">
                             <div class="cms-media-thumb" style="cursor:pointer;" data-gal-swap="${idx}" title="클릭하여 이미지 교체">
                               <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.caption || item.title || '')}" loading="lazy" />
                             </div>
@@ -3389,15 +3345,6 @@
                                   <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-gal-next="${idx}" ${idx === doc.items.length - 1 ? 'disabled' : ''}>▶</button>
                                 </div>
                               </div>
-
-                              <select data-gal-cat="${idx}" class="cms-select" style="height:32px;font-size:12px;">
-                                ${['PRACTICE', 'SPACE', 'MOMENTS']
-                                  .map(
-                                    (c) =>
-                                      `<option value="${c}" ${(item.category || 'PRACTICE') === c ? 'selected' : ''}>${c}</option>`
-                                  )
-                                  .join('')}
-                              </select>
 
                               <input type="text" data-gal-title="${idx}" value="${escapeHtml(item.title || '')}" placeholder="영문/서브 타이틀 (라이트박스용)" class="cms-input" style="height:32px;font-size:12.5px;" />
                               <input type="text" data-gal-cap="${idx}" value="${escapeHtml(item.caption || '')}" placeholder="사진 하단 캡션 및 대체 텍스트" class="cms-input" style="height:32px;font-size:12.5px;" />
@@ -3573,18 +3520,7 @@
       q.order = idx + 1;
     });
 
-    const categories = doc.categories || [
-      { key: 'all', label: '전체' },
-      { key: 'beginner', label: '입문 · 수련' },
-      { key: 'mysore', label: '마이솔' },
-      { key: 'booking', label: '예약 · 취소' },
-      { key: 'facility', label: '이용 · 주차' }
-    ];
-
-    const filtered =
-      state.questionsFilter === 'all'
-        ? doc.items
-        : doc.items.filter((x) => x.category === state.questionsFilter);
+    const filtered = doc.items;
 
     const publishedItems = doc.items.filter((x) => x.published !== false);
     const jsonLdPreview = JSON.stringify(
@@ -3609,22 +3545,12 @@
       <div class="cms-stack">
         <div class="cms-panel">
           <div class="cms-panel-header">
-            <div class="cms-tabs">
-              ${categories
-                .map(
-                  (c) => `
-                <button type="button" class="cms-tab ${state.questionsFilter === c.key ? 'is-active' : ''}" data-qcat="${c.key}">
-                  ${escapeHtml(c.label)} ${c.key === 'all' ? `(${doc.items.length})` : ''}
-                </button>
-              `
-                )
-                .join('')}
-            </div>
-            <div class="cms-row-gap">
+            <h2 class="cms-panel-title cms-inline-icon">${icon('questions')}<span>FAQ 질문 목록 (<span class="cms-tabular">${doc.items.length}</span>건)</span></h2>
+            <div class="cms-row-gap" style="flex-wrap:wrap;">
               <button type="button" id="btnToggleJsonLd" class="cms-btn cms-btn-outline cms-btn-sm">
                 AEO JSON-LD 자동생성 확인 (${publishedItems.length}건)
               </button>
-              <button type="button" id="btnAddQuestion" class="cms-btn cms-btn-primary">+ 새 질문 등록</button>
+              <button type="button" id="btnAddQuestion" class="cms-btn cms-btn-primary">${icon('plus')}<span>새 질문 등록</span></button>
             </div>
           </div>
 
@@ -3641,15 +3567,14 @@
             filtered.length === 0
               ? `<div class="cms-empty">등록된 FAQ가 없습니다.</div>`
               : `<div class="cms-table-wrap">
-                  <table class="cms-table">
+                  <table class="cms-table cms-table-responsive">
                     <thead>
                       <tr>
                         <th style="width:56px;">번호</th>
-                        <th>분류</th>
                         <th>질문 · 핵심 답변</th>
-                        <th>상태</th>
-                        <th>순서</th>
-                        <th style="text-align:right;">관리</th>
+                        <th style="width:110px;">상태</th>
+                        <th style="width:90px;">순서</th>
+                        <th style="text-align:right;width:130px;">관리</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -3657,30 +3582,29 @@
                         .map((item) => {
                           const realIdx = doc.items.indexOf(item);
                           return `
-                            <tr>
-                              <td class="cms-tabular"><strong>${String(item.order).padStart(2, '0')}</strong></td>
-                              <td><span class="cms-tag">${escapeHtml(item.categoryLabel || item.category)}</span></td>
-                              <td>
-                                <strong style="display:block;">${escapeHtml(item.question)}</strong>
-                                <span class="cms-hint">${escapeHtml((item.lead || item.answer || '').slice(0, 68))}</span>
+                            <tr class="${item.published !== false ? '' : 'is-row-muted'}">
+                              <td class="cms-tabular cms-col-nowrap"><strong>${String(item.order).padStart(2, '0')}</strong></td>
+                              <td class="cms-m-grow">
+                                <strong style="display:block;font-size:14px;">${escapeHtml(item.question)}</strong>
+                                <span class="cms-hint" style="display:block;margin-top:2px;">${escapeHtml((item.lead || item.answer || '').slice(0, 76))}</span>
                               </td>
-                              <td>
+                              <td class="cms-col-nowrap">
                                 <label class="cms-toggle">
                                   <input type="checkbox" data-q-pub="${realIdx}" ${item.published !== false ? 'checked' : ''} />
                                   <span class="cms-toggle-track"></span>
                                   <span>${item.published !== false ? '공개' : '숨김'}</span>
                                 </label>
                               </td>
-                              <td>
+                              <td class="cms-col-nowrap">
                                 <div class="cms-row-gap">
-                                  <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-q-up="${realIdx}" ${realIdx === 0 ? 'disabled' : ''}>↑</button>
-                                  <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-q-dn="${realIdx}" ${realIdx === doc.items.length - 1 ? 'disabled' : ''}>↓</button>
+                                  <button type="button" class="cms-btn cms-btn-outline cms-btn-icon" data-q-up="${realIdx}" ${realIdx === 0 ? 'disabled' : ''}>${icon('up')}</button>
+                                  <button type="button" class="cms-btn cms-btn-outline cms-btn-icon" data-q-dn="${realIdx}" ${realIdx === doc.items.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
                                 </div>
                               </td>
-                              <td style="text-align:right;">
+                              <td class="cms-m-footer" style="text-align:right;">
                                 <div class="cms-row-gap" style="justify-content:flex-end;">
-                                  <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-q-edit="${realIdx}">수정</button>
-                                  <button type="button" class="cms-btn cms-btn-danger cms-btn-sm" data-q-del="${realIdx}">삭제</button>
+                                  <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-q-edit="${realIdx}">${icon('edit')}<span>수정</span></button>
+                                  <button type="button" class="cms-btn cms-btn-danger cms-btn-icon" data-q-del="${realIdx}" title="삭제">${icon('trash')}</button>
                                 </div>
                               </td>
                             </tr>
@@ -3703,14 +3627,7 @@
       renderQuestionsModule(ws);
     };
 
-    ws.querySelectorAll('[data-qcat]').forEach((btn) => {
-      btn.onclick = () => {
-        state.questionsFilter = btn.dataset.qcat;
-        renderQuestionsModule(ws);
-      };
-    });
-
-    ws.querySelector('#btnAddQuestion').onclick = () => openQuestionDrawer(-1, categories);
+    ws.querySelector('#btnAddQuestion').onclick = () => openQuestionDrawer(-1);
 
     ws.querySelectorAll('[data-q-pub]').forEach((chk) => {
       chk.onchange = () => {
@@ -3743,7 +3660,7 @@
     });
 
     ws.querySelectorAll('[data-q-edit]').forEach((btn) => {
-      btn.onclick = () => openQuestionDrawer(Number(btn.dataset.qEdit), categories);
+      btn.onclick = () => openQuestionDrawer(Number(btn.dataset.qEdit));
     });
 
     ws.querySelectorAll('[data-q-del]').forEach((btn) => {
@@ -3763,15 +3680,14 @@
     });
   }
 
-  function openQuestionDrawer(index, categories) {
+  function openQuestionDrawer(index) {
     const doc = state.workingData;
     const isNew = index < 0;
-    const validCats = categories.filter((c) => c.key !== 'all');
     const draftQ = isNew
       ? {
           id: `q-${Date.now()}`,
-          category: validCats[0]?.key || 'beginner',
-          categoryLabel: validCats[0]?.label || '입문 · 수련',
+          category: 'beginner',
+          categoryLabel: '입문 · 수련',
           order: doc.items.length + 1,
           published: true,
           question: '',
@@ -3800,15 +3716,8 @@
     bodyEl.innerHTML = `
       <div class="cms-stack">
         <div class="cms-row-between">
-          <div class="cms-field" style="flex:1;">
-            <label class="cms-label">카테고리</label>
-            <select id="drQCat" class="cms-select">
-              ${validCats
-                .map((c) => `<option value="${c.key}" ${draftQ.category === c.key ? 'selected' : ''}>${escapeHtml(c.label)}</option>`)
-                .join('')}
-            </select>
-          </div>
-          <label class="cms-toggle" style="padding-top:22px;margin-left:16px;">
+          <span class="cms-hint">공개 설정된 FAQ는 검색엔진·AI(AEO) 구조화 데이터에 자동 반영됩니다.</span>
+          <label class="cms-toggle">
             <input type="checkbox" id="drQPub" ${draftQ.published !== false ? 'checked' : ''} />
             <span class="cms-toggle-track"></span>
             <span>공개</span>
@@ -3834,7 +3743,7 @@
 
     footerEl.innerHTML = `
       <button type="button" id="drQCancel" class="cms-btn cms-btn-outline">취소</button>
-      <button type="button" id="drQApply" class="cms-btn cms-btn-primary">${isNew ? '질문 추가' : '수정 적용'}</button>
+      <button type="button" id="drQApply" class="cms-btn cms-btn-primary">${icon('check')}<span>${isNew ? '질문 추가' : '수정 적용'}</span></button>
     `;
 
     footerEl.querySelector('#drQCancel').onclick = close;
@@ -3845,11 +3754,6 @@
         showToast('질문과 상세 답변을 모두 입력해 주세요.', 'error');
         return;
       }
-      const catKey = bodyEl.querySelector('#drQCat').value;
-      const catObj = validCats.find((c) => c.key === catKey);
-
-      draftQ.category = catKey;
-      draftQ.categoryLabel = catObj?.label || catKey;
       draftQ.published = bodyEl.querySelector('#drQPub').checked;
       draftQ.question = qText;
       draftQ.lead = bodyEl.querySelector('#drQLead').value.trim();
