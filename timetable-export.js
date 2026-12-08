@@ -313,12 +313,75 @@
       });
     });
 
-    const dataUrl = canvas.toDataURL('image/png');
-    const link = document.createElement('a');
-    link.href = dataUrl;
-    link.download = `디야나요가_${monthText}_정규수련_시간표.png`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+    const fileName = `디야나요가_${monthText}_정규수련_시간표.png`;
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    const dataUrl = blob ? null : canvas.toDataURL('image/png');
+    const isMobile =
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+      /iPhone|iPad|iPod|Android|KAKAOTALK|NAVER|Instagram/i.test(navigator.userAgent || '');
+
+    const triggerFileDownload = () => {
+      const href = blob ? URL.createObjectURL(blob) : dataUrl;
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      if (blob) setTimeout(() => URL.revokeObjectURL(href), 15000);
+    };
+
+    const openMobileSaveModal = (imgUrl) => {
+      const existing = document.getElementById('dhyanaSavePhotoModal');
+      if (existing) existing.remove();
+      const modal = document.createElement('div');
+      modal.id = 'dhyanaSavePhotoModal';
+      modal.setAttribute('data-lenis-prevent', '');
+      modal.style.cssText =
+        'position:fixed;inset:0;z-index:90;background:rgba(14,14,14,0.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;font-family:"Pretendard Variable",Pretendard,"Noto Sans KR",sans-serif;';
+      modal.innerHTML = `
+        <div style="width:100%;max-width:440px;display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;color:#fff;">
+            <span style="font-size:13px;font-weight:700;">사진첩에 시간표 저장</span>
+            <button type="button" data-close-save style="background:none;border:1px solid rgba(255,255,255,0.3);color:#fff;padding:5px 12px;font-size:12px;cursor:pointer;">닫기 ✕</button>
+          </div>
+          <p style="margin:0;padding:10px 12px;background:rgba(255,255,255,0.1);color:#f3f3f3;font-size:12.5px;line-height:1.5;text-align:center;word-break:keep-all;">
+            아래 시간표 이미지를 <strong>길게 눌러 [사진 앱에 저장 / 이미지 저장]</strong>을 선택하면 사진첩(앨범)에 바로 저장됩니다.
+          </p>
+          <div style="background:#EFECE4;max-height:66dvh;overflow:auto;border:1px solid rgba(255,255,255,0.2);">
+            <img src="${imgUrl}" alt="${fileName}" style="width:100%;height:auto;display:block;-webkit-touch-callout:default;" />
+          </div>
+          <button type="button" data-dl-fallback style="width:100%;height:42px;background:#fff;color:#111;border:0;font-size:13px;font-weight:700;cursor:pointer;">파일로 바로 다운로드</button>
+        </div>
+      `;
+      const close = () => modal.remove();
+      modal.querySelector('[data-close-save]').onclick = close;
+      modal.querySelector('[data-dl-fallback]').onclick = triggerFileDownload;
+      modal.onclick = (e) => { if (e.target === modal) close(); };
+      document.body.appendChild(modal);
+    };
+
+    // Mobile: 1) Native OS Share Sheet ("이미지 저장" -> saves directly to iOS Photos / Android Gallery)
+    //         2) In-app browser / unsupported fallback -> Long-press Photo Save Modal
+    if (isMobile && blob) {
+      try {
+        const file = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `디야나요가 ${monthText} 정규 수련 시간표`
+          });
+          return;
+        }
+      } catch (err) {
+        // User cancelled share sheet -> do nothing; otherwise fall back to long-press save modal
+        if (err && err.name === 'AbortError') return;
+      }
+      openMobileSaveModal(canvas.toDataURL('image/png'));
+      return;
+    }
+
+    // Desktop: instant 1-click PNG file download
+    triggerFileDownload();
   };
 })();
