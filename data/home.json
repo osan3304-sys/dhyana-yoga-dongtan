@@ -136,9 +136,9 @@
   "eightLimbs": {
     "visible": true,
     "enLabel": "ASHTANGA · EIGHT LIMBS OF YOGA",
-    "titleLight": "요가를 이루는",
+    "titleLight": "",
     "titleBold": "여덟 가지 수련",
-    "intro": "파탄잘리의 요가 수트라가 전하는 아쉬탕가(여덟 개의 가지)는 삶의 태도에서 호흡, 그리고 고요한 명상(DHYANA)으로 이어지는 전통 수련의 길입니다.",
+    "intro": "",
     "items": [
       { "num": "01", "en": "YAMA", "kr": "야마", "sub": "금계", "desc": "비폭력·진실·절제 등 타인과 세상을 대하는 바른 윤리적 태도로 수련의 첫 토대를 세웁니다." },
       { "num": "02", "en": "NIYAMA", "kr": "니야마", "sub": "권계", "desc": "청정·만족·꾸준한 자기수련과 성찰을 통해 매일의 일상 속에서 내면의 규율을 길러갑니다." },

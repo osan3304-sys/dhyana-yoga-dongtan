@@ -319,10 +319,18 @@
       if (en && el.enLabel !== undefined) en.textContent = el.enLabel;
       const hd = document.getElementById('cmsLimbsHeading');
       if (hd && (el.titleLight !== undefined || el.titleBold !== undefined)) {
-        hd.innerHTML = `${escapeHtml(el.titleLight || '')} <strong class="font-extrabold whitespace-nowrap">${escapeHtml(el.titleBold || '')}</strong>`;
+        const light = String(el.titleLight || '').trim();
+        const bold = String(el.titleBold || '').trim();
+        hd.innerHTML = light
+          ? `${escapeHtml(light)} <strong class="font-extrabold whitespace-nowrap">${escapeHtml(bold)}</strong>`
+          : `<strong class="font-extrabold whitespace-nowrap">${escapeHtml(bold)}</strong>`;
       }
       const intro = document.getElementById('cmsLimbsIntro');
-      if (intro && el.intro !== undefined) intro.textContent = el.intro;
+      if (intro && el.intro !== undefined) {
+        const introText = String(el.intro || '').trim();
+        intro.textContent = introText;
+        intro.hidden = !introText;
+      }
 
       const limbsGrid = document.getElementById('cmsLimbsGrid');
       if (limbsGrid && Array.isArray(el.items) && el.items.length) {
