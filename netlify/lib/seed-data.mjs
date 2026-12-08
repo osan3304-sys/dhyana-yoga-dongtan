@@ -45,8 +45,8 @@ export const INITIAL_SEEDS = {
       "brightness": 120,
       "contrast": 105,
       "monochrome": true,
-      "btnText": "시간표 보기",
-      "btnUrl": "#timetable",
+      "btnText": "시간표 다운로드",
+      "btnUrl": "#download-timetable",
       "btnVisible": true
     },
     "manifesto": {

@@ -871,7 +871,10 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   document.querySelectorAll('[data-download-timetable]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', async (e) => {
+      const href = btn.getAttribute('href') || '';
+      if (href && href !== '#download-timetable' && href !== '#timetable') return;
+      e.preventDefault();
       if (typeof window.exportDhyanaTimetablePng !== 'function') return;
       btn.disabled = true;
       try {
