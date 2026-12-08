@@ -1374,7 +1374,7 @@
             <div class="cms-panel-body cms-grid-4">
               <button type="button" class="cms-quick-card is-primary-card" data-jump="schedule">
                 <span class="cms-quick-icon">${icon('schedule', 'cms-svg-lg')}</span>
-                <span><span class="cms-quick-title">이번 달 시간표 교체</span><span class="cms-quick-sub">이미지 1장 업로드로 즉시 반영</span></span>
+                <span><span class="cms-quick-title">이번 달 시간표 관리</span><span class="cms-quick-sub">평일·주말 수업 표 클릭 편집</span></span>
               </button>
               <button type="button" class="cms-quick-card" data-jump="teachers">
                 <span class="cms-quick-icon">${icon('teachers', 'cms-svg-lg')}</span>
@@ -2096,20 +2096,23 @@
     // 08. Schedule Link
     if (secKey === 'scheduleLink') {
       const sch = state.companion.schedule || {};
+      const rowCnt = (sch.weekdayMatrix || []).reduce((acc, b) => acc + (b.rows?.length || 0), 0);
+      const wkCnt = (sch.weekendSchedule || []).reduce((acc, d) => acc + (d.sessions?.length || 0), 0);
       pane.innerHTML = `
         <div class="cms-panel-header">
-          <h2 class="cms-panel-title">08. 수련 시간표 (이미지 자동 적용)</h2>
+          <h2 class="cms-panel-title">08. 수련 시간표 (차콜 표 관리)</h2>
         </div>
         <div class="cms-panel-body cms-stack">
-          <p class="cms-hint">수련 시간표는 전용 메뉴인 <strong>[수련 시간표]</strong>에서 시간표 이미지를 업로드하면 메인 홈페이지에 자동 반영됩니다.</p>
-          <div class="cms-img-preview-box">
-            <img src="${escapeHtml(sch.pcImage || 'images/timetable-default.png')}" alt="현재 시간표" style="object-fit:contain;" />
+          <p class="cms-hint">수련 시간표는 전용 메뉴인 <strong>[수련 시간표]</strong>에서 평일(월~금) 및 주말(토·일) 수업 표를 직접 클릭해 수정할 수 있습니다.</p>
+          <div class="cms-field">
+            <label class="cms-label">현재 적용 월 · 운영시간</label>
+            <input type="text" readonly value="${escapeHtml(`${sch.monthLabel || '12월'} · ${sch.hoursWeekday || '평일 05:00–22:00'} · ${sch.hoursWeekend || '토·일 06:00–11:00'}`)}" class="cms-input" style="background:#F6F6F6;" />
           </div>
           <div class="cms-field">
-            <label class="cms-label">현재 적용 기간 · 안내 문구</label>
-            <input type="text" readonly value="${escapeHtml(`${sch.periodLabel || ''} · ${sch.noticeLine || ''}`)}" class="cms-input" style="background:#F6F6F6;" />
+            <label class="cms-label">등록 현황</label>
+            <input type="text" readonly value="평일 시간대 ${rowCnt}행 · 주말·특강 ${wkCnt}개 수업" class="cms-input" style="background:#F6F6F6;" />
           </div>
-          <button type="button" id="btnJumpSchedule" class="cms-btn cms-btn-primary">수련 시간표 이미지 교체하러 가기 →</button>
+          <button type="button" id="btnJumpSchedule" class="cms-btn cms-btn-primary">수련 시간표 편집하러 가기 →</button>
         </div>
       `;
       pane.querySelector('#btnJumpSchedule').onclick = () => navigateToModule('schedule');
@@ -3861,80 +3864,229 @@
     };
   }
 
-  // ==================== 12. MODULE 6: SIMPLIFIED IMAGE TIMETABLE ====================
+  // ==================== 12. MODULE 6: CHARCOAL INTERACTIVE TIMETABLE MANAGER ====================
+  const SCHEDULE_DAYS = [
+    { key: 'MON', kr: '월', fullKr: '월요일' },
+    { key: 'TUE', kr: '화', fullKr: '화요일' },
+    { key: 'WED', kr: '수', fullKr: '수요일' },
+    { key: 'THU', kr: '목', fullKr: '목요일' },
+    { key: 'FRI', kr: '금', fullKr: '금요일' }
+  ];
+
+  const SCHEDULE_CATEGORIES = [
+    { val: 'mysore', label: '마이솔 (흰색 점 · 좌측 강조선)' },
+    { val: 'hatha', label: '하타 · 심화 (밝은 회색 점)' },
+    { val: 'ashtanga', label: '아쉬탕가 (중간 회색 점)' },
+    { val: 'alignment', label: '인지 · 아비야사 (흰색 테두리 점)' }
+  ];
+
+  function ensureStructuredSchedule(sch) {
+    if (!sch || typeof sch !== 'object') return;
+    if (!sch.monthLabel) sch.monthLabel = sch.periodLabel || '12월';
+    if (!sch.hoursWeekday) sch.hoursWeekday = '평일 05:00–22:00';
+    if (!sch.hoursWeekend) sch.hoursWeekend = '토·일 06:00–11:00';
+    if (sch.hoursNote === undefined) sch.hoursNote = '(일 19:00 주말요가)';
+    if (!Array.isArray(sch.weekdayMatrix) || !sch.weekdayMatrix.length) {
+      sch.weekdayMatrix = [
+        { period: 'AM', periodLabel: 'AM · 새벽 · 오전', rows: [] },
+        { period: 'PM', periodLabel: 'PM · 저녁 수련', rows: [] }
+      ];
+    }
+    if (!Array.isArray(sch.weekendSchedule) || !sch.weekendSchedule.length) {
+      sch.weekendSchedule = [
+        { key: 'SAT', kr: '토', fullKr: '토요일', jsDay: 6, sessions: [] },
+        { key: 'SUN', kr: '일', fullKr: '일요일', jsDay: 0, sessions: [] }
+      ];
+    }
+  }
+
   function renderScheduleModule(ws) {
     const sch = state.workingData;
-    const filterCss = buildFilterCss(sch);
+    ensureStructuredSchedule(sch);
+
+    const months = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
+
+    const matrixBlocksHtml = sch.weekdayMatrix
+      .map((block, bIdx) => {
+        const isPm = block.period === 'PM';
+        const rowClass = isPm ? 'cms-tt-row-pm' : 'cms-tt-row-am';
+        const rowsHtml = (block.rows || [])
+          .map((row, rIdx) => {
+            const cellsHtml = SCHEDULE_DAYS.map((day) => {
+              const cell = row.cells?.[day.key];
+              if (!cell || !cell.title) {
+                return `
+                  <button type="button" class="cms-tt-cell is-empty" data-tt-cell="${bIdx}:${rIdx}:${day.key}" title="클릭하여 수업 추가">
+                    <span>+ 수업 추가</span>
+                  </button>
+                `;
+              }
+              const cat = cell.category || 'hatha';
+              const showTime = row.showExactTime && cell.time;
+              return `
+                <button type="button" class="cms-tt-cell ${cat === 'mysore' ? 'is-mysore' : ''}" data-tt-cell="${bIdx}:${rIdx}:${day.key}" title="클릭하여 수업 수정">
+                  <div class="cms-tt-cell-title">
+                    <span class="cms-tt-dot ${escapeHtml(cat)}"></span>
+                    <span>${escapeHtml(cell.title)}</span>
+                    ${cell.badge ? `<span class="cms-tt-badge">${escapeHtml(cell.badge)}</span>` : ''}
+                  </div>
+                  ${
+                    showTime || cell.meta
+                      ? `<div class="cms-tt-cell-meta">
+                          ${showTime ? `<strong style="color:#EDEDED;">${escapeHtml(cell.time)}</strong>` : ''}
+                          ${cell.meta ? `<span>${escapeHtml(cell.meta)}</span>` : ''}
+                        </div>`
+                      : ''
+                  }
+                </button>
+              `;
+            }).join('');
+
+            return `
+              <div class="cms-tt-row ${rowClass}">
+                <div class="cms-tt-axis">
+                  <span class="cms-tt-axis-time cms-tabular">${escapeHtml(row.timeLabel || '')}</span>
+                  <span class="cms-tt-axis-sub">${escapeHtml(row.subLabel || '')}</span>
+                  <div class="cms-tt-axis-actions">
+                    <button type="button" class="cms-tt-mini-btn" data-tt-row-edit="${bIdx}:${rIdx}">시간 수정</button>
+                    <button type="button" class="cms-tt-mini-btn is-del" data-tt-row-del="${bIdx}:${rIdx}">삭제</button>
+                  </div>
+                </div>
+                ${cellsHtml}
+              </div>
+            `;
+          })
+          .join('');
+
+        return `
+          <div class="cms-tt-row-period">
+            <span>${escapeHtml(block.periodLabel || block.period)}</span>
+            <button type="button" class="cms-tt-mini-btn" data-tt-add-row="${bIdx}">+ ${isPm ? 'PM' : 'AM'} 시간대 행 추가</button>
+          </div>
+          ${rowsHtml || `<div style="padding:18px;text-align:center;font-size:12.5px;color:#A3A3A3;">등록된 시간대가 없습니다. 우측 상단 버튼으로 행을 추가해 주세요.</div>`}
+        `;
+      })
+      .join('');
+
+    const weekendHtml = sch.weekendSchedule
+      .map((day, dIdx) => {
+        const list = day.sessions || [];
+        const itemsHtml = list
+          .map(
+            (s, sIdx) => `
+          <div class="cms-tt-wk-item">
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong class="cms-tabular" style="font-size:14px;color:#EDEDED;">${escapeHtml(s.time || '')}</strong>
+                <strong style="font-size:14px;color:#FFFFFF;">${escapeHtml(s.title || '')}</strong>
+                ${s.badge ? `<span class="cms-tt-badge">${escapeHtml(s.badge)}</span>` : ''}
+              </div>
+              ${s.meta ? `<p style="margin:4px 0 0;font-size:12px;color:#C2C2C2;">${escapeHtml(s.meta)}</p>` : ''}
+            </div>
+            <div class="cms-row-gap">
+              <button type="button" class="cms-tt-mini-btn" data-tt-wk-edit="${dIdx}:${sIdx}">수정</button>
+              <button type="button" class="cms-tt-mini-btn is-del" data-tt-wk-del="${dIdx}:${sIdx}">삭제</button>
+            </div>
+          </div>
+        `
+          )
+          .join('');
+
+        return `
+          <div class="cms-tt-wk-box">
+            <div class="cms-tt-wk-head">
+              <div style="display:flex;align-items:baseline;gap:8px;">
+                <strong style="font-size:15px;color:#FFFFFF;">${escapeHtml(day.fullKr || day.kr)}</strong>
+                <span style="font-size:10.5px;letter-spacing:0.18em;color:#C2C2C2;">${escapeHtml(day.key)}</span>
+              </div>
+              <button type="button" class="cms-tt-mini-btn" data-tt-wk-add="${dIdx}">+ ${escapeHtml(day.kr)}요일 수업 추가</button>
+            </div>
+            <div style="padding:14px;display:flex;flex-direction:column;gap:10px;">
+              ${itemsHtml || `<p style="margin:0;padding:14px 0;text-align:center;font-size:12.5px;color:#A3A3A3;">등록된 주말 수업이 없습니다.</p>`}
+            </div>
+          </div>
+        `;
+      })
+      .join('');
 
     ws.innerHTML = `
       ${renderDraftBannerHtml()}
-      <div class="cms-visual-split">
-        <!-- Left: Actual Dark-Wood Timetable Live Preview -->
-        <div class="cms-panel" style="background:#141414;color:#FFFFFF;border-color:#141414;">
-          <div class="cms-panel-header" style="border-bottom-color:rgba(255,255,255,0.14);">
-            <h2 class="cms-panel-title" style="color:#FFFFFF;">실제 홈페이지 시간표 영역 미리보기</h2>
-            <span class="cms-tag" style="background:#262626;color:#CFCFCF;border-color:#3A3A3A;">클릭 시 확대 라이트박스 자동 지원</span>
+      <div class="cms-stack">
+        <!-- 1. Monthly Meta Settings -->
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <h2 class="cms-panel-title cms-inline-icon">${icon('schedule')}<span>1. 적용 월 및 운영시간 설정</span></h2>
+            <div class="cms-row-gap" style="flex-wrap:wrap;">
+              <label class="cms-toggle" style="margin-right:6px;">
+                <input type="checkbox" id="schVisibleChk" ${sch.visible !== false ? 'checked' : ''} />
+                <span class="cms-toggle-track"></span>
+                <span>시간표 공개</span>
+              </label>
+              <input type="file" id="schImportJsonInput" accept=".json,application/json" hidden />
+              <button type="button" id="btnSchImportJson" class="cms-btn cms-btn-outline cms-btn-sm">${icon('upload')}<span>JSON 불러오기</span></button>
+              <button type="button" id="btnSchExportJson" class="cms-btn cms-btn-outline cms-btn-sm">${icon('download')}<span>JSON 백업</span></button>
+            </div>
           </div>
-          <div class="cms-panel-body cms-stack">
-            <div class="cms-row-between" style="border-bottom:1px solid rgba(255,255,255,0.14);padding-bottom:14px;">
-              <div>
-                <div style="font-size:26px;font-weight:300;line-height:1.2;">
-                  <strong style="font-weight:800;color:#CFCFCF;" id="pvSchPeriod">${escapeHtml(sch.periodLabel || '12월')}</strong>
-                  <span id="pvSchTitle">${escapeHtml(sch.titleText || '정규 수련 시간표')}</span>
-                </div>
-                <p id="pvSchNotice" style="margin:6px 0 0;font-size:12.5px;color:rgba(255,255,255,0.72);">${escapeHtml(sch.noticeLine || '')}</p>
+          <div class="cms-panel-body">
+            <div class="cms-grid-4">
+              <div class="cms-field">
+                <label class="cms-label" for="schMonthSelect">적용 월</label>
+                <select id="schMonthSelect" class="cms-select">
+                  ${months.map((m) => `<option value="${m}" ${sch.monthLabel === m ? 'selected' : ''}>${m}</option>`).join('')}
+                </select>
+              </div>
+              <div class="cms-field">
+                <label class="cms-label" for="schHoursWd">평일 운영시간</label>
+                <input type="text" id="schHoursWd" value="${escapeHtml(sch.hoursWeekday || '')}" placeholder="평일 05:00–22:00" class="cms-input cms-tabular" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label" for="schHoursWe">주말 운영시간</label>
+                <input type="text" id="schHoursWe" value="${escapeHtml(sch.hoursWeekend || '')}" placeholder="토·일 06:00–11:00" class="cms-input cms-tabular" />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label" for="schHoursNote">보조 안내 문구</label>
+                <input type="text" id="schHoursNote" value="${escapeHtml(sch.hoursNote || '')}" placeholder="(일 19:00 주말요가)" class="cms-input" />
               </div>
             </div>
-
-            <div style="border:1px solid rgba(255,255,255,0.16);background:#111111;overflow:hidden;">
-              <img id="pvSchImg" src="${escapeHtml(sch.pcImage || 'images/timetable-default.png')}" alt="${escapeHtml(sch.alt || '')}" style="width:100%;height:auto;display:block;filter:${escapeHtml(filterCss)};" />
-            </div>
-
-            <p id="pvSchSub" style="margin:0;font-size:11.5px;color:rgba(255,255,255,0.55);text-align:right;">
-              ${escapeHtml(sch.subNotice || '')}
-            </p>
           </div>
         </div>
 
-        <!-- Right: 1-Step Timetable Image Upload & Period Info -->
+        <!-- 2. Weekday Charcoal Matrix Editor -->
         <div class="cms-panel">
           <div class="cms-panel-header">
-            <h2 class="cms-panel-title">수련 시간표 이미지 등록 · 설정</h2>
-            <label class="cms-toggle">
-              <input type="checkbox" id="schVisibleChk" ${sch.visible !== false ? 'checked' : ''} />
-              <span class="cms-toggle-track"></span>
-              <span>시간표 공개</span>
-            </label>
+            <div>
+              <h2 class="cms-panel-title cms-inline-icon">${icon('grid')}<span>2. 평일 시간표 편집 (월 ~ 금 · 차콜 테마)</span></h2>
+              <p class="cms-hint" style="margin-top:4px;">각 요일 칸을 클릭하면 수업명·시간·배지·카테고리를 바로 수정하거나 비울 수 있습니다. 모바일 화면에도 자동 반영됩니다.</p>
+            </div>
+            <div class="cms-row-gap">
+              <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-tt-add-row="0">${icon('plus')}<span>AM 행 추가</span></button>
+              <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-tt-add-row="1">${icon('plus')}<span>PM 행 추가</span></button>
+            </div>
           </div>
-
-          <div class="cms-panel-body cms-stack">
-            <div class="cms-dropzone" id="schDropzone">
-              <input type="file" id="schFileInput" accept="image/jpeg,image/png,image/webp" hidden />
-              <p class="cms-dropzone-title">+ 이번 달 시간표 이미지 업로드 (클릭 또는 드래그)</p>
-              <p class="cms-dropzone-sub">작은 글씨도 선명하게 보이도록 고해상도(최대 2000px)로 최적화 업로드됩니다.</p>
-            </div>
-
-            <div id="schImgWidgetMount"></div>
-
-            <div class="cms-grid-2">
-              <div class="cms-field">
-                <label class="cms-label">적용 기간 라벨</label>
-                <input type="text" id="schPeriodInput" value="${escapeHtml(sch.periodLabel || '')}" placeholder="예: 12월 / 2027년 1월" class="cms-input" />
-              </div>
-              <div class="cms-field">
-                <label class="cms-label">시간표 타이틀</label>
-                <input type="text" id="schTitleInput" value="${escapeHtml(sch.titleText || '')}" placeholder="정규 수련 시간표" class="cms-input" />
+          <div class="cms-panel-body" style="padding:16px;">
+            <div class="cms-tt-board">
+              <div class="cms-tt-grid">
+                <div class="cms-tt-row cms-tt-row-head">
+                  <div class="cms-tt-head-cell">TIME · 평일</div>
+                  ${SCHEDULE_DAYS.map((d) => `<div class="cms-tt-head-cell"><span>${d.kr}</span><span class="en">${d.key}</span></div>`).join('')}
+                </div>
+                ${matrixBlocksHtml}
               </div>
             </div>
+          </div>
+        </div>
 
-            <div class="cms-field">
-              <label class="cms-label">상단 운영시간 · 한 줄 안내 문구</label>
-              <input type="text" id="schNoticeInput" value="${escapeHtml(sch.noticeLine || '')}" placeholder="평일 05:00–22:00 · 토·일 06:00–11:00" class="cms-input" />
+        <!-- 3. Weekend Schedule Editor -->
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <h2 class="cms-panel-title cms-inline-icon">${icon('calendar')}<span>3. 주말 · 특강 시간표 편집 (토 · 일)</span></h2>
+              <p class="cms-hint" style="margin-top:4px;">주말 오전/저녁 요가 및 월간 특강·키즈요가 일정을 추가·수정할 수 있습니다.</p>
             </div>
-
-            <div class="cms-field">
-              <label class="cms-label">하단 보조 안내 문구</label>
-              <input type="text" id="schSubInput" value="${escapeHtml(sch.subNotice || '')}" class="cms-input" />
+          </div>
+          <div class="cms-panel-body">
+            <div class="cms-tt-weekend-grid">
+              ${weekendHtml}
             </div>
           </div>
         </div>
@@ -3944,76 +4096,353 @@
     const discardBtn = ws.querySelector('[data-action="discard-draft"]');
     if (discardBtn) discardBtn.onclick = handleDiscardDraft;
 
-    const syncLiveDom = () => {
-      markDirty();
-      const pvImg = ws.querySelector('#pvSchImg');
-      if (pvImg) {
-        pvImg.src = sch.pcImage || 'images/timetable-default.png';
-        pvImg.style.filter = buildFilterCss(sch);
-      }
-      ws.querySelector('#pvSchPeriod').textContent = sch.periodLabel || '';
-      ws.querySelector('#pvSchTitle').textContent = sch.titleText || '';
-      ws.querySelector('#pvSchNotice').textContent = sch.noticeLine || '';
-      ws.querySelector('#pvSchSub').textContent = sch.subNotice || '';
-    };
+    ws.querySelector('#schVisibleChk').onchange = (e) => { sch.visible = e.target.checked; markDirty(); };
+    ws.querySelector('#schMonthSelect').onchange = (e) => { sch.monthLabel = e.target.value; markDirty(); };
+    ws.querySelector('#schHoursWd').oninput = (e) => { sch.hoursWeekday = e.target.value; markDirty(); };
+    ws.querySelector('#schHoursWe').oninput = (e) => { sch.hoursWeekend = e.target.value; markDirty(); };
+    ws.querySelector('#schHoursNote').oninput = (e) => { sch.hoursNote = e.target.value; markDirty(); };
 
-    const dz = ws.querySelector('#schDropzone');
-    const fi = ws.querySelector('#schFileInput');
-    dz.onclick = () => fi.click();
-    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('is-dragover'); };
-    dz.ondragleave = () => dz.classList.remove('is-dragover');
-    dz.ondrop = async (e) => {
-      e.preventDefault();
-      dz.classList.remove('is-dragover');
-      if (e.dataTransfer?.files?.length) {
-        try {
-          const uploaded = await uploadImageFiles([e.dataTransfer.files[0]], 2000);
-          if (uploaded[0]) {
-            sch.pcImage = uploaded[0].url;
-            markDirty();
-            renderScheduleModule(ws);
-          }
-        } catch (err) {
-          showToast(err.message, 'error');
+    // JSON Import / Export (Compatible with legacy timetable.json)
+    const impInp = ws.querySelector('#schImportJsonInput');
+    ws.querySelector('#btnSchImportJson').onclick = () => impInp.click();
+    impInp.onchange = async () => {
+      if (!impInp.files?.length) return;
+      try {
+        const parsed = JSON.parse(await impInp.files[0].text());
+        if (!Array.isArray(parsed?.weekdayMatrix)) {
+          throw new Error('올바른 시간표 JSON 형식(weekdayMatrix)이 아닙니다.');
         }
-      }
-    };
-    fi.onchange = async () => {
-      if (fi.files?.length) {
-        try {
-          const uploaded = await uploadImageFiles([fi.files[0]], 2000);
-          if (uploaded[0]) {
-            sch.pcImage = uploaded[0].url;
-            markDirty();
-            renderScheduleModule(ws);
-          }
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
+        sch.monthLabel = parsed.monthLabel || sch.monthLabel;
+        sch.hoursWeekday = parsed.hoursWeekday || sch.hoursWeekday;
+        sch.hoursWeekend = parsed.hoursWeekend || sch.hoursWeekend;
+        sch.hoursNote = parsed.hoursNote ?? sch.hoursNote;
+        sch.weekdayMatrix = parsed.weekdayMatrix;
+        if (Array.isArray(parsed.weekendSchedule)) sch.weekendSchedule = parsed.weekendSchedule;
+        markDirty();
+        renderScheduleModule(ws);
+        showToast('시간표 JSON을 불러왔습니다. [공개하기]를 눌러 반영하세요.');
+      } catch (err) {
+        showToast(err.message || 'JSON 파일을 읽을 수 없습니다.', 'error');
+      } finally {
+        impInp.value = '';
       }
     };
 
-    mountImageStudioWidget(
-      ws.querySelector('#schImgWidgetMount'),
-      sch,
-      {
-        title: '시간표 이미지 세부 설정 (원본 컬러 / 모노톤 전환)',
-        srcKey: 'pcImage',
-        mobileKey: 'mobileImage',
-        allowPosition: false,
-        maxDim: 2000
-      },
-      syncLiveDom
-    );
+    ws.querySelector('#btnSchExportJson').onclick = () => {
+      const blob = new Blob([JSON.stringify(sch, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dhyana-timetable-${sch.monthLabel || 'schedule'}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('시간표 JSON 백업 파일이 다운로드되었습니다.');
+    };
 
-    ws.querySelector('#schVisibleChk').onchange = (e) => {
-      sch.visible = e.target.checked;
+    // Weekday cell click -> Edit Drawer
+    ws.querySelectorAll('[data-tt-cell]').forEach((btn) => {
+      btn.onclick = () => {
+        const [bIdx, rIdx, dayKey] = btn.dataset.ttCell.split(':');
+        openScheduleCellDrawer(Number(bIdx), Number(rIdx), dayKey);
+      };
+    });
+
+    // Add AM / PM row
+    ws.querySelectorAll('[data-tt-add-row]').forEach((btn) => {
+      btn.onclick = () => {
+        const bIdx = Number(btn.dataset.ttAddRow);
+        const block = sch.weekdayMatrix[bIdx];
+        if (!block) return;
+        block.rows = block.rows || [];
+        block.rows.push({
+          timeLabel: block.period === 'PM' ? '18:00' : '08:30',
+          subLabel: block.period === 'PM' ? '저녁 추가' : '오전 추가',
+          showExactTime: block.period === 'PM',
+          cells: { MON: null, TUE: null, WED: null, THU: null, FRI: null }
+        });
+        markDirty();
+        renderScheduleModule(ws);
+        openScheduleRowDrawer(bIdx, block.rows.length - 1);
+      };
+    });
+
+    // Edit Row Time Axis
+    ws.querySelectorAll('[data-tt-row-edit]').forEach((btn) => {
+      btn.onclick = () => {
+        const [bIdx, rIdx] = btn.dataset.ttRowEdit.split(':').map(Number);
+        openScheduleRowDrawer(bIdx, rIdx);
+      };
+    });
+
+    // Delete Row
+    ws.querySelectorAll('[data-tt-row-del]').forEach((btn) => {
+      btn.onclick = async () => {
+        const [bIdx, rIdx] = btn.dataset.ttRowDel.split(':').map(Number);
+        const row = sch.weekdayMatrix[bIdx]?.rows?.[rIdx];
+        const ok = await openConfirmModal({
+          title: '시간대 행 삭제',
+          message: `"${row?.timeLabel || ''} (${row?.subLabel || ''})" 시간대 행을 삭제하시겠습니까?`,
+          confirmText: '삭제',
+          danger: true
+        });
+        if (!ok) return;
+        sch.weekdayMatrix[bIdx].rows.splice(rIdx, 1);
+        markDirty();
+        renderScheduleModule(ws);
+      };
+    });
+
+    // Weekend Add / Edit / Delete
+    ws.querySelectorAll('[data-tt-wk-add]').forEach((btn) => {
+      btn.onclick = () => openWeekendSessionDrawer(Number(btn.dataset.ttWkAdd), -1);
+    });
+    ws.querySelectorAll('[data-tt-wk-edit]').forEach((btn) => {
+      const [dIdx, sIdx] = btn.dataset.ttWkEdit.split(':').map(Number);
+      btn.onclick = () => openWeekendSessionDrawer(dIdx, sIdx);
+    });
+    ws.querySelectorAll('[data-tt-wk-del]').forEach((btn) => {
+      btn.onclick = async () => {
+        const [dIdx, sIdx] = btn.dataset.ttWkDel.split(':').map(Number);
+        const s = sch.weekendSchedule[dIdx]?.sessions?.[sIdx];
+        const ok = await openConfirmModal({
+          title: '주말 수업 삭제',
+          message: `"${s?.time || ''} ${s?.title || ''}" 수업을 삭제하시겠습니까?`,
+          confirmText: '삭제',
+          danger: true
+        });
+        if (!ok) return;
+        sch.weekendSchedule[dIdx].sessions.splice(sIdx, 1);
+        markDirty();
+        renderScheduleModule(ws);
+      };
+    });
+  }
+
+  function openScheduleCellDrawer(bIdx, rIdx, dayKey) {
+    const sch = state.workingData;
+    const row = sch.weekdayMatrix?.[bIdx]?.rows?.[rIdx];
+    if (!row) return;
+    row.cells = row.cells || {};
+    const existing = row.cells[dayKey];
+    const dayMeta = SCHEDULE_DAYS.find((d) => d.key === dayKey) || { fullKr: dayKey };
+    const defaultTime = String(row.timeLabel || '').split('/')[0].trim() || '10:00';
+
+    const overlay = document.getElementById('itemDrawerOverlay');
+    const titleEl = document.getElementById('itemDrawerTitle');
+    const bodyEl = document.getElementById('itemDrawerBody');
+    const footerEl = document.getElementById('itemDrawerFooter');
+    const closeBtn = document.getElementById('closeItemDrawerBtn');
+
+    titleEl.textContent = `${dayMeta.fullKr} (${row.timeLabel}) 수업 편집`;
+    overlay.hidden = false;
+    const close = () => { overlay.hidden = true; };
+    closeBtn.onclick = close;
+    overlay.onclick = (e) => { if (e.target === overlay) close(); };
+
+    bodyEl.innerHTML = `
+      <div class="cms-stack">
+        <div class="cms-grid-2">
+          <div class="cms-field">
+            <label class="cms-label" for="drTtTitle">수업명 *</label>
+            <input type="text" id="drTtTitle" value="${escapeHtml(existing?.title || '')}" placeholder="예: 마이솔, 하타, 아쉬탕가, 인지" class="cms-input" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label" for="drTtTime">수업 시작 시간</label>
+            <input type="text" id="drTtTime" value="${escapeHtml(existing?.time || defaultTime)}" placeholder="예: 05:20, 19:30" class="cms-input cms-tabular" />
+          </div>
+        </div>
+
+        <div class="cms-field">
+          <label class="cms-label" for="drTtCat">카테고리 (필터 · 범례 점 색상)</label>
+          <select id="drTtCat" class="cms-select">
+            ${SCHEDULE_CATEGORIES.map((c) => `<option value="${c.val}" ${(existing?.category || 'hatha') === c.val ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="cms-grid-2">
+          <div class="cms-field">
+            <label class="cms-label" for="drTtMeta">보조 설명 (선택)</label>
+            <input type="text" id="drTtMeta" value="${escapeHtml(existing?.meta || '')}" placeholder="예: 70분, 정렬 / 균형, ABHYĀSA" class="cms-input" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label" for="drTtBadge">강조 배지 (선택)</label>
+            <input type="text" id="drTtBadge" value="${escapeHtml(existing?.badge || '')}" placeholder="예: 90분, 70분, NEW" class="cms-input" />
+          </div>
+        </div>
+      </div>
+    `;
+
+    footerEl.innerHTML = `
+      ${existing ? `<button type="button" id="drTtClear" class="cms-btn cms-btn-danger" style="margin-right:auto;">수업 비우기</button>` : ''}
+      <button type="button" id="drTtCancel" class="cms-btn cms-btn-outline">취소</button>
+      <button type="button" id="drTtApply" class="cms-btn cms-btn-primary">${icon('check')}<span>수업 적용</span></button>
+    `;
+
+    footerEl.querySelector('#drTtCancel').onclick = close;
+    const clearBtn = footerEl.querySelector('#drTtClear');
+    if (clearBtn) {
+      clearBtn.onclick = () => {
+        row.cells[dayKey] = null;
+        close();
+        markDirty();
+        renderActiveWorkspace();
+      };
+    }
+
+    footerEl.querySelector('#drTtApply').onclick = () => {
+      const title = bodyEl.querySelector('#drTtTitle').value.trim();
+      if (!title) {
+        showToast('수업명을 입력해 주세요. (비우려면 [수업 비우기]를 누르세요)', 'error');
+        bodyEl.querySelector('#drTtTitle')?.focus();
+        return;
+      }
+      const time = bodyEl.querySelector('#drTtTime').value.trim() || defaultTime;
+      row.cells[dayKey] = {
+        time,
+        title,
+        meta: bodyEl.querySelector('#drTtMeta').value.trim(),
+        badge: bodyEl.querySelector('#drTtBadge').value.trim(),
+        category: bodyEl.querySelector('#drTtCat').value,
+        slot: `${row.subLabel || ''} (${row.timeLabel || time})`.trim(),
+        booking: existing?.booking || '[원데이] 새벽/오전/저녁 (35,000원)'
+      };
+      if (!row.cells[dayKey].badge) delete row.cells[dayKey].badge;
+      close();
       markDirty();
+      renderActiveWorkspace();
     };
-    ws.querySelector('#schPeriodInput').oninput = (e) => { sch.periodLabel = e.target.value; syncLiveDom(); };
-    ws.querySelector('#schTitleInput').oninput = (e) => { sch.titleText = e.target.value; syncLiveDom(); };
-    ws.querySelector('#schNoticeInput').oninput = (e) => { sch.noticeLine = e.target.value; syncLiveDom(); };
-    ws.querySelector('#schSubInput').oninput = (e) => { sch.subNotice = e.target.value; syncLiveDom(); };
+  }
+
+  function openScheduleRowDrawer(bIdx, rIdx) {
+    const sch = state.workingData;
+    const row = sch.weekdayMatrix?.[bIdx]?.rows?.[rIdx];
+    if (!row) return;
+
+    const overlay = document.getElementById('itemDrawerOverlay');
+    const titleEl = document.getElementById('itemDrawerTitle');
+    const bodyEl = document.getElementById('itemDrawerBody');
+    const footerEl = document.getElementById('itemDrawerFooter');
+    const closeBtn = document.getElementById('closeItemDrawerBtn');
+
+    titleEl.textContent = '시간대 행 설정';
+    overlay.hidden = false;
+    const close = () => { overlay.hidden = true; };
+    closeBtn.onclick = close;
+    overlay.onclick = (e) => { if (e.target === overlay) close(); };
+
+    bodyEl.innerHTML = `
+      <div class="cms-stack">
+        <div class="cms-field">
+          <label class="cms-label" for="drRowTime">좌측 대표 시간 표기 *</label>
+          <input type="text" id="drRowTime" value="${escapeHtml(row.timeLabel || '')}" placeholder="예: 05:20 또는 19:00 / 19:30" class="cms-input cms-tabular" />
+        </div>
+        <div class="cms-field">
+          <label class="cms-label" for="drRowSub">시간대 구분 라벨</label>
+          <input type="text" id="drRowSub" value="${escapeHtml(row.subLabel || '')}" placeholder="예: 새벽 수련, 오전 정규, 저녁 I" class="cms-input" />
+        </div>
+        <label class="cms-toggle">
+          <input type="checkbox" id="drRowExact" ${row.showExactTime ? 'checked' : ''} />
+          <span class="cms-toggle-track"></span>
+          <span>각 요일 칸 아래에 개별 시작 시간 표시 (저녁 시간대 권장)</span>
+        </label>
+      </div>
+    `;
+
+    footerEl.innerHTML = `
+      <button type="button" id="drRowCancel" class="cms-btn cms-btn-outline">취소</button>
+      <button type="button" id="drRowApply" class="cms-btn cms-btn-primary">${icon('check')}<span>적용</span></button>
+    `;
+
+    footerEl.querySelector('#drRowCancel').onclick = close;
+    footerEl.querySelector('#drRowApply').onclick = () => {
+      const timeLabel = bodyEl.querySelector('#drRowTime').value.trim();
+      if (!timeLabel) {
+        showToast('대표 시간을 입력해 주세요.', 'error');
+        return;
+      }
+      row.timeLabel = timeLabel;
+      row.subLabel = bodyEl.querySelector('#drRowSub').value.trim();
+      row.showExactTime = bodyEl.querySelector('#drRowExact').checked;
+      close();
+      markDirty();
+      renderActiveWorkspace();
+    };
+  }
+
+  function openWeekendSessionDrawer(dIdx, sIdx) {
+    const sch = state.workingData;
+    const day = sch.weekendSchedule?.[dIdx];
+    if (!day) return;
+    day.sessions = day.sessions || [];
+    const isNew = sIdx < 0;
+    const existing = isNew ? null : day.sessions[sIdx];
+
+    const overlay = document.getElementById('itemDrawerOverlay');
+    const titleEl = document.getElementById('itemDrawerTitle');
+    const bodyEl = document.getElementById('itemDrawerBody');
+    const footerEl = document.getElementById('itemDrawerFooter');
+    const closeBtn = document.getElementById('closeItemDrawerBtn');
+
+    titleEl.textContent = `${day.fullKr || day.kr} 수업 ${isNew ? '추가' : '편집'}`;
+    overlay.hidden = false;
+    const close = () => { overlay.hidden = true; };
+    closeBtn.onclick = close;
+    overlay.onclick = (e) => { if (e.target === overlay) close(); };
+
+    bodyEl.innerHTML = `
+      <div class="cms-stack">
+        <div class="cms-grid-2">
+          <div class="cms-field">
+            <label class="cms-label" for="drWkTime">시작 시간 *</label>
+            <input type="text" id="drWkTime" value="${escapeHtml(existing?.time || '09:00')}" placeholder="예: 09:00, 19:00" class="cms-input cms-tabular" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label" for="drWkTitle">수업명 *</label>
+            <input type="text" id="drWkTitle" value="${escapeHtml(existing?.title || '')}" placeholder="예: 주말오전요가, 월간 특강" class="cms-input" />
+          </div>
+        </div>
+        <div class="cms-grid-2">
+          <div class="cms-field">
+            <label class="cms-label" for="drWkMeta">보조 설명</label>
+            <input type="text" id="drWkMeta" value="${escapeHtml(existing?.meta || '매주 강사 로테이션')}" placeholder="예: 매주 강사 로테이션" class="cms-input" />
+          </div>
+          <div class="cms-field">
+            <label class="cms-label" for="drWkBadge">배지 (선택)</label>
+            <input type="text" id="drWkBadge" value="${escapeHtml(existing?.badge || '')}" placeholder="예: NEW, MONTHLY" class="cms-input" />
+          </div>
+        </div>
+      </div>
+    `;
+
+    footerEl.innerHTML = `
+      <button type="button" id="drWkCancel" class="cms-btn cms-btn-outline">취소</button>
+      <button type="button" id="drWkApply" class="cms-btn cms-btn-primary">${icon('check')}<span>${isNew ? '추가' : '적용'}</span></button>
+    `;
+
+    footerEl.querySelector('#drWkCancel').onclick = close;
+    footerEl.querySelector('#drWkApply').onclick = () => {
+      const time = bodyEl.querySelector('#drWkTime').value.trim();
+      const title = bodyEl.querySelector('#drWkTitle').value.trim();
+      if (!time || !title) {
+        showToast('시작 시간과 수업명을 입력해 주세요.', 'error');
+        return;
+      }
+      const next = {
+        time,
+        title,
+        meta: bodyEl.querySelector('#drWkMeta').value.trim(),
+        badge: bodyEl.querySelector('#drWkBadge').value.trim(),
+        category: 'weekend',
+        slot: `${day.fullKr} (${time})`,
+        booking: existing?.booking || '[주말요가] 토/일요일 (35,000원)'
+      };
+      if (!next.badge) delete next.badge;
+      if (isNew) day.sessions.push(next);
+      else day.sessions[sIdx] = next;
+      close();
+      markDirty();
+      renderActiveWorkspace();
+    };
   }
 
   // ==================== 13. MODULE 7: POPUP MANAGEMENT ====================

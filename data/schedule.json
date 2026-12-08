@@ -1,14 +1,101 @@
 {
-  "updatedAt": "2026-12-08",
   "visible": true,
-  "periodLabel": "12월",
-  "titleText": "정규 수련 시간표",
-  "noticeLine": "평일 05:00–22:00 · 토·일 06:00–11:00 (일 19:00 주말요가)",
-  "subNotice": "이미지를 클릭하시면 원본 크기로 확대해 보실 수 있습니다.",
-  "pcImage": "images/timetable-default.png",
-  "mobileImage": "",
-  "alt": "디야나요가 동탄점 정규 수련 시간표",
-  "monochrome": false,
-  "brightness": 100,
-  "contrast": 100
+  "monthLabel": "12월",
+  "hoursWeekday": "평일 05:00–22:00",
+  "hoursWeekend": "토·일 06:00–11:00",
+  "hoursNote": "(일 19:00 주말요가)",
+  "updatedAt": "2026-12-08",
+  "weekdayMatrix": [
+    {
+      "period": "AM",
+      "periodLabel": "AM · 새벽 · 오전",
+      "rows": [
+        {
+          "timeLabel": "05:20",
+          "subLabel": "새벽 수련",
+          "cells": {
+            "MON": { "time": "05:20", "title": "마이솔", "meta": "", "category": "mysore", "slot": "새벽 수련 (05:20)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "TUE": { "time": "05:20", "title": "새벽 하타", "meta": "70분", "category": "hatha", "slot": "새벽 수련 (05:20)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "WED": { "time": "05:20", "title": "아비야사", "meta": "ABHYĀSA", "category": "alignment", "slot": "새벽 수련 (05:20)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "THU": { "time": "05:20", "title": "새벽 하타", "meta": "70분", "category": "hatha", "slot": "새벽 수련 (05:20)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "FRI": { "time": "05:20", "title": "마이솔", "meta": "", "category": "mysore", "slot": "새벽 수련 (05:20)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" }
+          }
+        },
+        {
+          "timeLabel": "10:00",
+          "subLabel": "오전 정규",
+          "cells": {
+            "MON": { "time": "10:00", "title": "하타", "meta": "", "category": "hatha", "slot": "오전 수련 (10:00)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "TUE": { "time": "10:00", "title": "아쉬탕가", "meta": "", "category": "ashtanga", "slot": "오전 수련 (10:00)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "WED": { "time": "10:00", "title": "인지", "meta": "정렬 / 균형", "category": "alignment", "slot": "오전 수련 (10:00)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "THU": { "time": "10:00", "title": "하타", "meta": "", "category": "hatha", "slot": "오전 수련 (10:00)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "FRI": { "time": "10:00", "title": "아쉬탕가", "meta": "", "category": "ashtanga", "slot": "오전 수련 (10:00)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" }
+          }
+        },
+        {
+          "timeLabel": "11:30",
+          "subLabel": "오전 심화",
+          "cells": {
+            "MON": { "time": "11:30", "title": "하타-심화", "meta": "", "badge": "90분", "category": "hatha", "slot": "오전 심화 (11:30)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "TUE": { "time": "11:30", "title": "마이솔", "meta": "", "category": "mysore", "slot": "오전 심화 (11:30)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "WED": null,
+            "THU": { "time": "11:30", "title": "마이솔", "meta": "", "category": "mysore", "slot": "오전 심화 (11:30)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "FRI": null
+          }
+        }
+      ]
+    },
+    {
+      "period": "PM",
+      "periodLabel": "PM · 저녁 수련",
+      "rows": [
+        {
+          "timeLabel": "19:00 / 19:30",
+          "subLabel": "저녁 I",
+          "showExactTime": true,
+          "cells": {
+            "MON": { "time": "19:00", "title": "하타", "meta": "", "category": "hatha", "slot": "저녁 수련 I (19:00 / 19:30)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "TUE": { "time": "19:30", "title": "하타-심화", "meta": "", "badge": "90분", "category": "hatha", "slot": "저녁 수련 I (19:00 / 19:30)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "WED": { "time": "19:00", "title": "아쉬탕가", "meta": "", "category": "ashtanga", "slot": "저녁 수련 I (19:00 / 19:30)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "THU": { "time": "19:30", "title": "아쉬탕가", "meta": "", "badge": "90분", "category": "ashtanga", "slot": "저녁 수련 I (19:00 / 19:30)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "FRI": { "time": "19:30", "title": "인-하타", "meta": "", "badge": "70분", "category": "hatha", "slot": "저녁 수련 I (19:00 / 19:30)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" }
+          }
+        },
+        {
+          "timeLabel": "20:00 / 21:10",
+          "subLabel": "저녁 II",
+          "showExactTime": true,
+          "cells": {
+            "MON": { "time": "20:00", "title": "마이솔", "meta": "", "category": "mysore", "slot": "저녁 수련 II (20:00 / 21:10)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "TUE": { "time": "21:10", "title": "인지", "meta": "정렬 / 균형", "category": "alignment", "slot": "저녁 수련 II (20:00 / 21:10)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "WED": { "time": "20:00", "title": "마이솔", "meta": "", "category": "mysore", "slot": "저녁 수련 II (20:00 / 21:10)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "THU": { "time": "21:10", "title": "하타", "meta": "", "category": "hatha", "slot": "저녁 수련 II (20:00 / 21:10)", "booking": "[원데이] 새벽/오전/저녁 (35,000원)" },
+            "FRI": null
+          }
+        }
+      ]
+    }
+  ],
+  "weekendSchedule": [
+    {
+      "key": "SAT",
+      "kr": "토",
+      "fullKr": "토요일",
+      "jsDay": 6,
+      "sessions": [
+        { "time": "09:00", "title": "주말오전요가", "meta": "매주 강사 로테이션", "category": "weekend", "slot": "주말 오전 (토·일 09:00)", "booking": "[주말요가] 토/일요일 (35,000원)" },
+        { "time": "11:00", "title": "월간 특강 · 키즈요가", "meta": "6~10세 · 사전신청", "badge": "MONTHLY", "category": "weekend", "slot": "월간 특강·키즈 (토 11:00)", "booking": "[월간 키즈] 작은 아이들 6~10세 (비회원 30,000원)" }
+      ]
+    },
+    {
+      "key": "SUN",
+      "kr": "일",
+      "fullKr": "일요일",
+      "jsDay": 0,
+      "sessions": [
+        { "time": "09:00", "title": "주말오전요가", "meta": "매주 강사 로테이션", "badge": "NEW", "category": "weekend", "slot": "주말 오전 (토·일 09:00)", "booking": "[주말요가] 토/일요일 (35,000원)" },
+        { "time": "19:00", "title": "주말저녁요가", "meta": "매주 강사 로테이션", "category": "weekend", "slot": "주말 저녁 (일 19:00)", "booking": "[주말요가] 토/일요일 (35,000원)" }
+      ]
+    }
+  ]
 }

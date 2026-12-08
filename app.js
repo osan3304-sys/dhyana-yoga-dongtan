@@ -383,49 +383,489 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // =========================================================================
-  // 7. Image Timetable High-Res Zoom Lightbox Controller
+  // 7. Official Charcoal Timetable Renderer (Desktop Matrix + Mobile 7-Day Tabs)
   // =========================================================================
-  const timetableZoomModal = document.getElementById('timetableZoomModal');
-  const timetableMainImg = document.getElementById('timetableMainImg');
-  const timetableZoomImg = document.getElementById('timetableZoomImg');
+  const weekdayCols = [
+    { key: 'MON', kr: '월', fullKr: '월요일', jsDay: 1 },
+    { key: 'TUE', kr: '화', fullKr: '화요일', jsDay: 2 },
+    { key: 'WED', kr: '수', fullKr: '수요일', jsDay: 3 },
+    { key: 'THU', kr: '목', fullKr: '목요일', jsDay: 4 },
+    { key: 'FRI', kr: '금', fullKr: '금요일', jsDay: 5 }
+  ];
 
-  function openTimetableZoom() {
-    if (!timetableZoomModal) return;
-    if (timetableZoomImg && timetableMainImg) {
-      const fullSrc = timetableMainImg.dataset.pcSrc || timetableMainImg.getAttribute('src') || '';
-      timetableZoomImg.src = fullSrc;
-      timetableZoomImg.alt = timetableMainImg.alt || '정규 수련 시간표 확대 보기';
-      timetableZoomImg.style.filter = timetableMainImg.style.filter || '';
+  let weekdayMatrix = [
+    {
+      period: 'AM',
+      periodLabel: 'AM · 새벽 · 오전',
+      rows: [
+        {
+          timeLabel: '05:20',
+          subLabel: '새벽 수련',
+          cells: {
+            MON: { time: '05:20', title: '마이솔', meta: '', category: 'mysore', slot: '새벽 수련 (05:20)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            TUE: { time: '05:20', title: '새벽 하타', meta: '70분', category: 'hatha', slot: '새벽 수련 (05:20)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            WED: { time: '05:20', title: '아비야사', meta: 'ABHYĀSA', category: 'alignment', slot: '새벽 수련 (05:20)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            THU: { time: '05:20', title: '새벽 하타', meta: '70분', category: 'hatha', slot: '새벽 수련 (05:20)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            FRI: { time: '05:20', title: '마이솔', meta: '', category: 'mysore', slot: '새벽 수련 (05:20)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' }
+          }
+        },
+        {
+          timeLabel: '10:00',
+          subLabel: '오전 정규',
+          cells: {
+            MON: { time: '10:00', title: '하타', meta: '', category: 'hatha', slot: '오전 수련 (10:00)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            TUE: { time: '10:00', title: '아쉬탕가', meta: '', category: 'ashtanga', slot: '오전 수련 (10:00)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            WED: { time: '10:00', title: '인지', meta: '정렬 / 균형', category: 'alignment', slot: '오전 수련 (10:00)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            THU: { time: '10:00', title: '하타', meta: '', category: 'hatha', slot: '오전 수련 (10:00)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            FRI: { time: '10:00', title: '아쉬탕가', meta: '', category: 'ashtanga', slot: '오전 수련 (10:00)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' }
+          }
+        },
+        {
+          timeLabel: '11:30',
+          subLabel: '오전 심화',
+          cells: {
+            MON: { time: '11:30', title: '하타-심화', meta: '', badge: '90분', category: 'hatha', slot: '오전 심화 (11:30)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            TUE: { time: '11:30', title: '마이솔', meta: '', category: 'mysore', slot: '오전 심화 (11:30)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            WED: null,
+            THU: { time: '11:30', title: '마이솔', meta: '', category: 'mysore', slot: '오전 심화 (11:30)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            FRI: null
+          }
+        }
+      ]
+    },
+    {
+      period: 'PM',
+      periodLabel: 'PM · 저녁 수련',
+      rows: [
+        {
+          timeLabel: '19:00 / 19:30',
+          subLabel: '저녁 I',
+          showExactTime: true,
+          cells: {
+            MON: { time: '19:00', title: '하타', meta: '', category: 'hatha', slot: '저녁 수련 I (19:00 / 19:30)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            TUE: { time: '19:30', title: '하타-심화', meta: '', badge: '90분', category: 'hatha', slot: '저녁 수련 I (19:00 / 19:30)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            WED: { time: '19:00', title: '아쉬탕가', meta: '', category: 'ashtanga', slot: '저녁 수련 I (19:00 / 19:30)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            THU: { time: '19:30', title: '아쉬탕가', meta: '', badge: '90분', category: 'ashtanga', slot: '저녁 수련 I (19:00 / 19:30)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            FRI: { time: '19:30', title: '인-하타', meta: '', badge: '70분', category: 'hatha', slot: '저녁 수련 I (19:00 / 19:30)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' }
+          }
+        },
+        {
+          timeLabel: '20:00 / 21:10',
+          subLabel: '저녁 II',
+          showExactTime: true,
+          cells: {
+            MON: { time: '20:00', title: '마이솔', meta: '', category: 'mysore', slot: '저녁 수련 II (20:00 / 21:10)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            TUE: { time: '21:10', title: '인지', meta: '정렬 / 균형', category: 'alignment', slot: '저녁 수련 II (20:00 / 21:10)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            WED: { time: '20:00', title: '마이솔', meta: '', category: 'mysore', slot: '저녁 수련 II (20:00 / 21:10)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            THU: { time: '21:10', title: '하타', meta: '', category: 'hatha', slot: '저녁 수련 II (20:00 / 21:10)', booking: '[원데이] 새벽/오전/저녁 (35,000원)' },
+            FRI: null
+          }
+        }
+      ]
     }
-    const monthText = document.getElementById('timetableMonthLabel')?.textContent || '';
-    const zoomTitle = document.getElementById('timetableZoomTitle');
-    if (zoomTitle) zoomTitle.textContent = `${monthText ? monthText + ' · ' : ''}정규 수련 시간표`;
-    const hoursText = document.getElementById('timetableHoursLine')?.textContent?.trim() || '';
-    const zoomHours = document.getElementById('timetableZoomHours');
-    if (zoomHours && hoursText) zoomHours.textContent = hoursText;
+  ];
 
-    timetableZoomModal.classList.remove('hidden');
-    timetableZoomModal.classList.add('flex');
-    document.body.style.overflow = 'hidden';
+  let weekendSchedule = [
+    {
+      key: 'SAT',
+      kr: '토',
+      fullKr: '토요일',
+      jsDay: 6,
+      sessions: [
+        { time: '09:00', title: '주말오전요가', meta: '매주 강사 로테이션', category: 'weekend', slot: '주말 오전 (토·일 09:00)', booking: '[주말요가] 토/일요일 (35,000원)' },
+        { time: '11:00', title: '월간 특강 · 키즈요가', meta: '6~10세 · 사전신청', badge: 'MONTHLY', category: 'weekend', slot: '월간 특강·키즈 (토 11:00)', booking: '[월간 키즈] 작은 아이들 6~10세 (비회원 30,000원)' }
+      ]
+    },
+    {
+      key: 'SUN',
+      kr: '일',
+      fullKr: '일요일',
+      jsDay: 0,
+      sessions: [
+        { time: '09:00', title: '주말오전요가', meta: '매주 강사 로테이션', badge: 'NEW', category: 'weekend', slot: '주말 오전 (토·일 09:00)', booking: '[주말요가] 토/일요일 (35,000원)' },
+        { time: '19:00', title: '주말저녁요가', meta: '매주 강사 로테이션', category: 'weekend', slot: '주말 저녁 (일 19:00)', booking: '[주말요가] 토/일요일 (35,000원)' }
+      ]
+    }
+  ];
+
+  const timetableDesktop = document.getElementById('timetableDesktop');
+  const timetableMobile = document.getElementById('timetableMobile');
+  const ritualTabs = document.querySelectorAll('.ritual-filter-tab');
+  const todayJsDay = new Date().getDay();
+  let activeSlotKey = null;
+  let activeFilter = 'all';
+  let activeMobileDayKey =
+    [...weekdayCols, ...weekendSchedule].find((d) => d.jsDay === todayJsDay)?.key || 'MON';
+
+  function escTt(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
-  function closeTimetableZoom() {
-    if (!timetableZoomModal) return;
-    timetableZoomModal.classList.add('hidden');
-    timetableZoomModal.classList.remove('flex');
-    document.body.style.overflow = '';
+  function getCategoryDotHtml(category, isSelected) {
+    if (isSelected) {
+      return '<span class="w-2 h-2 bg-[#9E9E9E] inline-block shrink-0"></span>';
+    }
+    switch (category) {
+      case 'mysore':
+        return '<span class="w-2 h-2 tt-dot-mysore bg-black inline-block shrink-0"></span>';
+      case 'hatha':
+        return '<span class="w-2 h-2 tt-dot-hatha bg-[#9E9E9E] inline-block shrink-0"></span>';
+      case 'ashtanga':
+        return '<span class="w-2 h-2 tt-dot-ashtanga bg-[#666666] inline-block shrink-0"></span>';
+      case 'alignment':
+        return '<span class="w-2 h-2 tt-dot-alignment border border-black bg-white inline-block shrink-0"></span>';
+      default:
+        return '<span class="w-2 h-2 bg-[#9E9E9E] inline-block shrink-0"></span>';
+    }
   }
 
-  document.getElementById('openTimetableZoomBtn')?.addEventListener('click', openTimetableZoom);
-  document.getElementById('timetableImageTrigger')?.addEventListener('click', openTimetableZoom);
-  document.getElementById('closeTimetableZoomBtn')?.addEventListener('click', closeTimetableZoom);
-  document.getElementById('closeTimetableZoomTopBtn')?.addEventListener('click', closeTimetableZoom);
-  timetableZoomModal?.addEventListener('click', (e) => {
-    if (e.target === timetableZoomModal) closeTimetableZoom();
+  function renderDesktopMatrix() {
+    if (!timetableDesktop) return;
+
+    const dayHeaderCells = weekdayCols
+      .map((d) => {
+        const isToday = d.jsDay === todayJsDay;
+        return `
+          <div class="px-4 py-[15px] border-l border-white/10 flex items-center justify-between">
+            <div class="flex items-baseline gap-2">
+              <span class="text-[16px] font-extrabold text-white leading-none">${d.kr}</span>
+              <span class="text-[10.5px] font-light tracking-[0.2em] uppercase text-white/55">${d.key}</span>
+            </div>
+            ${
+              isToday
+                ? '<span class="px-1.5 py-0.5 bg-[#9E9E9E] text-black text-[9px] font-extrabold tracking-[0.12em] uppercase">TODAY</span>'
+                : ''
+            }
+          </div>
+        `;
+      })
+      .join('');
+
+    const periodBlocksHtml = weekdayMatrix
+      .map((block) => {
+        const periodClass = block.period === 'PM' ? 'tt-evening' : 'tt-morning';
+        const rowsHtml = (block.rows || [])
+          .map((row) => {
+            const cellsHtml = weekdayCols
+              .map((col) => {
+                const cell = row.cells?.[col.key];
+                if (!cell || !cell.title) {
+                  return `
+                    <div class="px-4 py-2.5 border-l border-white/10 flex items-center justify-center min-h-[60px]">
+                      <span class="tt-meta text-sm font-light select-none">—</span>
+                    </div>
+                  `;
+                }
+
+                const isDimmed = activeFilter !== 'all' && cell.category !== activeFilter;
+                const dotHtml = getCategoryDotHtml(cell.category);
+                const leftAccent = cell.category === 'mysore' ? 'tt-mysore-accent' : '';
+
+                return `
+                  <div class="tt-cell ${isDimmed ? 'is-dimmed' : ''} ${leftAccent} text-left px-4 py-2.5 border-l border-white/10 flex flex-col justify-center gap-1 min-h-[60px]">
+                    <div class="flex items-center justify-between gap-2 w-full">
+                      <div class="flex items-center gap-2 min-w-0">
+                        ${dotHtml}
+                        <p class="tt-title text-[14.5px] font-semibold tracking-[-0.02em] leading-tight truncate">${escTt(cell.title)}</p>
+                        ${
+                          cell.badge
+                            ? `<span class="tt-badge px-1.5 py-0.5 text-[9.5px] font-bold leading-none border shrink-0">${escTt(cell.badge)}</span>`
+                            : ''
+                        }
+                      </div>
+                    </div>
+                    ${
+                      row.showExactTime || cell.meta
+                        ? `<div class="pl-4 flex items-center gap-2 text-[11px] leading-none">
+                            ${
+                              row.showExactTime && cell.time
+                                ? `<span class="tt-time font-bold">${escTt(cell.time)}</span>`
+                                : ''
+                            }
+                            ${
+                              cell.meta
+                                ? `<span class="tt-meta font-light">${escTt(cell.meta)}</span>`
+                                : ''
+                            }
+                          </div>`
+                        : ''
+                    }
+                  </div>
+                `;
+              })
+              .join('');
+
+            return `
+              <div class="grid grid-cols-[142px_repeat(5,minmax(0,1fr))] ${periodClass} border-t border-white/10">
+                <div class="tt-axis px-4 py-2.5 flex flex-col justify-center">
+                  <span class="text-[13.5px] font-extrabold tracking-tight leading-tight">${escTt(row.timeLabel)}</span>
+                  <span class="tt-meta text-[10.5px] font-light mt-0.5">${escTt(row.subLabel)}</span>
+                </div>
+                ${cellsHtml}
+              </div>
+            `;
+          })
+          .join('');
+
+        return `
+          <div class="grid grid-cols-[142px_repeat(5,minmax(0,1fr))] tt-heading border-t border-white/10">
+            <div class="col-span-6 px-4 py-1.5">
+              <span class="text-[10.5px] font-extrabold tracking-[0.2em] uppercase text-white/85">${escTt(block.periodLabel)}</span>
+            </div>
+          </div>
+          ${rowsHtml}
+        `;
+      })
+      .join('');
+
+    const weekendColsHtml = weekendSchedule
+      .map((day) => {
+        const isToday = day.jsDay === todayJsDay;
+        const sessionsHtml = (day.sessions || [])
+          .map((s) => {
+            const isDimmed = activeFilter !== 'all' && activeFilter !== 'weekend';
+            return `
+              <div class="tt-cell ${isDimmed ? 'is-dimmed' : ''} flex-1 text-left px-4 py-2.5 border border-white/10 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="tt-time text-[14px] font-extrabold tracking-tight shrink-0">${escTt(s.time)}</span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="tt-title text-[14px] font-semibold truncate">${escTt(s.title)}</span>
+                      ${
+                        s.badge
+                          ? `<span class="px-1.5 py-0.5 text-[9px] font-extrabold leading-none tracking-[0.08em] uppercase shrink-0 ${
+                              s.badge === 'NEW'
+                                ? 'bg-[#9E9E9E] text-black'
+                                : 'bg-black/40 text-white'
+                            }">${escTt(s.badge)}</span>`
+                          : ''
+                      }
+                    </div>
+                    <p class="tt-meta text-[11px] font-light truncate">${escTt(s.meta || '')}</p>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        return `
+          <div class="px-4 py-3 border-l border-white/10 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-baseline gap-2">
+                <span class="text-[15px] font-extrabold leading-none">${escTt(day.kr)}</span>
+                <span class="text-[10.5px] tt-meta font-bold tracking-[0.2em] uppercase">${escTt(day.key)}</span>
+              </div>
+              ${
+                isToday
+                  ? '<span class="px-1.5 py-0.5 bg-[#9E9E9E] text-black text-[9px] font-extrabold tracking-[0.12em] uppercase">TODAY</span>'
+                  : ''
+              }
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${sessionsHtml || '<div class="col-span-2 py-3 text-center text-xs tt-meta">예정된 주말 수업이 없습니다.</div>'}
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    timetableDesktop.innerHTML = `
+      <div class="tt-weekdays border border-r-0 border-white/10 overflow-hidden">
+        <div class="grid grid-cols-[142px_repeat(5,minmax(0,1fr))] tt-heading">
+          <div class="px-4 py-[15px] flex items-center">
+            <span class="ed-micro text-[#CFCFCF]">TIME · 평일</span>
+          </div>
+          ${dayHeaderCells}
+        </div>
+        ${periodBlocksHtml}
+      </div>
+
+      <div class="grid grid-cols-[142px_repeat(2,minmax(0,1fr))] tt-weekend border border-white/10">
+        <div class="tt-axis px-4 py-3 flex flex-col justify-center">
+          <span class="ed-micro text-[#CFCFCF]">WEEKEND</span>
+          <p class="text-[15px] font-extrabold text-white mt-1">주말요가</p>
+          <p class="text-[11px] font-light text-white/65 mt-0.5">강사 로테이션</p>
+        </div>
+        ${weekendColsHtml}
+      </div>
+    `;
+  }
+
+  function getMobileSessionsForDay(dayKey) {
+    const wk = weekendSchedule.find((d) => d.key === dayKey);
+    if (wk) {
+      const list = wk.sessions || [];
+      return {
+        label: `${wk.fullKr} (${wk.key})`,
+        am: list.filter((s) => parseInt(String(s.time || '0').split(':')[0], 10) < 13),
+        pm: list.filter((s) => parseInt(String(s.time || '0').split(':')[0], 10) >= 13)
+      };
+    }
+
+    const wd = weekdayCols.find((d) => d.key === dayKey) || weekdayCols[0];
+    const am = [];
+    const pm = [];
+    weekdayMatrix.forEach((block) => {
+      (block.rows || []).forEach((row) => {
+        const cell = row.cells?.[wd.key];
+        if (cell && cell.title) {
+          if (block.period === 'AM') am.push(cell);
+          else pm.push(cell);
+        }
+      });
+    });
+
+    return { label: `${wd.fullKr} (${wd.key})`, am, pm };
+  }
+
+  function renderMobileTimetable() {
+    if (!timetableMobile) return;
+
+    const allDays = [
+      ...weekdayCols.map((d) => ({ key: d.key, kr: d.kr, isToday: d.jsDay === todayJsDay })),
+      ...weekendSchedule.map((d) => ({ key: d.key, kr: d.kr, isToday: d.jsDay === todayJsDay }))
+    ];
+
+    const tabsHtml = allDays
+      .map(
+        (d) => `
+      <button
+        type="button"
+        onclick="selectMobileDay('${d.key}')"
+        class="tt-mobile-day-btn ${activeMobileDayKey === d.key ? 'active' : ''} border py-3 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+      >
+        <span class="text-sm font-extrabold">${escTt(d.kr)}</span>
+        <span class="text-[9.5px] font-light tracking-wider uppercase ${
+          activeMobileDayKey === d.key ? 'text-[#111111]/80' : 'tt-meta'
+        }">${escTt(d.key)}</span>
+        ${d.isToday ? `<span class="w-1.5 h-1.5 rounded-full ${activeMobileDayKey === d.key ? 'bg-[#111111]' : 'bg-[#CFCFCF]'} mt-0.5"></span>` : ''}
+      </button>
+    `
+      )
+      .join('');
+
+    const dayData = getMobileSessionsForDay(activeMobileDayKey);
+
+    const renderGroup = (title, items, periodClass) => {
+      if (items.length === 0) return '';
+      return `
+        <div class="${periodClass} border border-white/10">
+          <div class="tt-heading px-4 py-2.5 border-b border-white/10">
+            <span class="text-[11px] font-extrabold tracking-[0.18em] uppercase text-white/85">${title}</span>
+          </div>
+          <div class="divide-y divide-white/10">
+            ${items
+              .map((s) => {
+                const slotKey = `${activeMobileDayKey}-${s.time}-${s.title}`;
+                const isSelected = activeSlotKey === slotKey;
+                const dotHtml = getCategoryDotHtml(s.category, isSelected);
+                const safeKey = escTt(slotKey).replace(/'/g, '&#39;');
+                const safeBooking = escTt(s.booking || '[원데이] 새벽/오전/저녁 (35,000원)').replace(/'/g, '&#39;');
+                const safeSlot = escTt(s.slot || `${s.time} ${s.title}`).replace(/'/g, '&#39;');
+                return `
+                  <button
+                    type="button"
+                    onclick="selectTimetableSlot('${safeKey}', '${safeBooking}', '${safeSlot}')"
+                    class="tt-mobile-slot w-full text-left px-4 py-4 flex items-center justify-between gap-4 transition-colors cursor-pointer ${
+                      isSelected ? 'is-selected' : ''
+                    }"
+                  >
+                    <div class="flex items-center gap-4">
+                      <span class="tt-time text-base font-extrabold w-12 shrink-0">${escTt(s.time)}</span>
+                      <div>
+                        <div class="flex items-center gap-2">
+                          ${dotHtml}
+                          <span class="text-[15px] font-semibold">${escTt(s.title)}</span>
+                          ${
+                            s.badge
+                              ? `<span class="tt-badge px-1.5 py-0.5 text-[9.5px] font-bold border">${escTt(s.badge)}</span>`
+                              : ''
+                          }
+                        </div>
+                        ${s.meta ? `<p class="tt-meta text-xs font-light mt-0.5">${escTt(s.meta)}</p>` : ''}
+                      </div>
+                    </div>
+                    ${isSelected ? '<span class="tt-meta text-xs font-bold">선택됨</span>' : ''}
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    };
+
+    const amHtml = renderGroup('AM · 새벽 · 오전', dayData.am, 'tt-morning');
+    const pmHtml = renderGroup('PM · 저녁', dayData.pm, 'tt-evening');
+    const contentHtml =
+      amHtml || pmHtml
+        ? `${amHtml}${pmHtml}`
+        : `<div class="tt-morning tt-meta border border-white/10 py-12 text-center text-sm font-light">이 요일에는 예정된 수련이 없습니다.</div>`;
+
+    timetableMobile.innerHTML = `
+      <div class="grid grid-cols-7 gap-1.5">${tabsHtml}</div>
+      <div class="space-y-3 pt-1">${contentHtml}</div>
+    `;
+  }
+
+  function renderTimetable() {
+    renderDesktopMatrix();
+    renderMobileTimetable();
+  }
+
+  window.selectMobileDay = function (dayKey) {
+    activeMobileDayKey = dayKey;
+    renderMobileTimetable();
+  };
+
+  window.selectTimetableSlot = function (slotKey, bookingProgram, timeSlot) {
+    activeSlotKey = slotKey;
+    renderTimetable();
+    if (typeof window.transferToConcierge === 'function') {
+      window.transferToConcierge(bookingProgram, timeSlot, false);
+    }
+  };
+
+  ritualTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      ritualTabs.forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      activeFilter = tab.dataset.filter;
+      renderTimetable();
+    });
   });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeTimetableZoom();
-  });
+
+  window.applyDhyanaSchedule = function (data) {
+    if (!data || typeof data !== 'object') return;
+    if (Array.isArray(data.weekdayMatrix)) weekdayMatrix = data.weekdayMatrix;
+    if (Array.isArray(data.weekendSchedule)) weekendSchedule = data.weekendSchedule;
+
+    const monthEl = document.getElementById('timetableMonthLabel');
+    if (monthEl && (data.monthLabel || data.periodLabel)) {
+      monthEl.textContent = data.monthLabel || data.periodLabel;
+    }
+
+    const hoursEl = document.getElementById('timetableHoursLine');
+    if (hoursEl && (data.hoursWeekday || data.hoursWeekend || data.noticeLine)) {
+      if (data.hoursWeekday || data.hoursWeekend) {
+        const wd = escTt(data.hoursWeekday || '평일 05:00–22:00');
+        const we = escTt(data.hoursWeekend || '토·일 06:00–11:00');
+        const note = data.hoursNote ? ` <span class="text-white/55">${escTt(data.hoursNote)}</span>` : '';
+        hoursEl.innerHTML = `<strong class="font-bold text-[#CFCFCF]">${wd}</strong> · <strong class="font-bold text-[#CFCFCF]">${we}</strong>${note}`;
+      } else if (data.noticeLine) {
+        hoursEl.textContent = data.noticeLine;
+      }
+    }
+
+    renderTimetable();
+  };
+
+  renderTimetable();
 
   // =========================================================================
   // 8. Reservation Form (Main Watermark Band + Inverted White Reserve Modal)

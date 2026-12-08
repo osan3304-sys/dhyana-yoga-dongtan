@@ -409,28 +409,9 @@
   function applySchedule(schedule) {
     if (!schedule) return;
     setSectionVisible('#timetable', schedule.visible);
-    const monthEl = document.getElementById('timetableMonthLabel');
-    if (monthEl && schedule.periodLabel !== undefined) monthEl.textContent = schedule.periodLabel;
-
-    const titleEl = document.getElementById('timetableTitleText');
-    if (titleEl && schedule.titleText) {
-      if (schedule.titleText.includes('시간표')) {
-        titleEl.innerHTML = escapeHtml(schedule.titleText).replace(
-          '시간표',
-          '<strong class="font-extrabold text-white">시간표</strong>'
-        );
-      } else {
-        titleEl.innerHTML = `<strong class="font-extrabold text-white">${escapeHtml(schedule.titleText)}</strong>`;
-      }
+    if (typeof window.applyDhyanaSchedule === 'function') {
+      window.applyDhyanaSchedule(schedule);
     }
-
-    const hoursEl = document.getElementById('timetableHoursLine');
-    if (hoursEl && schedule.noticeLine !== undefined) hoursEl.textContent = schedule.noticeLine;
-
-    const subEl = document.getElementById('timetableSubNotice');
-    if (subEl && schedule.subNotice !== undefined) subEl.textContent = schedule.subNotice;
-
-    applyImageSpec(document.getElementById('timetableMainImg'), schedule);
   }
 
   function getTodayDateStr() {

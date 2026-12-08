@@ -552,47 +552,58 @@
       </div>
     </section>
 
-    <!-- ==================== 7. OFFICIAL TIMETABLE (IMAGE UPLOAD AUTO-APPLY + HIGH-RES LIGHTBOX) ==================== -->
-    <section id="timetable" data-cms-section="schedule" class="lg:scroll-mt-[66px] scroll-mt-14 ed-wood-surface border-t border-white/10 px-4 sm:px-5 lg:px-14 pt-8 pb-10 lg:py-14">
-      <div class="max-w-[1440px] mx-auto space-y-5">
+    <!-- ==================== 7. OFFICIAL TIMETABLE (CHARCOAL MATRIX + MOBILE 7-DAY TABS) ==================== -->
+    <section id="timetable" data-cms-section="schedule" class="lg:scroll-mt-[66px] scroll-mt-14 ed-wood-surface border-t border-white/10 px-4 sm:px-5 lg:px-14 pt-6 pb-8 lg:py-14">
+      <div class="max-w-[1440px] mx-auto">
 
-        <!-- Header + Zoom Action -->
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3 pb-4 border-b border-white/15">
+        <!-- Luminous Header + Category Filter Tabs -->
+        <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4 lg:pb-4 lg:border-b lg:border-white/15">
           <div class="flex flex-col items-center gap-2 lg:flex-row lg:items-baseline lg:gap-5">
             <h2 class="ed-display text-[26px] sm:text-[34px] lg:text-[40.8px] text-white leading-none flex items-baseline justify-center gap-2.5 text-center lg:shrink-0 lg:justify-start lg:whitespace-nowrap lg:text-left">
               <span id="timetableMonthLabel" class="text-[#CFCFCF] font-extrabold">12월</span>
-              <span id="timetableTitleText">정규 수련 <strong class="font-extrabold text-white">시간표</strong></span>
+              <span>정규 수련 <strong class="font-extrabold text-white">시간표</strong></span>
             </h2>
-            <p id="timetableHoursLine" class="text-[12px] sm:text-[12.5px] font-light text-white/75 text-center lg:text-left">
-              평일 05:00–22:00 · 토·일 06:00–11:00 (일 19:00 주말요가)
+            <p id="timetableHoursLine" class="hidden lg:block text-[12.5px] font-light text-white/75">
+              <strong class="font-bold text-[#CFCFCF]">평일 05:00–22:00</strong> · <strong class="font-bold text-[#CFCFCF]">토·일 06:00–11:00</strong> <span class="text-white/55">(일 19:00 주말요가)</span>
             </p>
           </div>
 
-          <div class="flex items-center justify-center lg:justify-end">
-            <button
-              type="button"
-              id="openTimetableZoomBtn"
-              class="inline-flex items-center gap-2 px-4 py-2 border border-white/25 text-[11px] font-bold tracking-[0.14em] uppercase text-white/85 hover:bg-white hover:text-[#111111] transition-colors cursor-pointer"
-            >
-              <span>시간표 크게 보기</span>
-              <span aria-hidden="true">+</span>
-            </button>
+          <!-- Filter Tabs -->
+          <div class="hidden lg:flex flex-wrap items-center gap-x-4 gap-y-2 min-[1440px]:gap-x-6">
+            <button type="button" data-filter="all" class="ed-filter-tab ritual-filter-tab active py-1.5">전체</button>
+            <button type="button" data-filter="mysore" class="ed-filter-tab ritual-filter-tab py-1.5">마이솔</button>
+            <button type="button" data-filter="hatha" class="ed-filter-tab ritual-filter-tab py-1.5">하타</button>
+            <button type="button" data-filter="ashtanga" class="ed-filter-tab ritual-filter-tab py-1.5">아쉬탕가</button>
+            <button type="button" data-filter="alignment" class="ed-filter-tab ritual-filter-tab py-1.5">인지·아비야사</button>
+            <button type="button" data-filter="weekend" class="ed-filter-tab ritual-filter-tab py-1.5">주말·특강</button>
           </div>
         </div>
 
-        <!-- Crisp Monochrome Timetable Image Frame -->
-        <figure id="timetableImageTrigger" class="group border border-white/15 bg-[#111111] overflow-hidden cursor-zoom-in">
-          <img
-            id="timetableMainImg"
-            src="images/timetable-default.png"
-            alt="디야나요가 동탄점 정규 수련 시간표"
-            class="w-full h-auto block select-none"
-          />
-        </figure>
+        <!-- Luminous Category Legend on Charcoal -->
+        <div class="pt-3 pb-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11.5px] text-white/85 sm:gap-x-5 lg:pb-3 lg:justify-start">
+          <span class="inline-flex items-center gap-1.5 font-medium text-white">
+            <span class="w-2 h-2 bg-white inline-block"></span> 마이솔
+          </span>
+          <span class="inline-flex items-center gap-1.5 font-medium text-white">
+            <span class="w-2 h-2 bg-[#CFCFCF] inline-block"></span> 하타 · 심화
+          </span>
+          <span class="inline-flex items-center gap-1.5 font-medium text-white">
+            <span class="w-2 h-2 bg-[#969696] inline-block"></span> 아쉬탕가
+          </span>
+          <span class="inline-flex items-center gap-1.5 font-medium text-white">
+            <span class="w-2 h-2 border border-white/80 bg-transparent inline-block"></span> 인지 · 아비야사
+          </span>
+        </div>
 
-        <p id="timetableSubNotice" class="text-[11.5px] font-light text-white/55 text-center lg:text-right">
-          이미지를 클릭하시면 원본 크기로 확대해 보실 수 있습니다.
-        </p>
+        <!-- DESKTOP: Charcoal time-aligned matrix and weekend schedule -->
+        <div id="timetableDesktop" class="hidden lg:block space-y-3 ed-reveal">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+
+        <!-- MOBILE / TABLET: Charcoal 7-Day Selector Tabs + Session List -->
+        <div id="timetableMobile" class="lg:hidden space-y-4 ed-reveal">
+          <!-- Rendered dynamically by app.js -->
+        </div>
 
       </div>
     </section>
@@ -1184,25 +1195,6 @@
     </div>
   </div>
 
-  <!-- ==================== HIGH-RES TIMETABLE ZOOM LIGHTBOX ==================== -->
-  <div id="timetableZoomModal" data-lenis-prevent class="fixed inset-0 z-50 hidden flex-col justify-between bg-[#0B0B0B]/95 text-white p-4 sm:p-8 overflow-y-auto">
-    <div class="max-w-[1440px] w-full mx-auto flex items-center justify-between pb-4 border-b border-white/15 shrink-0">
-      <span id="timetableZoomTitle" class="text-[11px] font-bold tracking-[0.2em] uppercase text-white/75">TIMETABLE · 정규 수련 시간표</span>
-      <button type="button" id="closeTimetableZoomTopBtn" aria-label="시간표 닫기" class="w-9 h-9 flex items-center justify-center text-white hover:opacity-65 cursor-pointer">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-    </div>
-    <div class="max-w-[1440px] w-full mx-auto my-auto py-4 flex items-center justify-center">
-      <img id="timetableZoomImg" src="images/timetable-default.png" alt="디야나요가 동탄점 정규 수련 시간표 확대 보기" class="max-w-full max-h-[82vh] w-auto h-auto object-contain border border-white/15 bg-[#111111]" />
-    </div>
-    <div class="max-w-[1440px] w-full mx-auto pt-4 border-t border-white/15 flex items-center justify-between text-xs text-white/60 shrink-0">
-      <span id="timetableZoomHours">평일 05:00–22:00 · 토·일 06:00–11:00</span>
-      <button type="button" id="closeTimetableZoomBtn" class="px-5 py-2 border border-white/35 text-[11.5px] font-bold tracking-[0.14em] text-white hover:bg-white hover:text-[#111111] transition-colors cursor-pointer">
-        닫기
-      </button>
-    </div>
-  </div>
-
   <!-- ==================== DARAM CMS MAIN NOTICE POPUP ==================== -->
   <div id="daramMainPopup" data-lenis-prevent class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-black/70">
     <div class="bg-white text-[#111111] border border-[#141414] w-full max-w-[440px] overflow-hidden">
@@ -1232,9 +1224,9 @@
 
   <!-- Interactive Controller -->
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="app.js?v=23"></script>
+  <script src="app.js?v=24"></script>
   <script src="popup-widget.js?v=1"></script>
-  <script src="cms-client.js?v=2"></script>
+  <script src="cms-client.js?v=3"></script>
   <script src="motion.js?v=8"></script>
 </body>
 </html>
