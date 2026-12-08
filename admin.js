@@ -2014,12 +2014,26 @@
       return;
     }
 
-    // 07. Stories Section (Shared with STORIES subpage!)
+    // 07. Stories Section (Shared with STORIES subpage — ordered rolling carousel when 3+ selected!)
     if (secKey === 'storiesSection') {
-      home.storiesSection = home.storiesSection || { visible: true, count: 2, featuredStoryIds: [] };
+      home.storiesSection = home.storiesSection || { visible: true, featuredStoryIds: [] };
       const d = home.storiesSection;
       const pubStories = (state.companion.stories?.items || []).filter((x) => x.published !== false);
-      const selectedIds = Array.isArray(d.featuredStoryIds) ? d.featuredStoryIds : [];
+      const pubMap = new Map(pubStories.map((s) => [s.id, s]));
+
+      // Preserve valid selected IDs in exact order
+      const cleanSelected = (Array.isArray(d.featuredStoryIds) ? d.featuredStoryIds : []).filter((id, idx, arr) =>
+        pubMap.has(id) && arr.indexOf(id) === idx
+      );
+      d.featuredStoryIds = cleanSelected;
+
+      const selectedStories = cleanSelected.map((id) => pubMap.get(id)).filter(Boolean);
+      const modeBadgeText =
+        selectedStories.length === 0
+          ? '0개 선택 · 기본 최신 소식 2개 자동 노출'
+          : selectedStories.length <= 2
+            ? `${selectedStories.length}개 선택 · 고정 50:50 듀얼 갤러리`
+            : `${selectedStories.length}개 선택 · 메인 자동 롤링 슬라이드 (PC 2장 / 모바일 1장)`;
 
       pane.innerHTML = `
         <div class="cms-panel-header">
@@ -2031,7 +2045,7 @@
           </label>
         </div>
         <div class="cms-panel-body cms-stack">
-          <p class="cms-hint">동일한 소식을 두 번 등록하지 않도록 <strong>[STORIES — 소식·공지]</strong>에 등록된 공개 게시물을 메인에 그대로 연동합니다.</p>
+          <p class="cms-hint">동일한 소식을 두 번 등록하지 않도록 <strong>[STORIES — 소식·공지]</strong>에 등록된 공개 게시물을 메인에 그대로 연동합니다. <strong>3개 이상</strong> 선택하면 메인에서 화살표가 있는 롤링 슬라이드로 자동 전환됩니다.</p>
           <div class="cms-grid-2">
             <div class="cms-field">
               <label class="cms-label">섹션 타이틀 1행</label>
@@ -2044,22 +2058,47 @@
           </div>
 
           <div class="cms-field">
-            <label class="cms-label">메인 노출 소식 개수</label>
-            <select id="stCountSelect" class="cms-select">
-              <option value="2" ${Number(d.count || 2) === 2 ? 'selected' : ''}>2개 (기본 50:50 듀얼 갤러리)</option>
-              <option value="4" ${Number(d.count || 2) === 4 ? 'selected' : ''}>4개 (2×2 그리드)</option>
-            </select>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+              <label class="cms-label" style="margin:0;">현재 메인 노출 순서</label>
+              <span style="font-size:11.5px;font-weight:700;padding:3px 9px;border:1px solid #111111;background:${selectedStories.length >= 3 ? '#111111' : '#FFFFFF'};color:${selectedStories.length >= 3 ? '#FFFFFF' : '#111111'};">
+                ${escapeHtml(modeBadgeText)}
+              </span>
+            </div>
+            ${
+              selectedStories.length > 0
+                ? `<div class="cms-stack-sm" style="border:1px solid #141414;padding:10px;background:#FAFAFA;">
+                    ${selectedStories
+                      .map(
+                        (s, idx) => `
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:#FFFFFF;border:1px solid #E2E2E2;">
+                        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                          <span style="font-size:11px;font-weight:800;letter-spacing:0.08em;color:#FFFFFF;background:#141414;padding:2px 6px;flex-shrink:0;">${String(idx + 1).padStart(2, '0')}</span>
+                          <span style="font-size:13px;font-weight:600;color:#111111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(s.title)}</span>
+                          <span class="cms-hint" style="flex-shrink:0;">(${escapeHtml(s.date)})</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                          <button type="button" class="cms-btn cms-btn-outline" data-story-move-up="${idx}" ${idx === 0 ? 'disabled' : ''} style="height:28px;padding:0 8px;font-size:12px;" title="위로 이동">↑</button>
+                          <button type="button" class="cms-btn cms-btn-outline" data-story-move-down="${idx}" ${idx === selectedStories.length - 1 ? 'disabled' : ''} style="height:28px;padding:0 8px;font-size:12px;" title="아래로 이동">↓</button>
+                          <button type="button" class="cms-btn cms-btn-outline" data-story-remove="${escapeHtml(s.id)}" style="height:28px;padding:0 8px;font-size:11.5px;" title="노출 해제">해제</button>
+                        </div>
+                      </div>
+                    `
+                      )
+                      .join('')}
+                  </div>`
+                : `<div style="border:1px dashed #CCCCCC;padding:14px;text-align:center;font-size:12.5px;color:#767676;">아래 목록에서 메인에 노출할 대표 소식을 켜 주세요. (미선택 시 최신 소식 2개가 자동 노출됩니다)</div>`
+            }
           </div>
 
           <div class="cms-field">
-            <label class="cms-label">메인 우선 노출 대표 소식 선택</label>
+            <label class="cms-label">메인 우선 노출 대표 소식 선택 (ON/OFF)</label>
             <div class="cms-stack-sm" style="border:1px solid #E2E2E2;padding:12px;">
               ${pubStories
                 .map(
                   (s) => `
                 <label class="cms-toggle" style="justify-content:space-between;">
                   <span style="font-size:13px;">${escapeHtml(s.title)} <span class="cms-hint">(${escapeHtml(s.date)})</span></span>
-                  <input type="checkbox" data-feat-story="${escapeHtml(s.id)}" ${selectedIds.includes(s.id) ? 'checked' : ''} />
+                  <input type="checkbox" data-feat-story="${escapeHtml(s.id)}" ${cleanSelected.includes(s.id) ? 'checked' : ''} />
                   <span class="cms-toggle-track"></span>
                 </label>
               `
@@ -2079,14 +2118,51 @@
       };
       pane.querySelector('#stTitleLight').oninput = (e) => { d.titleLight = e.target.value; markDirty(); };
       pane.querySelector('#stTitleBold').oninput = (e) => { d.titleBold = e.target.value; markDirty(); };
-      pane.querySelector('#stCountSelect').onchange = (e) => { d.count = Number(e.target.value); markDirty(); };
+
+      pane.querySelectorAll('[data-story-move-up]').forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.storyMoveUp);
+          if (i > 0 && i < d.featuredStoryIds.length) {
+            const tmp = d.featuredStoryIds[i - 1];
+            d.featuredStoryIds[i - 1] = d.featuredStoryIds[i];
+            d.featuredStoryIds[i] = tmp;
+            markDirty();
+            renderHomeSectionForm(pane);
+          }
+        };
+      });
+      pane.querySelectorAll('[data-story-move-down]').forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.storyMoveDown);
+          if (i >= 0 && i < d.featuredStoryIds.length - 1) {
+            const tmp = d.featuredStoryIds[i + 1];
+            d.featuredStoryIds[i + 1] = d.featuredStoryIds[i];
+            d.featuredStoryIds[i] = tmp;
+            markDirty();
+            renderHomeSectionForm(pane);
+          }
+        };
+      });
+      pane.querySelectorAll('[data-story-remove]').forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.dataset.storyRemove;
+          d.featuredStoryIds = d.featuredStoryIds.filter((x) => x !== id);
+          d.count = d.featuredStoryIds.length || 2;
+          markDirty();
+          renderHomeSectionForm(pane);
+        };
+      });
       pane.querySelectorAll('[data-feat-story]').forEach((chk) => {
         chk.onchange = () => {
-          const checked = Array.from(pane.querySelectorAll('[data-feat-story]:checked')).map(
-            (el) => el.dataset.featStory
-          );
-          d.featuredStoryIds = checked;
+          const id = chk.dataset.featStory;
+          if (chk.checked) {
+            if (!d.featuredStoryIds.includes(id)) d.featuredStoryIds.push(id);
+          } else {
+            d.featuredStoryIds = d.featuredStoryIds.filter((x) => x !== id);
+          }
+          d.count = d.featuredStoryIds.length || 2;
           markDirty();
+          renderHomeSectionForm(pane);
         };
       });
       pane.querySelector('#btnJumpStories').onclick = () => navigateToModule('stories');

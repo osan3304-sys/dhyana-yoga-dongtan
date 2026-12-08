@@ -514,12 +514,176 @@ img {
   opacity: 0.16;
 }
 
-/* Static cards for the eight limbs of yoga. */
+/* Static cards for the eight limbs of yoga (07 DHYANA excluded; subtle 1px border hover on the 7 white cards). */
 .ed-price-tile {
   position: relative;
   background-color: #ffffff;
   color: var(--ed-ink-strong);
   text-align: left;
+}
+
+.ed-price-tile::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid rgba(17, 17, 17, 0.52);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s var(--ed-ease);
+  z-index: 2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ed-price-tile:hover {
+    z-index: 3;
+  }
+
+  .ed-price-tile:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Main Stories Rolling Carousel (active when 3+ featured stories are selected in CMS) */
+.ed-stories-carousel {
+  position: relative;
+}
+
+.ed-stories-stage {
+  position: relative;
+}
+
+.ed-stories-viewport {
+  overflow: hidden;
+  width: 100%;
+}
+
+.ed-stories-track {
+  display: flex;
+  gap: 28px;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ed-stories-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .ed-stories-slide {
+    flex: 0 0 calc((100% - 28px) / 2);
+  }
+}
+
+.ed-stories-arrow {
+  position: absolute;
+  top: 32%;
+  transform: translateY(-50%);
+  z-index: 12;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.88);
+  color: #111111;
+  border: 1px solid rgba(17, 17, 17, 0.22);
+  border-radius: 0;
+  cursor: pointer;
+  transition: background-color 0.24s var(--ed-ease), color 0.24s var(--ed-ease), border-color 0.24s var(--ed-ease), opacity 0.24s var(--ed-ease);
+}
+
+.ed-stories-arrow svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ed-stories-arrow-prev {
+  left: 10px;
+}
+
+.ed-stories-arrow-next {
+  right: 10px;
+}
+
+@media (min-width: 768px) {
+  .ed-stories-arrow {
+    width: 44px;
+    height: 44px;
+  }
+
+  .ed-stories-arrow-prev {
+    left: 14px;
+  }
+
+  .ed-stories-arrow-next {
+    right: 14px;
+  }
+}
+
+.ed-stories-arrow:hover,
+.ed-stories-arrow:focus-visible {
+  background: #111111;
+  color: #ffffff;
+  border-color: #111111;
+  outline: none;
+}
+
+.ed-stories-controls {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.ed-stories-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ed-stories-dot {
+  width: 24px;
+  height: 2px;
+  padding: 8px 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  position: relative;
+}
+
+.ed-stories-dot::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 2px;
+  background: #d0d0d0;
+  transition: background-color 0.28s var(--ed-ease), transform 0.28s var(--ed-ease);
+}
+
+.ed-stories-dot.is-active {
+  width: 42px;
+}
+
+.ed-stories-dot.is-active::before {
+  background: #111111;
+}
+
+.ed-stories-dot:hover::before {
+  background: #666666;
+}
+
+.ed-stories-dot.is-active:hover::before {
+  background: #111111;
+}
+
+.ed-stories-counter {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #666666;
+  font-variant-numeric: tabular-nums;
 }
 
 .ed-price-tile .pt-title,

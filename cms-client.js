@@ -261,7 +261,11 @@
         ? storiesDoc.items.filter((x) => x.published !== false)
         : [];
       if (grid && publishedStories.length > 0) {
-        const count = Math.max(1, Math.min(4, Number(ss.count) || 2));
+        if (typeof grid.__storiesCarouselCleanup === 'function') {
+          grid.__storiesCarouselCleanup();
+          grid.__storiesCarouselCleanup = null;
+        }
+
         let chosen = [];
         if (Array.isArray(ss.featuredStoryIds) && ss.featuredStoryIds.length) {
           for (const id of ss.featuredStoryIds) {
@@ -269,45 +273,224 @@
             if (found && !chosen.includes(found)) chosen.push(found);
           }
         }
-        // Fill remaining slots with pinned/latest stories
-        const sortedFallback = [
-          ...publishedStories.filter((x) => x.pinned),
-          ...publishedStories.filter((x) => !x.pinned)
-        ];
-        for (const item of sortedFallback) {
-          if (chosen.length >= count) break;
-          if (!chosen.includes(item)) chosen.push(item);
+        // Fallback if no featured stories selected: top 2 (pinned first)
+        if (chosen.length === 0) {
+          const sortedFallback = [
+            ...publishedStories.filter((x) => x.pinned),
+            ...publishedStories.filter((x) => !x.pinned)
+          ];
+          chosen = sortedFallback.slice(0, 2);
         }
-        chosen = chosen.slice(0, count);
 
-        grid.innerHTML = chosen
-          .map((item) => {
-            const href = item.externalUrl || `stories.html#${encodeURIComponent(item.id)}`;
-            const isExt = /^https?:\/\//i.test(href);
-            return `
-              <div class="flex flex-col">
-                <div class="ed-photo-frame relative aspect-[16/11] bg-[#111111]">
-                  <img
-                    src="${escapeHtml(item.image)}"
-                    alt="${escapeHtml(item.title)}"
-                    class="w-full h-full object-cover object-center"
-                  />
-                  <h3 class="absolute inset-0 grid place-items-center bg-gradient-to-b from-transparent via-black/55 to-transparent px-5 text-center text-[22px] font-bold leading-tight tracking-[-0.01em] text-white min-[375px]:text-[24px] lg:text-[30px]">
-                    <span>${escapeHtml(item.title)}</span>
-                  </h3>
-                </div>
-                <div class="py-8 px-4 sm:px-6 text-center bg-[#F6F6F6] flex flex-col items-center flex-1 justify-between">
-                  <p class="mx-auto max-w-md text-sm font-normal leading-relaxed tracking-normal text-[#4A4A4A] whitespace-pre-line">
-                    ${escapeHtml(item.summary)}
-                  </p>
-                  <a href="${escapeHtml(href)}" ${isExt ? 'target="_blank" rel="noopener noreferrer"' : ''} class="ed-btn-black mt-6">
-                    <span>자세히 보기</span>
-                  </a>
+        const renderStoryCard = (item, extraClass) => {
+          const href = `stories.html#${encodeURIComponent(item.id)}`;
+          return `
+            <div class="flex flex-col ${extraClass || ''}">
+              <div class="ed-photo-frame relative aspect-[16/11] bg-[#111111]">
+                <img
+                  src="${escapeHtml(item.image)}"
+                  alt="${escapeHtml(item.title)}"
+                  class="w-full h-full object-cover object-center"
+                />
+                <h3 class="absolute inset-0 grid place-items-center bg-gradient-to-b from-transparent via-black/55 to-transparent px-5 text-center text-[22px] font-bold leading-tight tracking-[-0.01em] text-white min-[375px]:text-[24px] lg:text-[30px]">
+                  <span>${escapeHtml(item.title)}</span>
+                </h3>
+              </div>
+              <div class="py-8 px-4 sm:px-6 text-center bg-[#F6F6F6] flex flex-col items-center flex-1 justify-between">
+                <p class="mx-auto max-w-md text-sm font-normal leading-relaxed tracking-normal text-[#4A4A4A] whitespace-pre-line">
+                  ${escapeHtml(item.summary)}
+                </p>
+                <a href="${escapeHtml(href)}" class="ed-btn-black mt-6" aria-label="자세히 보기 (${escapeHtml(item.title)})">
+                  <span>자세히 보기</span>
+                </a>
+              </div>
+            </div>
+          `;
+        };
+
+        if (chosen.length <= 2) {
+          grid.className = 'max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-7';
+          grid.innerHTML = chosen.map((item) => renderStoryCard(item)).join('');
+        } else {
+          grid.className = 'max-w-[1440px] mx-auto ed-stories-carousel';
+          grid.innerHTML = `
+            <div class="ed-stories-stage">
+              <div class="ed-stories-viewport">
+                <div class="ed-stories-track">
+                  ${chosen.map((item) => renderStoryCard(item, 'ed-stories-slide')).join('')}
                 </div>
               </div>
-            `;
-          })
-          .join('');
+              <button type="button" class="ed-stories-arrow ed-stories-arrow-prev" aria-label="이전 소식">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button type="button" class="ed-stories-arrow ed-stories-arrow-next" aria-label="다음 소식">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+            <div class="ed-stories-controls">
+              <div class="ed-stories-dots" role="tablist" aria-label="소식 슬라이드 선택"></div>
+              <span class="ed-stories-counter" aria-live="polite">01 / ${String(chosen.length).padStart(2, '0')}</span>
+            </div>
+          `;
+
+          const track = grid.querySelector('.ed-stories-track');
+          const viewport = grid.querySelector('.ed-stories-viewport');
+          const prevBtn = grid.querySelector('.ed-stories-arrow-prev');
+          const nextBtn = grid.querySelector('.ed-stories-arrow-next');
+          const dotsWrap = grid.querySelector('.ed-stories-dots');
+          const counterEl = grid.querySelector('.ed-stories-counter');
+          const total = chosen.length;
+          let index = 0;
+          let isPaused = false;
+          let timerId = null;
+
+          const getPerView = () => (window.innerWidth >= 768 ? 2 : 1);
+          const getMaxIndex = () => Math.max(0, total - getPerView());
+
+          const positionArrows = () => {
+            const photo = track.querySelector('.ed-photo-frame');
+            if (!photo) return;
+            const midY = Math.round(photo.offsetHeight / 2);
+            if (midY > 0) {
+              prevBtn.style.top = `${midY}px`;
+              nextBtn.style.top = `${midY}px`;
+            }
+          };
+
+          const rebuildDots = () => {
+            const stops = getMaxIndex() + 1;
+            dotsWrap.innerHTML = Array.from({ length: stops })
+              .map(
+                (_, i) =>
+                  `<button type="button" class="ed-stories-dot${i === index ? ' is-active' : ''}" data-slide-idx="${i}" aria-label="${i + 1}번째 소식 보기" aria-selected="${i === index ? 'true' : 'false'}"></button>`
+              )
+              .join('');
+            dotsWrap.querySelectorAll('.ed-stories-dot').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                goTo(Number(btn.dataset.slideIdx), true);
+              });
+            });
+          };
+
+          const applyTransform = () => {
+            const maxIdx = getMaxIndex();
+            if (index > maxIdx) index = maxIdx;
+            if (index < 0) index = 0;
+
+            const firstSlide = track.querySelector('.ed-stories-slide');
+            if (firstSlide) {
+              const style = window.getComputedStyle(track);
+              const gap = parseFloat(style.columnGap || style.gap) || 28;
+              const stepPx = firstSlide.getBoundingClientRect().width + gap;
+              track.style.transform = `translate3d(${-(index * stepPx)}px, 0, 0)`;
+            }
+
+            const stops = maxIdx + 1;
+            if (dotsWrap.children.length !== stops) {
+              rebuildDots();
+            } else {
+              dotsWrap.querySelectorAll('.ed-stories-dot').forEach((btn, i) => {
+                const active = i === index;
+                btn.classList.toggle('is-active', active);
+                btn.setAttribute('aria-selected', active ? 'true' : 'false');
+              });
+            }
+            if (counterEl) {
+              counterEl.textContent = `${String(index + 1).padStart(2, '0')} / ${String(stops).padStart(2, '0')}`;
+            }
+            positionArrows();
+          };
+
+          const goTo = (nextIdx, userInitiated) => {
+            const maxIdx = getMaxIndex();
+            if (nextIdx > maxIdx) index = 0;
+            else if (nextIdx < 0) index = maxIdx;
+            else index = nextIdx;
+            applyTransform();
+            if (userInitiated) restartAuto();
+          };
+
+          const stopAuto = () => {
+            if (timerId) {
+              window.clearInterval(timerId);
+              timerId = null;
+            }
+          };
+
+          const startAuto = () => {
+            stopAuto();
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            timerId = window.setInterval(() => {
+              if (!isPaused && !document.hidden) {
+                goTo(index + 1, false);
+              }
+            }, 5000);
+          };
+
+          const restartAuto = () => {
+            startAuto();
+          };
+
+          prevBtn.addEventListener('click', () => goTo(index - 1, true));
+          nextBtn.addEventListener('click', () => goTo(index + 1, true));
+
+          const onEnter = () => { isPaused = true; };
+          const onLeave = () => { isPaused = false; };
+          grid.addEventListener('mouseenter', onEnter);
+          grid.addEventListener('mouseleave', onLeave);
+          grid.addEventListener('focusin', onEnter);
+          grid.addEventListener('focusout', onLeave);
+
+          let touchStartX = 0;
+          let touchStartY = 0;
+          let touchActive = false;
+          const onTouchStart = (e) => {
+            if (!e.touches || e.touches.length !== 1) return;
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+            touchActive = true;
+            isPaused = true;
+          };
+          const onTouchEnd = (e) => {
+            if (!touchActive) return;
+            touchActive = false;
+            isPaused = false;
+            const touch = e.changedTouches && e.changedTouches[0];
+            if (!touch) return;
+            const dx = touch.clientX - touchStartX;
+            const dy = touch.clientY - touchStartY;
+            if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy)) {
+              goTo(dx < 0 ? index + 1 : index - 1, true);
+            }
+          };
+          viewport.addEventListener('touchstart', onTouchStart, { passive: true });
+          viewport.addEventListener('touchend', onTouchEnd, { passive: true });
+
+          let resizeRaf = 0;
+          const onResize = () => {
+            if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+            resizeRaf = window.requestAnimationFrame(() => {
+              applyTransform();
+            });
+          };
+          window.addEventListener('resize', onResize);
+
+          rebuildDots();
+          applyTransform();
+          window.requestAnimationFrame(applyTransform);
+          startAuto();
+
+          grid.__storiesCarouselCleanup = () => {
+            stopAuto();
+            window.removeEventListener('resize', onResize);
+            grid.removeEventListener('mouseenter', onEnter);
+            grid.removeEventListener('mouseleave', onLeave);
+            grid.removeEventListener('focusin', onEnter);
+            grid.removeEventListener('focusout', onLeave);
+            viewport.removeEventListener('touchstart', onTouchStart);
+            viewport.removeEventListener('touchend', onTouchEnd);
+          };
+        }
       }
     }
 
