@@ -574,17 +574,36 @@
       if (cb && c.body !== undefined) cb.textContent = c.body;
 
       const eqGrid = document.getElementById('cmsEtiquetteGrid');
-      if (eqGrid && Array.isArray(c.etiquette) && c.etiquette.length) {
-        eqGrid.innerHTML = c.etiquette
-          .map(
-            (e) => `
-            <div>
-              <p class="font-bold text-[#111111]"><span class="text-[#767676] mr-1.5">${escapeHtml(e.num)}</span>${escapeHtml(e.title)}</p>
-              <p class="mt-1 font-normal text-[#525252]">${escapeHtml(e.desc)}</p>
-            </div>
-          `
-          )
-          .join('');
+      if (eqGrid) {
+        const visibleItems = Array.isArray(c.etiquette)
+          ? c.etiquette.filter((e) => e && e.visible !== false)
+          : [];
+        if (c.etiquetteVisible === false || visibleItems.length === 0) {
+          eqGrid.hidden = true;
+          eqGrid.style.display = 'none';
+        } else {
+          eqGrid.hidden = false;
+          eqGrid.style.display = '';
+          const lgCols =
+            visibleItems.length === 1
+              ? 'lg:grid-cols-1'
+              : visibleItems.length === 2
+                ? 'lg:grid-cols-2'
+                : visibleItems.length === 3
+                  ? 'lg:grid-cols-3'
+                  : 'lg:grid-cols-4';
+          eqGrid.className = `ed-studio-etiquette bg-white border border-[#E5E5E5] p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 ${lgCols} gap-5 text-sm leading-relaxed tracking-normal ed-reveal is-visible`;
+          eqGrid.innerHTML = visibleItems
+            .map(
+              (e, i) => `
+              <div>
+                <p class="font-bold text-[#111111]"><span class="text-[#767676] mr-1.5">${String(i + 1).padStart(2, '0')}</span>${escapeHtml(e.title)}</p>
+                <p class="mt-1 font-normal text-[#525252] whitespace-pre-line">${escapeHtml(e.desc)}</p>
+              </div>
+            `
+            )
+            .join('');
+        }
       }
     }
 

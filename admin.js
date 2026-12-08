@@ -2395,6 +2395,14 @@
     if (secKey === 'concierge') {
       home.concierge = home.concierge || {};
       const d = home.concierge;
+      d.etiquette = Array.isArray(d.etiquette) ? d.etiquette : [];
+      const renumberEtiquette = () => {
+        d.etiquette.forEach((item, i) => {
+          item.num = String(i + 1).padStart(2, '0');
+        });
+      };
+      renumberEtiquette();
+
       pane.innerHTML = `
         <div class="cms-panel-header">
           <h2 class="cms-panel-title">${meta.num}. ${meta.label}</h2>
@@ -2424,18 +2432,47 @@
             <label class="cms-label">상담 안내 설명</label>
             <textarea id="ccBody" rows="3" class="cms-textarea">${escapeHtml(d.body || '')}</textarea>
           </div>
-          <div class="cms-stack-sm" style="padding-top:8px;border-top:1px solid #E2E2E2;">
-            <span class="cms-label">하단 스튜디오 에티켓 4개 항목</span>
-            ${(d.etiquette || [])
-              .map(
-                (eq, idx) => `
-              <div style="border:1px solid #E2E2E2;padding:10px;" class="cms-stack-sm">
-                <input type="text" data-eq-title="${idx}" value="${escapeHtml(eq.title)}" class="cms-input" style="height:34px;" />
-                <textarea rows="2" data-eq-desc="${idx}" class="cms-textarea" style="min-height:54px;">${escapeHtml(eq.desc)}</textarea>
+          <div class="cms-stack-sm" style="padding-top:12px;border-top:1px solid #E2E2E2;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              <span class="cms-label" style="margin:0;">하단 스튜디오 에티켓 항목 (${d.etiquette.length}개)</span>
+              <div class="cms-row-gap" style="flex-wrap:wrap;">
+                <label class="cms-toggle" style="font-size:12px;">
+                  <input type="checkbox" id="ccEqBarVis" ${d.etiquetteVisible !== false ? 'checked' : ''} />
+                  <span class="cms-toggle-track"></span>
+                  <span>에티켓 전체 ${d.etiquetteVisible !== false ? '공개' : '숨김'}</span>
+                </label>
+                <button type="button" id="btnAddEtiquette" class="cms-btn cms-btn-outline cms-btn-sm">${icon('plus')}<span>항목 추가</span></button>
               </div>
-            `
-              )
-              .join('')}
+            </div>
+            ${
+              d.etiquette.length === 0
+                ? `<div style="border:1px dashed #CCCCCC;padding:14px;text-align:center;font-size:12.5px;color:#767676;">등록된 에티켓 항목이 없습니다. 우측 상단 [+ 항목 추가]로 새 안내를 추가할 수 있습니다.</div>`
+                : d.etiquette
+                    .map(
+                      (eq, idx) => `
+                    <div style="border:1px solid #E2E2E2;padding:10px;background:${eq.visible !== false ? '#FFFFFF' : '#F6F6F6'};opacity:${eq.visible !== false ? '1' : '0.68'};" class="cms-stack-sm">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <div class="cms-row-gap">
+                          <span class="cms-tag cms-tag-dark cms-tabular">${escapeHtml(eq.num || String(idx + 1).padStart(2, '0'))}</span>
+                          <label class="cms-toggle" style="font-size:12px;">
+                            <input type="checkbox" data-eq-vis="${idx}" ${eq.visible !== false ? 'checked' : ''} />
+                            <span class="cms-toggle-track"></span>
+                            <span>${eq.visible !== false ? '공개' : '숨김'}</span>
+                          </label>
+                        </div>
+                        <div class="cms-row-gap">
+                          <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-eq-up="${idx}" ${idx === 0 ? 'disabled' : ''} style="height:26px;padding:0 7px;" title="위로">↑</button>
+                          <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-eq-dn="${idx}" ${idx === d.etiquette.length - 1 ? 'disabled' : ''} style="height:26px;padding:0 7px;" title="아래로">↓</button>
+                          <button type="button" class="cms-btn cms-btn-danger cms-btn-sm" data-eq-del="${idx}" style="height:26px;padding:0 8px;">삭제</button>
+                        </div>
+                      </div>
+                      <input type="text" data-eq-title="${idx}" value="${escapeHtml(eq.title || '')}" placeholder="에티켓 제목 입력" class="cms-input" style="height:34px;" />
+                      <textarea rows="2" data-eq-desc="${idx}" placeholder="안내 내용 입력" class="cms-textarea" style="min-height:54px;">${escapeHtml(eq.desc || '')}</textarea>
+                    </div>
+                  `
+                    )
+                    .join('')
+            }
           </div>
         </div>
       `;
@@ -2449,6 +2486,61 @@
       pane.querySelector('#ccLight').oninput = (e) => { d.titleLight = e.target.value; markDirty(); };
       pane.querySelector('#ccBold').oninput = (e) => { d.titleBold = e.target.value; markDirty(); };
       pane.querySelector('#ccBody').oninput = (e) => { d.body = e.target.value; markDirty(); };
+
+      pane.querySelector('#ccEqBarVis').onchange = (e) => {
+        d.etiquetteVisible = e.target.checked;
+        markDirty();
+        renderHomeSectionForm(pane);
+      };
+      pane.querySelector('#btnAddEtiquette').onclick = () => {
+        d.etiquette.push({
+          num: String(d.etiquette.length + 1).padStart(2, '0'),
+          visible: true,
+          title: '새 스튜디오 안내',
+          desc: '안내 문구를 입력해 주세요.'
+        });
+        renumberEtiquette();
+        markDirty();
+        renderHomeSectionForm(pane);
+      };
+      pane.querySelectorAll('[data-eq-vis]').forEach((chk) => {
+        chk.onchange = () => {
+          d.etiquette[Number(chk.dataset.eqVis)].visible = chk.checked;
+          markDirty();
+          renderHomeSectionForm(pane);
+        };
+      });
+      pane.querySelectorAll('[data-eq-up]').forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.eqUp);
+          if (i > 0) {
+            [d.etiquette[i - 1], d.etiquette[i]] = [d.etiquette[i], d.etiquette[i - 1]];
+            renumberEtiquette();
+            markDirty();
+            renderHomeSectionForm(pane);
+          }
+        };
+      });
+      pane.querySelectorAll('[data-eq-dn]').forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.eqDn);
+          if (i < d.etiquette.length - 1) {
+            [d.etiquette[i + 1], d.etiquette[i]] = [d.etiquette[i], d.etiquette[i + 1]];
+            renumberEtiquette();
+            markDirty();
+            renderHomeSectionForm(pane);
+          }
+        };
+      });
+      pane.querySelectorAll('[data-eq-del]').forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.eqDel);
+          d.etiquette.splice(i, 1);
+          renumberEtiquette();
+          markDirty();
+          renderHomeSectionForm(pane);
+        };
+      });
       pane.querySelectorAll('[data-eq-title]').forEach((inp) => {
         inp.oninput = () => { d.etiquette[Number(inp.dataset.eqTitle)].title = inp.value; markDirty(); };
       });
