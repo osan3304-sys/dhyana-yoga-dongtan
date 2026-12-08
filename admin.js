@@ -5965,8 +5965,10 @@
                 <div class="cms-field">
                   <label class="cms-label">새 관리자 비밀번호</label>
                   <div class="cms-row-gap">
-                    <input type="password" id="stHashPlain" placeholder="새 비밀번호 입력 (6자 이상 권장)" class="cms-input" style="flex:1;" autocomplete="new-password" />
-                    <button type="button" id="btnToggleHashPlain" class="cms-btn cms-btn-outline" title="비밀번호 보기/숨기기">보기</button>
+                    <div style="position:relative;display:flex;align-items:center;flex:1;">
+                      <input type="password" id="stHashPlain" placeholder="새 비밀번호 입력 (6자 이상 권장)" class="cms-input" style="width:100%;padding-right:38px;" autocomplete="new-password" />
+                      <button type="button" id="btnToggleHashPlain" aria-label="비밀번호 보기" title="비밀번호 보기/숨기기" style="position:absolute;right:4px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:#666666;cursor:pointer;">${icon('eye')}</button>
+                    </div>
                     <button type="button" id="btnGenStHash" class="cms-btn cms-btn-outline">해시 생성</button>
                   </div>
                 </div>
@@ -6080,7 +6082,8 @@
       btnTogglePlain.onclick = () => {
         const isPw = hashPlainEl.type === 'password';
         hashPlainEl.type = isPw ? 'text' : 'password';
-        btnTogglePlain.textContent = isPw ? '숨기기' : '보기';
+        btnTogglePlain.innerHTML = isPw ? icon('eyeOff') : icon('eye');
+        btnTogglePlain.setAttribute('aria-label', isPw ? '비밀번호 숨기기' : '비밀번호 보기');
       };
 
       const runGenerateHash = async () => {
@@ -6651,15 +6654,16 @@
   }
 
   function bindGlobalEvents() {
-    // Login password show/hide toggle
+    // Login password show/hide toggle (eye icon)
     const toggleLoginPwBtn = document.getElementById('toggleLoginPwBtn');
     const loginPwInput = document.getElementById('loginPassword');
     if (toggleLoginPwBtn && loginPwInput) {
       toggleLoginPwBtn.onclick = () => {
         const isPw = loginPwInput.type === 'password';
         loginPwInput.type = isPw ? 'text' : 'password';
-        toggleLoginPwBtn.textContent = isPw ? '숨기기' : '보기';
+        toggleLoginPwBtn.innerHTML = isPw ? icon('eyeOff') : icon('eye');
         toggleLoginPwBtn.setAttribute('aria-label', isPw ? '비밀번호 숨기기' : '비밀번호 보기');
+        toggleLoginPwBtn.setAttribute('title', isPw ? '비밀번호 숨기기' : '비밀번호 보기');
       };
     }
 

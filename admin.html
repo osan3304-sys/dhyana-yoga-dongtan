@@ -43,8 +43,10 @@
             </span>
           </label>
           <div style="position:relative;display:flex;align-items:center;">
-            <input type="password" id="loginPassword" name="password" autocomplete="current-password" required placeholder="비밀번호 입력" class="cms-input" style="padding-right:64px;" />
-            <button type="button" id="toggleLoginPwBtn" aria-label="비밀번호 보기" style="position:absolute;right:6px;height:30px;padding:0 8px;border:1px solid #E2E2E2;background:#FAFAFA;color:#525252;font-size:11.5px;font-weight:600;cursor:pointer;">보기</button>
+            <input type="password" id="loginPassword" name="password" autocomplete="current-password" required placeholder="비밀번호 입력" class="cms-input" style="padding-right:42px;" />
+            <button type="button" id="toggleLoginPwBtn" aria-label="비밀번호 보기" title="비밀번호 보기" style="position:absolute;right:4px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:rgba(255,255,255,0.62);cursor:pointer;">
+              <svg class="cms-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
           </div>
         </div>
         <p id="loginErrorMsg" class="cms-error-msg" hidden></p>
@@ -292,6 +294,6 @@
   <div id="cmsToastStack" class="cms-toast-stack" aria-live="polite"></div>
 
   <script src="timetable-export.js?v=2"></script>
-  <script src="admin.js?v=15"></script>
+  <script src="admin.js?v=16"></script>
 </body>
 </html>
