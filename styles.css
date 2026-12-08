@@ -585,9 +585,10 @@ img {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.88);
-  color: #111111;
-  border: 1px solid rgba(17, 17, 17, 0.22);
+  background: rgba(0, 0, 0, 0.14);
+  backdrop-filter: blur(2px);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.82);
   border-radius: 0;
   cursor: pointer;
   transition: background-color 0.24s var(--ed-ease), color 0.24s var(--ed-ease), border-color 0.24s var(--ed-ease), opacity 0.24s var(--ed-ease);
@@ -623,9 +624,9 @@ img {
 
 .ed-stories-arrow:hover,
 .ed-stories-arrow:focus-visible {
-  background: #111111;
-  color: #ffffff;
-  border-color: #111111;
+  background: rgba(255, 255, 255, 0.94);
+  color: #111111;
+  border-color: #ffffff;
   outline: none;
 }
 
@@ -985,6 +986,13 @@ img {
 
 
 /* Subpage Editorial Line Clamp Fallback */
+.line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;

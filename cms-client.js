@@ -284,6 +284,7 @@
 
         const renderStoryCard = (item, extraClass) => {
           const href = `stories.html#${encodeURIComponent(item.id)}`;
+          const oneLineSummary = String(item.summary || '').replace(/\s+/g, ' ').trim();
           return `
             <a href="${escapeHtml(href)}" class="group flex flex-col cursor-pointer ${extraClass || ''}" aria-label="${escapeHtml(item.title)} 자세히 보기">
               <div class="ed-photo-frame relative aspect-[16/10] md:aspect-[16/9] bg-[#111111]">
@@ -292,15 +293,17 @@
                   alt="${escapeHtml(item.title)}"
                   class="w-full h-full object-cover object-center"
                 />
-                <h3 class="absolute inset-0 grid place-items-center bg-gradient-to-b from-transparent via-black/55 to-transparent px-12 md:px-16 text-center text-[15.5px] font-bold leading-snug tracking-[-0.01em] text-white min-[375px]:text-[17px] lg:text-[21px]">
-                  <span>${escapeHtml(item.title)}</span>
-                </h3>
               </div>
-              <div class="pt-5 pb-3 px-4 sm:px-6 text-center bg-[#F6F6F6] flex flex-col items-center flex-1 justify-between">
-                <p class="mx-auto max-w-md text-[13px] sm:text-[13.5px] font-normal leading-relaxed tracking-normal text-[#4A4A4A] whitespace-pre-line line-clamp-2">
-                  ${escapeHtml(item.summary)}
-                </p>
-                <span class="mt-3.5 inline-flex items-center gap-1.5 text-[11.5px] font-bold tracking-[0.12em] text-[#111111] border-b border-[#111111]/70 pb-0.5 transition-opacity duration-300 group-hover:opacity-65">
+              <div class="pt-4 pb-2 px-4 sm:px-6 text-center bg-[#F6F6F6] flex flex-col items-center flex-1 justify-between">
+                <div class="w-full">
+                  <h3 class="text-[17px] sm:text-[18.5px] lg:text-[20px] font-bold leading-snug tracking-[-0.02em] text-[#111111]">
+                    ${escapeHtml(item.title)}
+                  </h3>
+                  <p class="mt-1.5 mx-auto max-w-md text-[13px] sm:text-[13.5px] font-normal leading-relaxed tracking-normal text-[#525252] line-clamp-1">
+                    ${escapeHtml(oneLineSummary)}
+                  </p>
+                </div>
+                <span class="mt-3 inline-flex items-center gap-1.5 text-[11.5px] font-bold tracking-[0.12em] text-[#111111] border-b border-[#111111]/75 pb-0.5 transition-opacity duration-300 group-hover:opacity-65">
                   <span>자세히 보기</span>
                   <span aria-hidden="true" class="transition-transform duration-300 group-hover:translate-x-0.5">→</span>
                 </span>
