@@ -961,3 +961,31 @@ body.ed-page-leave footer {
 .motion-on .ed-gal-item.is-visible:hover img {
   scale: 1.035;
 }
+
+/* Mobile / Touch: disable hero & parallax scale/zoom motion to prevent scroll jump */
+@media (max-width: 1023px), (pointer: coarse) {
+  #heroSection {
+    height: 100svh;
+    min-height: 600px;
+  }
+
+  .ed-hero-img,
+  .motion-on .ed-hero-img {
+    animation: none !important;
+    scale: 1 !important;
+    transform: none !important;
+    translate: none !important;
+    will-change: auto !important;
+  }
+
+  .motion-on [data-parallax] {
+    transform: none !important;
+    translate: none !important;
+    will-change: auto !important;
+  }
+
+  .motion-on .ed-curtain > .ed-photo-frame img,
+  .motion-on .ed-photo-frame.ed-curtain > img {
+    transform: none !important;
+  }
+}

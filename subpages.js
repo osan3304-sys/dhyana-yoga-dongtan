@@ -110,13 +110,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (settings.smartCall) {
         document.querySelectorAll('a[href^="tel:0507"]').forEach((a) => {
           a.setAttribute('href', `tel:${settings.smartCall}`);
-          a.textContent = settings.smartCall;
+          const target = a.querySelector('[data-tel-text]') || a;
+          target.textContent = settings.smartCall;
         });
       }
       if (settings.smsPhone) {
         document.querySelectorAll('a[href^="tel:010"]').forEach((a) => {
           a.setAttribute('href', `tel:${settings.smsPhone}`);
-          a.textContent = settings.smsPhone;
+          const target = a.querySelector('[data-tel-text]') || a;
+          target.textContent = settings.smsPhone;
         });
       }
     } catch (_) {

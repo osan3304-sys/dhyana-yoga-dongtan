@@ -167,24 +167,27 @@
       if (box.bottom <= 0 || box.top >= vh) return;
 
       var progress = Math.max(0, -box.top / box.height);
-      hero.img.style.translate = desktop ? '0 ' + (progress * box.height * 0.28).toFixed(1) + 'px' : '';
-      hero.img.style.scale = desktop ? (1.04 + progress * 0.06).toFixed(4) : '';
+      if (desktop) {
+        hero.img.style.translate = '0 ' + (progress * box.height * 0.28).toFixed(1) + 'px';
+        hero.img.style.scale = (1.04 + progress * 0.06).toFixed(4);
+      } else {
+        hero.img.style.translate = '';
+        hero.img.style.scale = '';
+      }
 
       if (hero.content) {
-        hero.content.style.opacity = Math.max(0, 1 - progress / 0.85).toFixed(3);
-        hero.content.style.translate = '0 ' + (-progress * (desktop ? 48 : 8)).toFixed(1) + 'px';
+        hero.content.style.opacity = desktop ? Math.max(0, 1 - progress / 0.85).toFixed(3) : '';
+        hero.content.style.translate = desktop ? '0 ' + (-progress * 48).toFixed(1) + 'px' : '';
       }
       if (hero.cue) hero.cue.style.opacity = Math.max(0, 1 - progress * 3).toFixed(3);
     });
 
-    // Parallax depth for story images
+    // Parallax depth for story images (desktop only — zero scale/jump on mobile)
     parallaxEls.forEach(function (el) {
-      var desktopOnly = el.hasAttribute('data-parallax-desktop');
-      if (desktopOnly && !desktop) { el.style.translate = ''; return; }
+      if (!desktop) { el.style.translate = ''; return; }
       var box = el.parentElement.getBoundingClientRect();
       if (box.bottom < -100 || box.top > vh + 100) return;
       var amp = parseFloat(el.getAttribute('data-parallax')) || 0;
-      if (!desktop) amp *= 0.4;
       var prog = (box.top + box.height / 2 - vh / 2) / (vh / 2 + box.height / 2);
       prog = Math.max(-1, Math.min(1, prog));
       el.style.translate = '0 ' + (prog * amp).toFixed(2) + 'px';

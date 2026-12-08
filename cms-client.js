@@ -96,13 +96,15 @@
     if (settings.smartCall) {
       document.querySelectorAll('a[href^="tel:0507"]').forEach((a) => {
         a.setAttribute('href', `tel:${settings.smartCall}`);
-        a.textContent = settings.smartCall;
+        const target = a.querySelector('[data-tel-text]') || a;
+        target.textContent = settings.smartCall;
       });
     }
     if (settings.smsPhone) {
       document.querySelectorAll('a[href^="tel:010"]').forEach((a) => {
         a.setAttribute('href', `tel:${settings.smsPhone}`);
-        a.textContent = settings.smsPhone;
+        const target = a.querySelector('[data-tel-text]') || a;
+        target.textContent = settings.smsPhone;
       });
     }
 
@@ -133,7 +135,9 @@
     if (contactEl && (settings.smartCall || settings.smsPhone)) {
       const sc = escapeHtml(settings.smartCall || '0507-1316-1921');
       const sp = escapeHtml(settings.smsPhone || '010-4125-1920');
-      contactEl.innerHTML = `스마트콜 <a href="tel:${sc}" class="font-bold text-white hover:underline">${sc}</a><br />문자 상담 <a href="tel:${sp}" class="font-bold text-white hover:underline">${sp}</a>`;
+      const phoneSvg = '<svg class="w-3.5 h-3.5 text-white/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+      const msgSvg = '<svg class="w-3.5 h-3.5 text-white/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+      contactEl.innerHTML = `<a href="tel:${sc}" class="inline-flex items-center gap-1.5 font-bold text-white hover:underline">${phoneSvg}<span data-tel-text>${sc}</span></a><br /><a href="tel:${sp}" class="inline-flex items-center gap-1.5 font-bold text-white hover:underline mt-1">${msgSvg}<span data-tel-text>${sp}</span></a>`;
     }
 
     const parkingEl = document.getElementById('cmsParkingDisplay');
