@@ -90,8 +90,18 @@ export default async (req, context) => {
     const expectedIdHash = sha256Hex(auth.adminId);
     const inputPassHash = sha256Hex(inputPass);
 
+    let effectivePassHash = auth.passHash;
+    try {
+      const overrideCred = await store.get('auth/credentials', { type: 'json' });
+      if (overrideCred && typeof overrideCred.passHash === 'string' && /^[a-f0-9]{64}$/i.test(overrideCred.passHash)) {
+        effectivePassHash = overrideCred.passHash.toLowerCase();
+      }
+    } catch {
+      // Fallback to env var hash
+    }
+
     const idOk = timingSafeEqualHex(inputIdHash, expectedIdHash);
-    const passOk = timingSafeEqualHex(inputPassHash, auth.passHash);
+    const passOk = timingSafeEqualHex(inputPassHash, effectivePassHash);
 
     if (!idOk || !passOk) {
       attempts.push(now);

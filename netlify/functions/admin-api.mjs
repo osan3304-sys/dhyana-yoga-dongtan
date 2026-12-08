@@ -486,6 +486,43 @@ export default async (req, context) => {
     return jsonResponse({ ok: true });
   }
 
+  // 14. Admin Password Hash Instant Apply (stored privately in Blobs auth/credentials)
+  if (action === 'password' && req.method === 'POST') {
+    let body = {};
+    try {
+      body = await req.json();
+    } catch {
+      return jsonResponse({ error: 'BAD_JSON', message: '잘못된 요청 형식입니다.' }, 400);
+    }
+
+    if (body.resetToEnv === true) {
+      try {
+        await store.delete('auth/credentials');
+      } catch {
+        // Ignore if not set
+      }
+      await appendAuditLog(store, actor, 'PASSWORD_RESET', 'auth', 'Netlify 환경변수 기본 비밀번호로 복원');
+      return jsonResponse({ ok: true, reset: true });
+    }
+
+    const passHash = String(body.passHash || '').trim().toLowerCase();
+    if (!/^[a-f0-9]{64}$/.test(passHash)) {
+      return jsonResponse(
+        { error: 'INVALID_HASH', message: '올바른 SHA-256 해시값(64자리)을 먼저 생성해 주세요.' },
+        400
+      );
+    }
+
+    const nowIso = new Date().toISOString();
+    await store.setJSON('auth/credentials', {
+      passHash,
+      updatedAt: nowIso,
+      updatedBy: actor
+    });
+    await appendAuditLog(store, actor, 'PASSWORD_CHANGE', 'auth', '관리자 비밀번호 SHA-256 해시 즉시 반영');
+    return jsonResponse({ ok: true, updatedAt: nowIso });
+  }
+
   return jsonResponse({ error: 'UNKNOWN_ACTION' }, 404);
 };
 

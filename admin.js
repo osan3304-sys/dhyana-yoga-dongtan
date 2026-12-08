@@ -5543,15 +5543,39 @@
 
           <div class="cms-panel">
             <div class="cms-panel-header">
-              <h2 class="cms-panel-title">관리자 비밀번호 해시(SHA-256) 생성기</h2>
+              <h2 class="cms-panel-title cms-inline-icon">${icon('shield')}<span>관리자 비밀번호 변경 · 해시(SHA-256) 생성기</span></h2>
             </div>
-            <div class="cms-panel-body cms-stack-sm">
-              <p class="cms-hint">Netlify 환경변수에 평문(<code>DARAM_ADMIN_PASSWORD</code>) 대신 해시(<code>DARAM_ADMIN_PASS_HASH</code>)로 등록하고 싶을 때 브라우저에서 안전하게 변환합니다. (입력값은 외부로 전송되지 않습니다.)</p>
-              <div class="cms-row-gap">
-                <input type="text" id="stHashPlain" placeholder="새 관리자 비밀번호 입력" class="cms-input" style="max-width:320px;" />
+            <div class="cms-panel-body cms-stack">
+              <p class="cms-hint">새 비밀번호를 입력하고 <strong>SHA-256 해시 생성</strong>을 누르면 브라우저에서 안전하게 암호화됩니다. 생성된 해시는 복사하거나 버튼 한 번으로 서버에 즉시 적용할 수 있습니다. (입력한 원본 비밀번호는 외부로 전송되지 않습니다.)</p>
+
+              <div class="cms-row-gap" style="flex-wrap:wrap;">
+                <input type="password" id="stHashPlain" placeholder="새 관리자 비밀번호 입력 (6자 이상 권장)" class="cms-input" style="max-width:320px;" autocomplete="new-password" />
+                <button type="button" id="btnToggleHashPlain" class="cms-btn cms-btn-outline" title="비밀번호 보기/숨기기">보기</button>
                 <button type="button" id="btnGenStHash" class="cms-btn cms-btn-outline">SHA-256 해시 생성</button>
               </div>
-              <input type="text" id="stHashResult" readonly placeholder="생성된 해시값이 여기에 표시됩니다" class="cms-input cms-mono" />
+
+              <div class="cms-row-gap" style="flex-wrap:wrap;">
+                <input type="text" id="stHashResult" readonly placeholder="생성된 해시값이 여기에 표시됩니다" class="cms-input cms-mono" style="flex:1;min-width:240px;background:#FAFAFA;" />
+                <button type="button" id="btnCopyStHash" class="cms-btn cms-btn-outline" disabled>
+                  ${icon('copy')}<span>해시 복사</span>
+                </button>
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:10px;border-top:1px solid #EAEAEA;">
+                <p class="cms-hint" style="margin:0;color:#333333;">생성된 해시를 서버에 즉시 반영하여 다음 로그인부터 새 비밀번호로 바로 적용합니다.</p>
+                <div class="cms-row-gap" style="flex-wrap:wrap;">
+                  <button type="button" id="btnResetEnvPass" class="cms-btn cms-btn-ghost cms-btn-sm" title="Netlify 환경변수에 등록된 기본 비밀번호로 되돌립니다">기본 비밀번호로 복원</button>
+                  <button type="button" id="btnApplyStHash" class="cms-btn cms-btn-primary" disabled>새 비밀번호 즉시 적용하기 →</button>
+                </div>
+              </div>
+
+              <div style="border:1px solid #E2E2E2;background:#FAFAFA;padding:14px 16px;" class="cms-stack-sm">
+                <p style="margin:0;font-size:13px;font-weight:700;color:#111111;">왜 평문 대신 해시(Hash)를 저장하나요?</p>
+                <p style="margin:0;font-size:12.5px;color:#525252;line-height:1.65;">
+                  1) Netlify 대시보드나 서버 저장소에 접근하더라도 원본 비밀번호를 역산할 수 없습니다.<br />
+                  2) 로그인 시 입력한 비밀번호를 서버 함수(Netlify Functions)가 동일하게 SHA-256으로 변환한 뒤, 두 해시 문자열이 일치하는지만 비교하여 인증합니다.
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -5609,15 +5633,125 @@
         btn.onclick = () => openVersionDrawer(btn.dataset.openVer);
       });
 
-      stage.querySelector('#btnGenStHash').onclick = async () => {
-        const plain = stage.querySelector('#stHashPlain').value;
-        if (!plain) return;
+      const hashPlainEl = stage.querySelector('#stHashPlain');
+      const hashResultEl = stage.querySelector('#stHashResult');
+      const btnTogglePlain = stage.querySelector('#btnToggleHashPlain');
+      const btnCopyHash = stage.querySelector('#btnCopyStHash');
+      const btnApplyHash = stage.querySelector('#btnApplyStHash');
+      const btnResetEnvPass = stage.querySelector('#btnResetEnvPass');
+
+      const copyTextSafe = async (text) => {
+        if (!text) return false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch {
+          // Fallback below
+        }
+        try {
+          hashResultEl.focus();
+          hashResultEl.select();
+          return document.execCommand('copy');
+        } catch {
+          return false;
+        }
+      };
+
+      btnTogglePlain.onclick = () => {
+        const isPw = hashPlainEl.type === 'password';
+        hashPlainEl.type = isPw ? 'text' : 'password';
+        btnTogglePlain.textContent = isPw ? '숨기기' : '보기';
+      };
+
+      const runGenerateHash = async () => {
+        const plain = hashPlainEl.value;
+        if (!plain || plain.length < 4) {
+          showToast('새 관리자 비밀번호를 4자 이상 입력해 주세요.', 'error');
+          hashPlainEl.focus();
+          return;
+        }
         const hex = await browserSha256Hex(plain);
-        const out = stage.querySelector('#stHashResult');
-        out.value = hex;
-        out.select();
-        await navigator.clipboard?.writeText(hex);
-        showToast('SHA-256 해시가 생성되어 클립보드에 복사되었습니다.');
+        hashResultEl.value = hex;
+        btnCopyHash.disabled = false;
+        btnApplyHash.disabled = false;
+        const copied = await copyTextSafe(hex);
+        showToast(
+          copied
+            ? 'SHA-256 해시가 생성되어 클립보드에 자동 복사되었습니다.'
+            : 'SHA-256 해시가 생성되었습니다. 복사 또는 즉시 적용 버튼을 눌러 주세요.'
+        );
+      };
+
+      stage.querySelector('#btnGenStHash').onclick = runGenerateHash;
+      hashPlainEl.onkeydown = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          runGenerateHash();
+        }
+      };
+
+      btnCopyHash.onclick = async () => {
+        const hex = hashResultEl.value.trim();
+        if (!hex) return;
+        const ok = await copyTextSafe(hex);
+        if (ok) {
+          const prevHtml = btnCopyHash.innerHTML;
+          btnCopyHash.innerHTML = `${icon('check')}<span>복사됨</span>`;
+          showToast('SHA-256 해시값이 클립보드에 복사되었습니다.');
+          setTimeout(() => {
+            btnCopyHash.innerHTML = prevHtml;
+          }, 1800);
+        } else {
+          showToast('복사에 실패했습니다. 해시 칸을 직접 선택해 복사해 주세요.', 'error');
+        }
+      };
+
+      btnApplyHash.onclick = async () => {
+        const hex = hashResultEl.value.trim();
+        if (!/^[a-f0-9]{64}$/i.test(hex)) {
+          showToast('먼저 SHA-256 해시를 생성해 주세요.', 'error');
+          return;
+        }
+        const ok = await openConfirmModal({
+          title: '관리자 비밀번호 즉시 적용',
+          message: '생성된 SHA-256 해시로 관리자 비밀번호를 즉시 변경하시겠습니까? 변경 후에는 다음 로그인부터 새 비밀번호를 입력해야 합니다.',
+          confirmText: '즉시 적용하기'
+        });
+        if (!ok) return;
+        try {
+          btnApplyHash.disabled = true;
+          await cmsFetch('/api/admin/password', {
+            method: 'POST',
+            body: { passHash: hex }
+          });
+          hashPlainEl.value = '';
+          showToast('새 관리자 비밀번호가 서버에 즉시 적용되었습니다!');
+        } catch (err) {
+          showToast(err.message || '비밀번호 적용 중 오류가 발생했습니다.', 'error');
+        } finally {
+          btnApplyHash.disabled = false;
+        }
+      };
+
+      btnResetEnvPass.onclick = async () => {
+        const ok = await openConfirmModal({
+          title: '기본 비밀번호로 복원',
+          message: 'CMS에서 변경한 비밀번호를 해제하고, Netlify 환경변수에 설정된 기본 비밀번호로 되돌리시겠습니까?',
+          confirmText: '기본 비밀번호로 복원',
+          danger: true
+        });
+        if (!ok) return;
+        try {
+          await cmsFetch('/api/admin/password', {
+            method: 'POST',
+            body: { resetToEnv: true }
+          });
+          showToast('Netlify 환경변수 기본 비밀번호로 복원되었습니다.');
+        } catch (err) {
+          showToast(err.message || '복원 중 오류가 발생했습니다.', 'error');
+        }
       };
     } else if (state.settingsTab === 'audit') {
       stage.innerHTML = `<div class="cms-skeleton"></div>`;
