@@ -2376,6 +2376,10 @@
     if (secKey === 'footer') {
       home.footer = home.footer || {};
       const d = home.footer;
+      const mergedBody = [d.body1, d.body2]
+        .map((s) => String(s || '').trim())
+        .filter(Boolean)
+        .join('\n');
       pane.innerHTML = `
         <div class="cms-panel-header">
           <h2 class="cms-panel-title">12. 푸터 카피 및 배경 화보</h2>
@@ -2393,12 +2397,9 @@
             </div>
           </div>
           <div class="cms-field">
-            <label class="cms-label">우측 소개 문단 1</label>
-            <textarea id="ftBody1" rows="3" class="cms-textarea">${escapeHtml(d.body1 || '')}</textarea>
-          </div>
-          <div class="cms-field">
-            <label class="cms-label">우측 소개 문단 2</label>
-            <textarea id="ftBody2" rows="2" class="cms-textarea">${escapeHtml(d.body2 || '')}</textarea>
+            <label class="cms-label">우측 소개 문구</label>
+            <textarea id="ftBody" rows="4" class="cms-textarea">${escapeHtml(mergedBody)}</textarea>
+            <p class="cms-hint">엔터(줄바꿈)로 문단 구분이 그대로 반영됩니다.</p>
           </div>
         </div>
       `;
@@ -2410,8 +2411,11 @@
       );
       pane.querySelector('#ftLight').oninput = (e) => { d.titleLight = e.target.value; markDirty(); };
       pane.querySelector('#ftBold').oninput = (e) => { d.titleBold = e.target.value; markDirty(); };
-      pane.querySelector('#ftBody1').oninput = (e) => { d.body1 = e.target.value; markDirty(); };
-      pane.querySelector('#ftBody2').oninput = (e) => { d.body2 = e.target.value; markDirty(); };
+      pane.querySelector('#ftBody').oninput = (e) => {
+        d.body1 = e.target.value;
+        d.body2 = '';
+        markDirty();
+      };
     }
   }
 

@@ -595,9 +595,19 @@
         fh.innerHTML = `${escapeHtml(f.titleLight || '')}<br /><strong class="font-bold">${escapeHtml(f.titleBold || '')}</strong>`;
       }
       const fb1 = document.getElementById('cmsFooterBody1');
-      if (fb1 && f.body1 !== undefined) fb1.textContent = f.body1;
       const fb2 = document.getElementById('cmsFooterBody2');
-      if (fb2 && f.body2 !== undefined) fb2.textContent = f.body2;
+      if (fb1 && (f.body1 !== undefined || f.body2 !== undefined)) {
+        const merged = [f.body1, f.body2]
+          .map((s) => String(s || '').trim())
+          .filter(Boolean)
+          .join('\n');
+        fb1.classList.add('whitespace-pre-line');
+        fb1.textContent = merged;
+      }
+      if (fb2) {
+        fb2.textContent = '';
+        fb2.hidden = true;
+      }
     }
   }
 
