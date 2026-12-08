@@ -285,26 +285,27 @@
         const renderStoryCard = (item, extraClass) => {
           const href = `stories.html#${encodeURIComponent(item.id)}`;
           return `
-            <div class="flex flex-col ${extraClass || ''}">
-              <div class="ed-photo-frame relative aspect-[16/11] bg-[#111111]">
+            <a href="${escapeHtml(href)}" class="group flex flex-col cursor-pointer ${extraClass || ''}" aria-label="${escapeHtml(item.title)} 자세히 보기">
+              <div class="ed-photo-frame relative aspect-[16/10] md:aspect-[16/9] bg-[#111111]">
                 <img
                   src="${escapeHtml(item.image)}"
                   alt="${escapeHtml(item.title)}"
                   class="w-full h-full object-cover object-center"
                 />
-                <h3 class="absolute inset-0 grid place-items-center bg-gradient-to-b from-transparent via-black/55 to-transparent px-5 text-center text-[22px] font-bold leading-tight tracking-[-0.01em] text-white min-[375px]:text-[24px] lg:text-[30px]">
+                <h3 class="absolute inset-0 grid place-items-center bg-gradient-to-b from-transparent via-black/55 to-transparent px-12 md:px-16 text-center text-[15.5px] font-bold leading-snug tracking-[-0.01em] text-white min-[375px]:text-[17px] lg:text-[21px]">
                   <span>${escapeHtml(item.title)}</span>
                 </h3>
               </div>
-              <div class="py-8 px-4 sm:px-6 text-center bg-[#F6F6F6] flex flex-col items-center flex-1 justify-between">
-                <p class="mx-auto max-w-md text-sm font-normal leading-relaxed tracking-normal text-[#4A4A4A] whitespace-pre-line">
+              <div class="pt-5 pb-3 px-4 sm:px-6 text-center bg-[#F6F6F6] flex flex-col items-center flex-1 justify-between">
+                <p class="mx-auto max-w-md text-[13px] sm:text-[13.5px] font-normal leading-relaxed tracking-normal text-[#4A4A4A] whitespace-pre-line line-clamp-2">
                   ${escapeHtml(item.summary)}
                 </p>
-                <a href="${escapeHtml(href)}" class="ed-btn-black mt-6" aria-label="자세히 보기 (${escapeHtml(item.title)})">
+                <span class="mt-3.5 inline-flex items-center gap-1.5 text-[11.5px] font-bold tracking-[0.12em] text-[#111111] border-b border-[#111111]/70 pb-0.5 transition-opacity duration-300 group-hover:opacity-65">
                   <span>자세히 보기</span>
-                </a>
+                  <span aria-hidden="true" class="transition-transform duration-300 group-hover:translate-x-0.5">→</span>
+                </span>
               </div>
-            </div>
+            </a>
           `;
         };
 
