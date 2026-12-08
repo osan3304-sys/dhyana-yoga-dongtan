@@ -5528,16 +5528,26 @@
 
           <div class="cms-panel">
             <div class="cms-panel-header">
-              <h2 class="cms-panel-title">영역별 이전 공개 버전 복원 (최근 10개 보관)</h2>
+              <h2 class="cms-panel-title cms-inline-icon">${icon('history')}<span>영역별 이전 공개 버전 복원 (최근 10개 보관)</span></h2>
             </div>
-            <div class="cms-panel-body cms-grid-4">
-              ${Object.entries(CONTENT_LABELS)
-                .map(
-                  ([k, label]) => `
-                <button type="button" class="cms-btn cms-btn-outline" data-open-ver="${k}">${escapeHtml(label)} 복원</button>
-              `
-                )
-                .join('')}
+            <div class="cms-panel-body cms-stack">
+              <div style="border:1px solid #E2E2E2;background:#FAFAFA;padding:14px 16px;" class="cms-stack-sm">
+                <p style="margin:0;font-size:13px;font-weight:700;color:#111111;">처음 사용하시나요? 이렇게 복원하세요</p>
+                <p style="margin:0;font-size:12.5px;color:#525252;line-height:1.68;">
+                  · <strong>언제 사용하나요?</strong> 내용을 수정해 「공개하기」를 누른 뒤, 실수가 있거나 예전 내용으로 되돌리고 싶을 때 사용합니다. 공개할 때마다 이전 버전이 자동으로 최대 10개까지 보관됩니다.<br />
+                  · <strong>사용 방법:</strong> ① 아래에서 되돌릴 영역 버튼을 클릭 → ② 오른쪽 목록에서 원하는 날짜·시간 선택 → ③ <strong>「이 버전으로 복원」</strong> 클릭 시 홈페이지에 바로 복구됩니다.<br />
+                  · <strong>안심 안내:</strong> 복원 버튼을 눌러도 직전 상태가 백업으로 남기 때문에 언제든 다시 되돌릴 수 있으며, 다른 영역(예: 시간표·소식)에는 영향을 주지 않습니다.
+                </p>
+              </div>
+              <div class="cms-grid-4">
+                ${Object.entries(CONTENT_LABELS)
+                  .map(
+                    ([k, label]) => `
+                  <button type="button" class="cms-btn cms-btn-outline" data-open-ver="${k}">${escapeHtml(label)} 복원</button>
+                `
+                  )
+                  .join('')}
+              </div>
             </div>
           </div>
 
