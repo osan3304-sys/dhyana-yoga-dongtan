@@ -909,7 +909,8 @@
       if (!msg || typeof msg !== 'object') return;
 
       if (msg.type === 'DARAM_PREVIEW_BUNDLE' && msg.payload) {
-        applyBundle(msg.payload, { forcePopup: Boolean(msg.payload.forcePopup) });
+        const mergedPayload = currentBundle ? { ...currentBundle, ...msg.payload } : msg.payload;
+        applyBundle(mergedPayload, { forcePopup: Boolean(msg.payload.forcePopup) });
       }
 
       if (msg.type === 'DARAM_SCROLL_SECTION' && msg.sectionKey) {

@@ -222,6 +222,8 @@
     mediaMaxDim: 1600,
     mediaCache: null,
     settingsTab: 'general',
+    showThemeLivePreview: false,
+    themePreviewViewport: 'pc',
     auditFilter: 'ALL',
     inquiriesQuery: '',
     inquiriesStatus: 'ALL',
@@ -336,9 +338,15 @@
     }
 
     if (!res.ok) {
-      if (res.status === 401 && !path.includes('/api/auth/login')) {
+      if (res.status === 401 && !path.includes('/api/auth/login') && !path.includes('/api/auth/session')) {
+        const wasAuth = state.authenticated;
         state.authenticated = false;
-        showLoginGate();
+        showLoginGate(false);
+        const loginErr = document.getElementById('loginErrorMsg');
+        if (loginErr && wasAuth) {
+          loginErr.textContent = '로그인 유효시간(12시간)이 만료되었습니다. 다시 로그인해 주세요.';
+          loginErr.hidden = false;
+        }
       }
       const err = new Error(json.message || `요청 처리 중 오류가 발생했습니다 (${res.status})`);
       err.status = res.status;
@@ -1019,11 +1027,21 @@
                   (m.contentKey && state.overview?.sections?.[m.contentKey]?.hasDraft) ||
                   (m.contentKey === state.contentKey && state.hasDraft);
                 const cnt = m.contentKey ? state.overview?.sections?.[m.contentKey]?.itemCount : null;
+                const unreadInq = m.id === 'inquiries' ? Number(state.overview?.inquiryStats?.unread || 0) : 0;
+                const totalInq = m.id === 'inquiries' ? state.overview?.inquiryStats?.total : null;
                 return `
                   <button type="button" class="cms-nav-item ${isActive ? 'is-active' : ''}" data-nav-mod="${m.id}" title="${escapeHtml(m.title)}">
                     <span class="cms-nav-label">${icon(m.id)}<span>${escapeHtml(m.title)}</span></span>
                     <span class="cms-nav-meta">
-                      ${cnt !== null && cnt !== undefined ? `<span class="cms-nav-count">${cnt}</span>` : ''}
+                      ${
+                        unreadInq > 0
+                          ? `<span class="cms-nav-count" style="background:#FFFFFF;color:#111111;font-weight:800;" title="미확인 신규 상담 ${unreadInq}건">신규 ${unreadInq}</span>`
+                          : totalInq !== null && totalInq !== undefined
+                            ? `<span class="cms-nav-count">${totalInq}</span>`
+                            : cnt !== null && cnt !== undefined
+                              ? `<span class="cms-nav-count">${cnt}</span>`
+                              : ''
+                      }
                       ${hasDraft ? `<span class="cms-nav-draft-dot" title="임시저장 있음 (미공개)"></span>` : ''}
                     </span>
                   </button>
@@ -1274,14 +1292,38 @@
 
     const FIELD_LABELS = {
       items: '항목', nameKo: '한글 이름', nameEn: '영문 이름', bio: '한마디', instagramUrl: '인스타그램',
-      photoUrl: '프로필 사진', position: '사진 초점', monochrome: '흑백 톤', order: '순서', visible: '공개 여부',
-      published: '공개 여부', title: '제목', summary: '요약', body: '본문', image: '이미지', pcImage: 'PC 이미지',
-      mobileImage: '모바일 이미지', alt: '대체 텍스트', enabled: '사용', startDate: '시작일', endDate: '종료일',
-      linkUrl: '링크', linkText: '버튼명', label: '라벨', layoutMode: '팝업 형태', positionMode: '노출 위치',
-      dismissDays: '보지 않기 기간', showOnSubpages: '서브페이지 표시', siteTitle: '사이트 제목', metaDescription: '검색 설명',
-      metaKeywords: '검색 키워드', ogImage: '공유 이미지', ogTitle: '공유 제목', ogDescription: '공유 설명', question: '질문',
-      answer: '답변', lead: '핵심 답변', category: '분류', caption: '캡션', date: '날짜', pinned: '상단 고정',
-      hero: '메인 비주얼', philosophy: '브랜드 소개', showcase: '쇼케이스', programs: '프로그램', footer: '푸터'
+      photoUrl: '프로필 사진', position: '사진 초점', imagePosition: '사진 초점', monochrome: '흑백 톤',
+      brightness: '밝기', contrast: '대비', order: '순서', visible: '공개 여부',
+      published: '공개 여부', title: '제목', summary: '요약', body: '본문', body1: '소개 문구', body2: '보조 문구',
+      image: '이미지', pcImage: 'PC 이미지', mobileImage: '모바일 이미지', alt: '대체 텍스트',
+      enabled: '사용 여부', startDate: '시작일', endDate: '종료일',
+      linkUrl: '링크', linkText: '버튼명', linkVisible: '버튼 노출', label: '라벨',
+      layoutMode: '팝업 형태', positionMode: '노출 위치', dismissDays: '보지 않기 기간',
+      dismissTodayEnabled: '보지 않기 사용', showOnSubpages: '서브페이지 표시',
+      siteName: '브랜드 워드마크', siteTitle: '사이트 제목', metaDescription: '검색 설명',
+      metaKeywords: '검색 키워드', ogImage: '공유 이미지', ogTitle: '공유 제목', ogDescription: '공유 설명',
+      canonicalBaseUrl: '대표 도메인', naverSiteVerification: '네이버 인증코드', googleSiteVerification: '구글 인증코드',
+      robotsAllow: '검색 수집 허용', smartCall: '스마트콜 번호', smsPhone: '문자 상담 번호',
+      inquiryEmail: '방문 상담 수신 이메일', kakaoChannel: '카카오톡 채널', addressLine: '도로명 주소',
+      stationLine: '역세권 안내', buildingHint: '건물 위치 설명', hoursWeekday: '평일 운영시간',
+      hoursWeekend: '주말 운영시간', parkingGuide: '주차 안내', copyright: '카피라이트',
+      naverPlaceUrl: '네이버 예약 URL', naverCafeUrl: '네이버 카페 URL', naverBlogUrl: '네이버 블로그 URL',
+      appStoreUrl: '앱스토어 URL', googlePlayUrl: '구글플레이 URL',
+      question: '질문', answer: '답변', lead: '핵심 답변', category: '분류', caption: '캡션',
+      date: '날짜', pinned: '상단 고정', wide: '강조 크기',
+      hero: '메인 비주얼', philosophy: '브랜드 소개', showcase: '마이솔 쇼케이스', manifesto: '매니페스토',
+      programs: '수련 프로그램', storiesSection: '최근 소식 섹션', eightLimbs: '아쉬탕가 8지',
+      concierge: '방문 상담 섹션', location: '오시는 길', footer: '푸터',
+      wordmark: '워드마크', subheadLight: '상단 서브카피', subheadBold: '하단 볼드 서브카피',
+      brandTitle: '영문 브랜드 타이틀', introBody: '소개 본문', quoteLight: '인용문 상단', quoteBold: '인용문 하단(볼드)',
+      quoteAuthor: '인용문 서명', btnVisible: '버튼 노출', btnText: '버튼명', btnUrl: '버튼 링크',
+      titlePlain: '메인 타이틀', subtitle: '서브 카피', titleLight: '타이틀 1행', titleBold: '타이틀 2행(볼드)',
+      featuredStoryIds: '메인 노출 소식 순서', enLabel: '영문 라벨', intro: '소개 설명',
+      etiquette: '스튜디오 에티켓', etiquetteVisible: '에티켓 전체 노출',
+      theme: '디자인 · 컬러 테마', photoMode: '사진 컬러 모드', monochromeDefault: '기본 흑백 적용',
+      colors: '전역 서체 컬러', heading: '밝은 제목 컬러', muted: '보조·라벨 컬러', accent: '볼드 강조 컬러',
+      darkHeading: '다크 제목 컬러', darkBody: '다크 본문 컬러',
+      headingColor: '섹션 제목 컬러', bodyColor: '섹션 본문 컬러', accentColor: '섹션 볼드 강조 컬러'
     };
     const prettyPath = (p) => {
       const docItems = state.workingData?.items || state.liveData?.items;
@@ -1301,7 +1343,18 @@
     const fmtVal = (v) => {
       if (v === 'true') return '켜짐 (ON)';
       if (v === 'false') return '꺼짐 (OFF)';
+      if (v === 'mono') return '기본 흑백 모드';
+      if (v === 'color') return '기본 컬러 모드';
+      if (v === 'force-color') return '전체 사진 컬러 일괄 전환';
       return v;
+    };
+    const isHexColor = (v) => /^#[0-9a-fA-F]{6}$/.test(String(v || '').trim());
+    const renderValHtml = (v) => {
+      const text = escapeHtml(fmtVal(v));
+      if (isHexColor(v)) {
+        return `<span style="display:inline-flex;align-items:center;gap:6px;"><span style="display:inline-block;width:14px;height:14px;background:${escapeHtml(v)};border:1px solid #999999;flex-shrink:0;"></span><span class="cms-mono">${text}</span></span>`;
+      }
+      return text;
     };
     const isImg = (v) => /\.(jpe?g|png|webp)(\?|$)/i.test(v) || String(v).startsWith('/api/media-file/');
 
@@ -1325,8 +1378,8 @@
           <div class="cms-diff-item">
             <div class="cms-diff-path"><span>${escapeHtml(prettyPath(d.path))}</span><span class="cms-diff-kind" data-kind="${kind}">${kindLabel}</span></div>
             <div class="cms-diff-cols">
-              <div class="cms-diff-before"><div class="cms-hint" style="margin-bottom:4px;text-decoration:none;">현재 공개본</div>${escapeHtml(fmtVal(d.before))}${isImg(d.before) ? `<img class="cms-diff-thumb" src="${escapeHtml(d.before)}" alt="" />` : ''}</div>
-              <div class="cms-diff-after"><div class="cms-hint" style="margin-bottom:4px;">수정 후 편집본</div>${escapeHtml(fmtVal(d.after))}${isImg(d.after) ? `<img class="cms-diff-thumb" src="${escapeHtml(d.after)}" alt="" />` : ''}</div>
+              <div class="cms-diff-before"><div class="cms-hint" style="margin-bottom:4px;text-decoration:none;">현재 공개본</div>${renderValHtml(d.before)}${isImg(d.before) ? `<img class="cms-diff-thumb" src="${escapeHtml(d.before)}" alt="" />` : ''}</div>
+              <div class="cms-diff-after"><div class="cms-hint" style="margin-bottom:4px;">수정 후 편집본</div>${renderValHtml(d.after)}${isImg(d.after) ? `<img class="cms-diff-thumb" src="${escapeHtml(d.after)}" alt="" />` : ''}</div>
             </div>
           </div>`;
           })
@@ -5958,6 +6011,36 @@
 
     stage.innerHTML = `
       <div class="cms-stack">
+        <!-- Live Full-Site Theme Preview Collapsible -->
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <h2 class="cms-panel-title cms-inline-icon">${icon('eye')}<span>실제 홈페이지 실시간 테마 미리보기</span></h2>
+              <p class="cms-hint" style="margin-top:4px;">공개하기 전에도 사진 흑백/컬러 전환과 서체 컬러 변경 결과를 실제 홈페이지 화면에서 즉시 확인할 수 있습니다.</p>
+            </div>
+            <div class="cms-row-gap">
+              ${
+                state.showThemeLivePreview
+                  ? `<div class="cms-tabs">
+                      <button type="button" class="cms-tab ${state.themePreviewViewport === 'pc' ? 'is-active' : ''}" data-th-vp="pc">PC</button>
+                      <button type="button" class="cms-tab ${state.themePreviewViewport === 'mobile' ? 'is-active' : ''}" data-th-vp="mobile">모바일 (390px)</button>
+                    </div>`
+                  : ''
+              }
+              <button type="button" id="btnToggleThemeLivePv" class="cms-btn ${state.showThemeLivePreview ? 'cms-btn-outline' : 'cms-btn-primary'} cms-btn-sm">
+                ${icon('eye')}<span>${state.showThemeLivePreview ? '미리보기 접기' : '실제 홈페이지 미리보기 열기'}</span>
+              </button>
+            </div>
+          </div>
+          ${
+            state.showThemeLivePreview
+              ? `<div class="cms-panel-body" style="background:#E8E8E8;display:flex;justify-content:center;padding:16px;">
+                  <iframe id="themePreviewIframe" src="index.html?preview=1" style="width:${state.themePreviewViewport === 'mobile' ? '390px' : '100%'};height:520px;border:1px solid #141414;background:#FFFFFF;transition:width 0.25s ease;" title="실시간 테마 미리보기"></iframe>
+                </div>`
+              : ''
+          }
+        </div>
+
         <!-- 1. Photo Monochrome / Color Control -->
         <div class="cms-panel">
           <div class="cms-panel-header">
@@ -6065,6 +6148,39 @@
       </div>
     `;
 
+    const pushThemeToIframe = () => {
+      const ifr = stage.querySelector('#themePreviewIframe');
+      if (ifr && ifr.contentWindow) {
+        ifr.contentWindow.postMessage(
+          { type: 'DARAM_PREVIEW_BUNDLE', payload: { settings: st } },
+          window.location.origin
+        );
+      }
+    };
+
+    const pvBtn = stage.querySelector('#btnToggleThemeLivePv');
+    if (pvBtn) {
+      pvBtn.onclick = () => {
+        state.showThemeLivePreview = !state.showThemeLivePreview;
+        renderThemeSettingsTab(stage, st);
+      };
+    }
+    stage.querySelectorAll('[data-th-vp]').forEach((btn) => {
+      btn.onclick = () => {
+        state.themePreviewViewport = btn.dataset.thVp;
+        const ifr = stage.querySelector('#themePreviewIframe');
+        if (ifr) ifr.style.width = state.themePreviewViewport === 'mobile' ? '390px' : '100%';
+        stage.querySelectorAll('[data-th-vp]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      };
+    });
+    const themeIframe = stage.querySelector('#themePreviewIframe');
+    if (themeIframe) {
+      themeIframe.onload = () => {
+        pushThemeToIframe();
+        setTimeout(pushThemeToIframe, 350);
+      };
+    }
+
     const refreshSample = () => {
       const c = th.colors;
       const setCol = (sel, val) => {
@@ -6077,6 +6193,7 @@
       setCol('#pvThAccent', c.accent);
       setCol('#pvThDarkHeading', c.darkHeading);
       setCol('#pvThDarkBody', c.darkBody);
+      pushThemeToIframe();
     };
 
     stage.querySelectorAll('[data-pmode]').forEach((btn) => {
@@ -6156,7 +6273,7 @@
     ws.innerHTML = `
       ${renderDraftBannerHtml()}
       <div class="cms-stack">
-        <div class="cms-tabs">
+        <div class="cms-tabs cms-tabs-scroll">
           ${tabs
             .map(
               (t) => `
@@ -6702,6 +6819,17 @@
         done: { label: '상담 완료', cls: '' }
       };
 
+      const syncInquiryBadge = () => {
+        if (state.overview) {
+          state.overview.inquiryStats = {
+            total: items.length,
+            unread: items.filter((x) => !x.status || x.status === 'new').length
+          };
+          renderSidebar();
+        }
+      };
+      syncInquiryBadge();
+
       const renderView = () => {
         const q = String(state.inquiriesQuery || '').trim().toLowerCase();
         const stFilter = state.inquiriesStatus || 'ALL';
@@ -6742,7 +6870,10 @@
             <div class="cms-panel">
               <div class="cms-panel-header">
                 <h2 class="cms-panel-title">상담 신청 접수 목록 (<span class="cms-tabular">${items.length}</span>건)</h2>
-                <button type="button" id="btnRefreshInquiries" class="cms-btn cms-btn-outline cms-btn-sm">${icon('history')}<span>새로고침</span></button>
+                <div class="cms-row-gap" style="flex-wrap:wrap;">
+                  <button type="button" id="btnExportInquiriesCsv" class="cms-btn cms-btn-outline cms-btn-sm" ${items.length === 0 ? 'disabled' : ''}>${icon('download')}<span>엑셀(CSV) 다운로드</span></button>
+                  <button type="button" id="btnRefreshInquiries" class="cms-btn cms-btn-outline cms-btn-sm">${icon('history')}<span>새로고침</span></button>
+                </div>
               </div>
 
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid #EAEAEA;background:#FAFAFA;">
@@ -6769,7 +6900,7 @@
                             <th style="width:170px;">희망 방문일 · 경험</th>
                             <th>문의 내용 · 관리자 메모</th>
                             <th style="width:130px;">처리 상태</th>
-                            <th style="text-align:right;width:72px;">삭제</th>
+                            <th style="text-align:right;width:116px;">복사 · 삭제</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -6807,7 +6938,10 @@
                                     </select>
                                   </td>
                                   <td class="cms-m-footer" style="text-align:right;">
-                                    <button type="button" class="cms-btn cms-btn-danger cms-btn-icon" data-inq-del="${escapeHtml(item.id)}" title="삭제">${icon('trash')}</button>
+                                    <div class="cms-row-gap" style="justify-content:flex-end;">
+                                      <button type="button" class="cms-btn cms-btn-outline cms-btn-icon" data-inq-copy="${escapeHtml(item.id)}" title="상담 내용 복사">${icon('copy')}</button>
+                                      <button type="button" class="cms-btn cms-btn-danger cms-btn-icon" data-inq-del="${escapeHtml(item.id)}" title="삭제">${icon('trash')}</button>
+                                    </div>
                                   </td>
                                 </tr>
                               `;
@@ -6839,6 +6973,54 @@
         };
 
         ws.querySelector('#btnRefreshInquiries').onclick = () => renderInquiriesModule(ws);
+
+        const csvBtn = ws.querySelector('#btnExportInquiriesCsv');
+        if (csvBtn) {
+          csvBtn.onclick = () => {
+            const escCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+            const header = ['접수번호', '접수일시', '성함', '연락처', '희망방문일', '희망시간대', '수련경험', '처리상태', '문의내용', '관리자메모'];
+            const rows = items.map((it) => [
+              it.refId || it.id,
+              formatDateTime(it.createdAt),
+              it.name,
+              it.phone,
+              it.date,
+              it.time,
+              it.level,
+              (statusMeta[it.status || 'new'] || statusMeta.new).label,
+              it.notes || '',
+              it.memo || ''
+            ]);
+            const csv = '\uFEFF' + [header, ...rows].map((r) => r.map(escCsv).join(',')).join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `dhyana-inquiries-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('상담 신청 내역 엑셀(CSV) 다운로드가 완료되었습니다.');
+          };
+        }
+
+        ws.querySelectorAll('[data-inq-copy]').forEach((btn) => {
+          btn.onclick = async () => {
+            const found = items.find((x) => x.id === btn.dataset.inqCopy);
+            if (!found) return;
+            const summary = [
+              `[디야나요가 방문 상담 접수] ${found.refId || found.id}`,
+              `신청인: ${found.name} (${found.phone})`,
+              `희망일시: ${found.date || '-'} · ${found.time || '-'}`,
+              `수련경험: ${found.level || '-'}`,
+              `문의내용: ${found.notes || '(없음)'}`,
+              found.memo ? `메모: ${found.memo}` : ''
+            ]
+              .filter(Boolean)
+              .join('\n');
+            await navigator.clipboard?.writeText(summary);
+            showToast('상담 신청 상세 내역이 클립보드에 복사되었습니다.');
+          };
+        });
 
         ws.querySelectorAll('[data-inq-st]').forEach((btn) => {
           btn.onclick = () => {
@@ -6875,6 +7057,7 @@
               const res = await cmsFetch('/api/admin/inquiry-update', { method: 'POST', body: { id, status } });
               const found = items.find((x) => x.id === id);
               if (found && res.item) Object.assign(found, res.item);
+              syncInquiryBadge();
               showToast('상담 처리 상태가 변경되었습니다.');
               renderView();
             } catch (err) {
@@ -6914,6 +7097,7 @@
               await cmsFetch(`/api/admin/inquiry-delete?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
               const idx = items.findIndex((x) => x.id === id);
               if (idx >= 0) items.splice(idx, 1);
+              syncInquiryBadge();
               showToast('상담 신청 내역이 삭제되었습니다.');
               renderView();
             } catch (err) {
@@ -7037,6 +7221,14 @@
 
     const hashMod = window.location.hash.replace(/^#\//, '').trim();
     const initialMod = DARAM_MODULES.some((m) => m.id === hashMod) ? hashMod : 'dashboard';
+    if (initialMod !== 'dashboard') {
+      cmsFetch('/api/admin/overview')
+        .then((ov) => {
+          state.overview = ov;
+          renderSidebar();
+        })
+        .catch(() => {});
+    }
     navigateToModule(initialMod, { skipDirtyCheck: true });
   }
 

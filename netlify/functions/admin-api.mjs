@@ -543,12 +543,15 @@ export default async (req, context) => {
       }
     }
 
+    const inquiries = (await store.get('inquiries/list', { type: 'json' })) || [];
+
     await appendAuditLog(store, actor, 'EXPORT_BUNDLE', 'system', '클라이언트 이관용 전체 백업 패키지 내보내기');
     return jsonResponse({
       cms: 'DARAM CMS 1.0 — Netlify Edition',
       exportedAt: new Date().toISOString(),
       live,
       draft,
+      inquiries: Array.isArray(inquiries) ? inquiries : [],
       mediaIndex,
       mediaFiles
     });
@@ -577,6 +580,9 @@ export default async (req, context) => {
       }
     }
 
+    if (Array.isArray(pkg.inquiries)) {
+      await store.setJSON('inquiries/list', pkg.inquiries.slice(0, 500));
+    }
     if (Array.isArray(pkg.mediaIndex)) {
       await store.setJSON('media/index', pkg.mediaIndex);
     }
@@ -733,6 +739,13 @@ export default async (req, context) => {
     await store.setJSON('live/settings', nextSettings, {
       metadata: { updatedAt: nowIso, updatedBy: actor }
     });
+    const existingDraft = await getDraftWithMeta(store, 'settings');
+    if (existingDraft && existingDraft.data && typeof existingDraft.data === 'object') {
+      const nextDraft = { ...existingDraft.data, inquiryEmail: email, updatedAt: nowIso.slice(0, 10) };
+      await store.setJSON('draft/settings', nextDraft, {
+        metadata: { updatedAt: nowIso, updatedBy: actor }
+      });
+    }
     await purgeCmsCache(['daram-public', 'daram-settings']);
     await appendAuditLog(store, actor, 'INQUIRY_EMAIL', 'settings', `상담 접수 수신 이메일 변경 → ${email}`);
     return jsonResponse({ ok: true, inquiryEmail: email });
