@@ -133,10 +133,19 @@
     const isExt = /^https?:\/\//i.test(popup.linkUrl || '');
     const days = Math.max(1, Math.min(30, Number(popup.dismissDays) || 1));
     const dismissLabel = days === 1 ? '오늘 하루 보지 않기' : `${days}일간 보지 않기`;
-    const imgFilter = popup.monochrome ? 'filter:grayscale(1);' : '';
+    const mode = window.__daramPhotoMode || 'mono';
+    const isMono =
+      mode === 'force-color'
+        ? false
+        : popup.monochrome === false
+          ? false
+          : popup.monochrome === true
+            ? true
+            : mode !== 'color';
+    const imgFilter = isMono ? 'filter:grayscale(1);' : 'filter:none;';
     const targetAttr = isExt ? ' target="_blank" rel="noopener noreferrer"' : '';
 
-    const imgInner = `<img src="${esc(popup.image)}" alt="${esc(popup.imageAlt || popup.title || '공지 팝업')}" style="${imgFilter}" />`;
+    const imgInner = `<img src="${esc(popup.image)}" alt="${esc(popup.imageAlt || popup.title || '공지 팝업')}" data-mono="${isMono ? 'on' : 'off'}" style="${imgFilter}" />`;
     const imgHtml = hasImg
       ? layout === 'image' && hasLink
         ? `<a class="dpw-img" href="${esc(popup.linkUrl)}"${targetAttr}>${imgInner}</a>`

@@ -73,11 +73,123 @@ body {
 }
 
 /* ==========================================================================
-   Monochrome Photography — every photo rendered in black & white
-   (CSS filter keeps the original full-resolution source files untouched)
+   Monochrome / Color Photography & Typography Theme Engine (DARAM CMS 1.0)
+   · photoMode="mono" (default): grayscale unless data-mono="off"
+   · photoMode="color": color unless data-mono="on"
+   · photoMode="force-color": all photos full color (overrides individual mono)
    ========================================================================== */
-img {
+html:not([data-photo-mode="color"]):not([data-photo-mode="force-color"]) img:not([data-mono="off"]):not([src*="logo"]):not([src*="emblem"]):not([src*="onstudio-icon"]) {
   filter: grayscale(1) contrast(1.05);
+}
+
+html[data-photo-mode="color"] img:not([data-mono="on"]) {
+  filter: none;
+}
+
+html[data-photo-mode="color"] img[data-mono="on"]:not([src*="logo"]):not([src*="emblem"]):not([src*="onstudio-icon"]) {
+  filter: grayscale(1) contrast(1.05);
+}
+
+html[data-photo-mode="force-color"] img {
+  filter: none !important;
+}
+
+img[data-mono="off"] {
+  filter: none;
+}
+
+/* Global & Per-Section Typography Color Overrides (Active only when customized in CMS) */
+:root {
+  --daram-heading: #111111;
+  --daram-body: #525252;
+  --daram-muted: #767676;
+  --daram-accent: #111111;
+  --daram-dark-heading: #FFFFFF;
+  --daram-dark-body: #D4D4D4;
+}
+
+html[data-daram-custom-colors="1"] :is(#philosophy, #manifestoSection, #programs, #stories, #membership, body[data-subpage] main)
+  :is(h1, h2, h3, h4, .pt-title):not(.bg-\[\#141414\] *):not(.ed-btn-black *):not(.ed-btn-white *) {
+  color: var(--sec-heading, var(--daram-heading)) !important;
+}
+
+html[data-daram-custom-colors="1"] :is(#philosophy, #manifestoSection, #programs, #stories, #membership, body[data-subpage] main)
+  :is(p, blockquote, .pt-desc):not(.ed-micro):not(.bg-\[\#141414\] *):not(.ed-btn-black *):not(.ed-btn-white *) {
+  color: var(--sec-body, var(--daram-body)) !important;
+}
+
+html[data-daram-custom-colors="1"] :is(#philosophy, #manifestoSection, #programs, #stories, #membership, body[data-subpage] main)
+  :is(.ed-micro, .pt-cta, .pt-unit):not(.bg-\[\#141414\] *) {
+  color: var(--daram-muted) !important;
+}
+
+html[data-daram-custom-colors="1"] :is(#philosophy, #manifestoSection, #programs, #stories, #membership, body[data-subpage] main)
+  :is(h1 strong, h2 strong, h3 strong, p strong, blockquote strong):not(.bg-\[\#141414\] *) {
+  color: var(--sec-accent, var(--daram-accent)) !important;
+}
+
+html[data-daram-custom-colors="1"] #concierge .ed-studio-etiquette p.font-bold {
+  color: var(--sec-heading, var(--daram-heading)) !important;
+}
+
+html[data-daram-custom-colors="1"] #concierge .ed-studio-etiquette p.font-normal {
+  color: var(--sec-body, var(--daram-body)) !important;
+}
+
+html[data-daram-custom-colors="1"] :is(#heroSection, #showcaseSection, #access, #siteFooter, #concierge .ed-consultation-photo-copy)
+  :is(h1, h2, #cmsHeroWordmark) {
+  color: var(--sec-heading, var(--daram-dark-heading)) !important;
+}
+
+html[data-daram-custom-colors="1"] :is(#heroSection, #showcaseSection, #access, #siteFooter, #concierge .ed-consultation-photo-copy)
+  :is(p:not(.ed-micro), #cmsHeroSubLight) {
+  color: var(--sec-body, var(--daram-dark-body)) !important;
+}
+
+html[data-daram-custom-colors="1"] :is(#heroSection, #showcaseSection, #access, #siteFooter, #concierge .ed-consultation-photo-copy)
+  :is(h1 strong, h2 strong, #cmsHeroSubBold) {
+  color: var(--sec-accent, var(--daram-dark-heading)) !important;
+}
+
+/* Per-section direct color override even when global colors stay default */
+[data-sec-colors="1"]:is(#philosophy, #manifestoSection, #programs, #stories, #membership)
+  :is(h1, h2, h3, h4, .pt-title):not(.bg-\[\#141414\] *) {
+  color: var(--sec-heading, var(--daram-heading)) !important;
+}
+[data-sec-colors="1"]:is(#philosophy, #manifestoSection, #programs, #stories, #membership)
+  :is(p, blockquote, .pt-desc):not(.ed-micro):not(.bg-\[\#141414\] *) {
+  color: var(--sec-body, var(--daram-body)) !important;
+}
+[data-sec-colors="1"]:is(#philosophy, #manifestoSection, #programs, #stories, #membership)
+  :is(h1 strong, h2 strong, h3 strong, p strong, blockquote strong):not(.bg-\[\#141414\] *) {
+  color: var(--sec-accent, var(--daram-accent)) !important;
+}
+[data-sec-colors="1"]#concierge .ed-studio-etiquette p.font-bold {
+  color: var(--sec-heading, var(--daram-heading)) !important;
+}
+[data-sec-colors="1"]#concierge .ed-studio-etiquette p.font-normal {
+  color: var(--sec-body, var(--daram-body)) !important;
+}
+[data-sec-colors="1"]:is(#heroSection, #showcaseSection, #siteFooter)
+  :is(h1, h2, #cmsHeroWordmark) {
+  color: var(--sec-heading, var(--daram-dark-heading)) !important;
+}
+[data-sec-colors="1"]:is(#heroSection, #showcaseSection, #siteFooter)
+  :is(p:not(.ed-micro), #cmsHeroSubLight) {
+  color: var(--sec-body, var(--daram-dark-body)) !important;
+}
+[data-sec-colors="1"]:is(#heroSection, #showcaseSection, #siteFooter)
+  :is(h1 strong, h2 strong, #cmsHeroSubBold) {
+  color: var(--sec-accent, var(--daram-dark-heading)) !important;
+}
+[data-sec-colors="1"]#concierge .ed-consultation-photo-copy h2 {
+  color: var(--sec-heading, var(--daram-dark-heading)) !important;
+}
+[data-sec-colors="1"]#concierge .ed-consultation-photo-copy p:not(.ed-micro) {
+  color: var(--sec-body, var(--daram-dark-body)) !important;
+}
+[data-sec-colors="1"]#concierge .ed-consultation-photo-copy h2 strong {
+  color: var(--sec-accent, var(--daram-dark-heading)) !important;
 }
 
 /* ==========================================================================

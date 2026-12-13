@@ -89,10 +89,59 @@ document.addEventListener('DOMContentLoaded', () => {
     return res.json();
   }
 
+  const DEFAULT_THEME_COLORS = {
+    heading: '#111111',
+    body: '#525252',
+    muted: '#767676',
+    accent: '#111111',
+    darkHeading: '#FFFFFF',
+    darkBody: '#D4D4D4'
+  };
+
+  function resolveSubpageMonoAttr(itemMono) {
+    const mode = window.__daramPhotoMode || 'mono';
+    if (mode === 'force-color') return 'off';
+    if (itemMono === false) return 'off';
+    if (itemMono === true) return 'on';
+    return mode === 'color' ? 'off' : 'on';
+  }
+
+  function applySubpageTheme(settings) {
+    const root = document.documentElement;
+    const theme = (settings && settings.theme) || {};
+    let photoMode = theme.photoMode || (theme.monochromeDefault === false ? 'color' : 'mono');
+    if (!['mono', 'color', 'force-color'].includes(photoMode)) photoMode = 'mono';
+    window.__daramPhotoMode = photoMode;
+    root.dataset.photoMode = photoMode;
+
+    const c = theme.colors || {};
+    const merged = {
+      heading: c.heading || DEFAULT_THEME_COLORS.heading,
+      body: c.body || DEFAULT_THEME_COLORS.body,
+      muted: c.muted || DEFAULT_THEME_COLORS.muted,
+      accent: c.accent || DEFAULT_THEME_COLORS.accent,
+      darkHeading: c.darkHeading || DEFAULT_THEME_COLORS.darkHeading,
+      darkBody: c.darkBody || DEFAULT_THEME_COLORS.darkBody
+    };
+    root.style.setProperty('--daram-heading', merged.heading);
+    root.style.setProperty('--daram-body', merged.body);
+    root.style.setProperty('--daram-muted', merged.muted);
+    root.style.setProperty('--daram-accent', merged.accent);
+    root.style.setProperty('--daram-dark-heading', merged.darkHeading);
+    root.style.setProperty('--daram-dark-body', merged.darkBody);
+
+    const isCustom = Object.keys(DEFAULT_THEME_COLORS).some(
+      (k) => String(merged[k]).toUpperCase() !== String(DEFAULT_THEME_COLORS[k]).toUpperCase()
+    );
+    if (isCustom) root.dataset.daramCustomColors = '1';
+    else delete root.dataset.daramCustomColors;
+  }
+
   async function syncSubpageSettings() {
     try {
       const settings = await loadCmsPublicJson('settings', 'data/settings.json');
       if (!settings) return;
+      applySubpageTheme(settings);
       if (settings.siteName) {
         const headerLogo = document.querySelector('.header-center-logo');
         if (headerLogo) headerLogo.textContent = settings.siteName;
@@ -207,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
       modalBody.innerHTML = `
         <div class="space-y-6 sm:space-y-7 pb-4">
           <div class="w-full bg-[#111111] overflow-hidden">
-            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" class="w-full max-h-[300px] sm:max-h-[460px] object-cover object-center block" />
+            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" data-mono="${resolveSubpageMonoAttr(item.monochrome)}" class="w-full max-h-[300px] sm:max-h-[460px] object-cover object-center block" />
           </div>
           <div class="space-y-2">
             <p class="text-[11px] font-bold tracking-[0.18em] text-[#767676]">${escapeHtml(item.date)}</p>
@@ -265,6 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <img
               src="${escapeHtml(featured.image)}"
               alt="${escapeHtml(featured.title)}"
+              data-mono="${resolveSubpageMonoAttr(featured.monochrome)}"
               class="w-full h-full object-cover object-center"
             />
           </div>
@@ -302,6 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <img
                 src="${escapeHtml(item.image)}"
                 alt="${escapeHtml(item.title)}"
+                data-mono="${resolveSubpageMonoAttr(item.monochrome)}"
                 class="w-full h-full object-cover object-center"
               />
             </div>
@@ -374,6 +425,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!item || !lbImg) return;
       lbImg.src = item.image;
       lbImg.alt = item.caption || item.title || '디야나요가 갤러리';
+      lbImg.dataset.mono = resolveSubpageMonoAttr(item.monochrome);
       if (lbCounter) {
         const cur = String(currentIndex + 1).padStart(2, '0');
         const tot = String(currentList.length).padStart(2, '0');
@@ -456,6 +508,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <img
                 src="${escapeHtml(item.image)}"
                 alt="${escapeHtml(item.caption || item.title)}"
+                data-mono="${resolveSubpageMonoAttr(item.monochrome)}"
                 loading="lazy"
                 class="w-full h-auto block"
               />
@@ -731,7 +784,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const bio = item.bio || '';
         const photoUrl = item.photoUrl || item.image || 'images/director-portrait.jpg';
         const pos = item.position || 'center top';
-        const filterStyle = item.monochrome === false ? '' : 'filter: grayscale(1);';
+        const monoAttr = resolveSubpageMonoAttr(item.monochrome);
+        const filterStyle = monoAttr === 'off' ? 'filter: none;' : 'filter: grayscale(1);';
         const instaHref = resolveInstagramHref(item.instagramUrl);
 
         const instaLinkHtml = instaHref
@@ -757,6 +811,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <img
                 src="${escapeHtml(photoUrl)}"
                 alt="${escapeHtml(nameKo)} ${escapeHtml(nameEn)}"
+                data-mono="${monoAttr}"
                 loading="lazy"
                 style="object-position: ${escapeHtml(pos)}; ${filterStyle}"
               />
@@ -792,9 +847,10 @@ document.addEventListener('DOMContentLoaded', () => {
     window.lucide.createIcons();
   }
 
-  syncSubpageSettings();
-  if (pageType === 'teachers') initTeachersPage();
-  if (pageType === 'stories') initStoriesPage();
-  if (pageType === 'gallery') initGalleryPage();
-  if (pageType === 'questions') initQuestionsPage();
+  syncSubpageSettings().finally(() => {
+    if (pageType === 'teachers') initTeachersPage();
+    if (pageType === 'stories') initStoriesPage();
+    if (pageType === 'gallery') initGalleryPage();
+    if (pageType === 'questions') initQuestionsPage();
+  });
 });

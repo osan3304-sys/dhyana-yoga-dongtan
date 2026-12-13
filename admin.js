@@ -592,12 +592,145 @@
 
   function buildFilterCss(spec) {
     const parts = [];
-    if (spec.monochrome) parts.push('grayscale(1)');
+    const isMono = spec.monochrome !== false;
+    if (isMono) parts.push('grayscale(1)');
     const br = Number(spec.brightness ?? 100);
     const ct = Number(spec.contrast ?? 100);
     if (br !== 100) parts.push(`brightness(${(br / 100).toFixed(2)})`);
     if (ct !== 100) parts.push(`contrast(${(ct / 100).toFixed(2)})`);
-    return parts.join(' ');
+    return parts.length ? parts.join(' ') : 'none';
+  }
+
+  function hexLuminance(hex) {
+    const clean = String(hex || '').replace('#', '').trim();
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+    const rgb = [0, 2, 4].map((i) => {
+      const c = parseInt(clean.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  }
+
+  function calcContrastRatio(hexA, hexB) {
+    const l1 = hexLuminance(hexA);
+    const l2 = hexLuminance(hexB);
+    if (l1 === null || l2 === null) return 99;
+    const lighter = Math.max(l1, l2);
+    const darker = Math.min(l1, l2);
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+
+  function mountSectionColorWidget(container, secObj, options, onChange) {
+    if (!container || !secObj) return;
+    const { isDark = false, title = '이 섹션 서체 컬러 개별 지정 (선택)' } = options || {};
+    const bgRef = isDark ? '#141414' : '#F6F6F6';
+    const defHeading = isDark ? '#FFFFFF' : '#111111';
+    const defBody = isDark ? '#D4D4D4' : '#525252';
+    const defAccent = isDark ? '#FFFFFF' : '#111111';
+
+    const render = (keepOpen = false) => {
+      const hc = String(secObj.headingColor || '').trim();
+      const bc = String(secObj.bodyColor || '').trim();
+      const ac = String(secObj.accentColor || '').trim();
+      const hasAny = Boolean(hc || bc || ac);
+      const lowContrast =
+        (hc && calcContrastRatio(hc, bgRef) < 3.0) ||
+        (bc && calcContrastRatio(bc, bgRef) < 3.0) ||
+        (ac && calcContrastRatio(ac, bgRef) < 3.0);
+
+      container.innerHTML = `
+        <details ${hasAny || keepOpen ? 'open' : ''} style="border:1px solid #E2E2E2;background:#FAFAFA;padding:10px 12px;">
+          <summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:#111111;list-style:none;">
+            <span class="cms-inline-icon">${icon('tone')}<span>${escapeHtml(title)}</span></span>
+            <span class="cms-tag ${hasAny ? 'cms-tag-dark' : 'cms-tag-muted'}">${hasAny ? '개별 컬러 적용됨' : '전역 테마 사용 중'}</span>
+          </summary>
+          <div class="cms-stack-sm" style="margin-top:10px;padding-top:10px;border-top:1px solid #E5E5E5;">
+            <p class="cms-hint" style="margin:0;">비워두면 <strong>[환경설정 → 디자인 · 컬러 테마]</strong>의 전역 서체 컬러가 자동 적용됩니다.</p>
+            <div class="cms-grid-3">
+              <div class="cms-field">
+                <label class="cms-label" style="font-size:11.5px;">제목 컬러</label>
+                <div class="cms-row-gap">
+                  <input type="color" data-sc-pick="headingColor" value="${escapeHtml(/^#[0-9a-fA-F]{6}$/.test(hc) ? hc : defHeading)}" style="width:32px;height:32px;padding:0;border:1px solid #CCCCCC;background:none;cursor:pointer;flex-shrink:0;" />
+                  <input type="text" data-sc-hex="headingColor" value="${escapeHtml(hc)}" placeholder="${defHeading}" maxlength="7" class="cms-input cms-mono" style="height:32px;font-size:12px;" />
+                </div>
+              </div>
+              <div class="cms-field">
+                <label class="cms-label" style="font-size:11.5px;">본문·서브 컬러</label>
+                <div class="cms-row-gap">
+                  <input type="color" data-sc-pick="bodyColor" value="${escapeHtml(/^#[0-9a-fA-F]{6}$/.test(bc) ? bc : defBody)}" style="width:32px;height:32px;padding:0;border:1px solid #CCCCCC;background:none;cursor:pointer;flex-shrink:0;" />
+                  <input type="text" data-sc-hex="bodyColor" value="${escapeHtml(bc)}" placeholder="${defBody}" maxlength="7" class="cms-input cms-mono" style="height:32px;font-size:12px;" />
+                </div>
+              </div>
+              <div class="cms-field">
+                <label class="cms-label" style="font-size:11.5px;">볼드 강조 컬러</label>
+                <div class="cms-row-gap">
+                  <input type="color" data-sc-pick="accentColor" value="${escapeHtml(/^#[0-9a-fA-F]{6}$/.test(ac) ? ac : defAccent)}" style="width:32px;height:32px;padding:0;border:1px solid #CCCCCC;background:none;cursor:pointer;flex-shrink:0;" />
+                  <input type="text" data-sc-hex="accentColor" value="${escapeHtml(ac)}" placeholder="${defAccent}" maxlength="7" class="cms-input cms-mono" style="height:32px;font-size:12px;" />
+                </div>
+              </div>
+            </div>
+            <div class="cms-row-between" style="flex-wrap:wrap;gap:8px;">
+              <span id="scContrastWarn" style="font-size:11.5px;font-weight:600;color:#B45309;${lowContrast ? '' : 'visibility:hidden;'}">⚠ 배경과 명도 대비가 낮아 글자가 잘 안 보일 수 있습니다.</span>
+              <button type="button" data-sc-reset class="cms-btn cms-btn-outline cms-btn-sm" ${hasAny ? '' : 'disabled'}>전역 기본값으로 초기화</button>
+            </div>
+          </div>
+        </details>
+      `;
+
+      container.querySelectorAll('[data-sc-pick]').forEach((pk) => {
+        pk.oninput = () => {
+          const key = pk.dataset.scPick;
+          secObj[key] = pk.value.toUpperCase();
+          const hexInp = container.querySelector(`[data-sc-hex="${key}"]`);
+          if (hexInp) hexInp.value = secObj[key];
+          onChange();
+          const warn = container.querySelector('#scContrastWarn');
+          if (warn) {
+            const bad = calcContrastRatio(secObj[key], bgRef) < 3.0;
+            warn.style.visibility = bad ? 'visible' : 'hidden';
+          }
+          const rst = container.querySelector('[data-sc-reset]');
+          if (rst) rst.disabled = false;
+        };
+      });
+
+      container.querySelectorAll('[data-sc-hex]').forEach((inp) => {
+        inp.oninput = () => {
+          const key = inp.dataset.scHex;
+          const v = inp.value.trim();
+          if (!v) {
+            delete secObj[key];
+            onChange();
+            return;
+          }
+          if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+            secObj[key] = v.toUpperCase();
+            const pk = container.querySelector(`[data-sc-pick="${key}"]`);
+            if (pk) pk.value = secObj[key];
+            onChange();
+            const warn = container.querySelector('#scContrastWarn');
+            if (warn) {
+              warn.style.visibility = calcContrastRatio(secObj[key], bgRef) < 3.0 ? 'visible' : 'hidden';
+            }
+            const rst = container.querySelector('[data-sc-reset]');
+            if (rst) rst.disabled = false;
+          }
+        };
+      });
+
+      const resetBtn = container.querySelector('[data-sc-reset]');
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          delete secObj.headingColor;
+          delete secObj.bodyColor;
+          delete secObj.accentColor;
+          onChange();
+          render(true);
+        };
+      }
+    };
+
+    render(false);
   }
 
   function mountImageStudioWidget(container, spec, options, onChange) {
@@ -619,7 +752,7 @@
       const posKey = spec.imagePosition !== undefined && spec.position === undefined ? 'imagePosition' : 'position';
       const br = Number(spec.brightness ?? 100);
       const ct = Number(spec.contrast ?? 100);
-      const mono = Boolean(spec.monochrome);
+      const mono = spec.monochrome !== false;
       const filterCss = buildFilterCss({ monochrome: mono, brightness: br, contrast: ct });
 
       container.innerHTML = `
@@ -683,7 +816,7 @@
                   <label class="cms-toggle">
                     <input type="checkbox" data-chk-mono ${mono ? 'checked' : ''} />
                     <span class="cms-toggle-track"></span>
-                    <span>EDITION 모노톤(흑백) 적용</span>
+                    <span>흑백(모노톤) 적용 <span class="cms-hint">(체크 해제 시 원본 컬러 노출)</span></span>
                   </label>
                   <div class="cms-grid-2">
                     <div class="cms-field">
@@ -1809,6 +1942,7 @@
             <label class="cms-label">서브 카피 (하단 볼드 강조)</label>
             <input type="text" id="heroSubBold" value="${escapeHtml(d.subheadBold || '')}" class="cms-input" />
           </div>
+          <div id="secColorMount"></div>
         </div>
       `;
       pane.querySelector('#secVisToggle').onchange = (e) => {
@@ -1817,6 +1951,7 @@
         markDirty();
       };
       mountImageStudioWidget(pane.querySelector('#heroImgMount'), d, { title: '메인 히어로 배경 화보' }, markDirty);
+      mountSectionColorWidget(pane.querySelector('#secColorMount'), d, { isDark: true }, markDirty);
       pane.querySelector('#heroWordmark').oninput = (e) => {
         d.wordmark = e.target.value;
         markDirty();
@@ -1884,6 +2019,7 @@
               </div>
             </div>
           </div>
+          <div id="secColorMount"></div>
         </div>
       `;
       pane.querySelector('#secVisToggle').onchange = (e) => {
@@ -1892,6 +2028,7 @@
         markDirty();
       };
       mountImageStudioWidget(pane.querySelector('#philImgMount'), d, { title: '브랜드 철학 대표 수련 사진' }, markDirty);
+      mountSectionColorWidget(pane.querySelector('#secColorMount'), d, { isDark: false }, markDirty);
       pane.querySelector('#philBrandTitle').oninput = (e) => { d.brandTitle = e.target.value; markDirty(); };
       pane.querySelector('#philBody').oninput = (e) => { d.introBody = e.target.value; markDirty(); };
       pane.querySelector('#philQuoteLight').oninput = (e) => { d.quoteLight = e.target.value; markDirty(); };
@@ -1943,6 +2080,7 @@
               </div>
             </div>
           </div>
+          <div id="secColorMount"></div>
         </div>
       `;
       pane.querySelector('#secVisToggle').onchange = (e) => {
@@ -1951,6 +2089,7 @@
         markDirty();
       };
       mountImageStudioWidget(pane.querySelector('#scImgMount'), d, { title: '쇼케이스 전면 배경 화보' }, markDirty);
+      mountSectionColorWidget(pane.querySelector('#secColorMount'), d, { isDark: true }, markDirty);
       pane.querySelector('#scTitle').oninput = (e) => { d.titlePlain = e.target.value; markDirty(); };
       pane.querySelector('#scSub').oninput = (e) => { d.subtitle = e.target.value; markDirty(); };
       pane.querySelector('#scBtnVis').onchange = (e) => { d.btnVisible = e.target.checked; markDirty(); };
@@ -1985,6 +2124,7 @@
             <label class="cms-label">상세 설명</label>
             <textarea id="mfBody" rows="4" class="cms-textarea">${escapeHtml(d.body || '')}</textarea>
           </div>
+          <div id="secColorMount"></div>
         </div>
       `;
       pane.querySelector('#secVisToggle').onchange = (e) => {
@@ -1992,6 +2132,7 @@
         refreshThumbBadge();
         markDirty();
       };
+      mountSectionColorWidget(pane.querySelector('#secColorMount'), d, { isDark: false }, markDirty);
       pane.querySelector('#mfLight').oninput = (e) => { d.titleLight = e.target.value; markDirty(); };
       pane.querySelector('#mfBold').oninput = (e) => { d.titleBold = e.target.value; markDirty(); };
       pane.querySelector('#mfBody').oninput = (e) => { d.body = e.target.value; markDirty(); };
@@ -2072,6 +2213,7 @@
                   </div>
                 </div>`
           }
+          <div id="secColorMount"></div>
         </div>
       `;
 
@@ -2080,6 +2222,7 @@
         refreshThumbBadge();
         markDirty();
       };
+      mountSectionColorWidget(pane.querySelector('#secColorMount'), home.programs, { isDark: false }, markDirty);
 
       pane.querySelectorAll('[data-pidx]').forEach((btn) => {
         btn.onclick = () => {
@@ -2229,6 +2372,7 @@
           </div>
 
           <button type="button" id="btnJumpStories" class="cms-btn cms-btn-outline">STORIES 소식 등록·수정하러 가기 →</button>
+          <div id="secColorMount"></div>
         </div>
       `;
 
@@ -2237,6 +2381,7 @@
         refreshThumbBadge();
         markDirty();
       };
+      mountSectionColorWidget(pane.querySelector('#secColorMount'), d, { isDark: false }, markDirty);
       pane.querySelector('#stTitleLight').oninput = (e) => { d.titleLight = e.target.value; markDirty(); };
       pane.querySelector('#stTitleBold').oninput = (e) => { d.titleBold = e.target.value; markDirty(); };
 
@@ -2368,6 +2513,7 @@
                 </div>`
               : ''
           }
+          <div id="secColorMount"></div>
         </div>
       `;
       pane.querySelector('#secVisToggle').onchange = (e) => {
@@ -2375,6 +2521,7 @@
         refreshThumbBadge();
         markDirty();
       };
+      mountSectionColorWidget(pane.querySelector('#secColorMount'), d, { isDark: false }, markDirty);
       pane.querySelector('#elEnLabel').oninput = (e) => { d.enLabel = e.target.value; markDirty(); };
       pane.querySelector('#elLight').oninput = (e) => { d.titleLight = e.target.value; markDirty(); };
       pane.querySelector('#elBold').oninput = (e) => { d.titleBold = e.target.value; markDirty(); };
@@ -2474,6 +2621,7 @@
                     .join('')
             }
           </div>
+          <div id="secColorMount"></div>
         </div>
       `;
       pane.querySelector('#secVisToggle').onchange = (e) => {
@@ -2482,6 +2630,7 @@
         markDirty();
       };
       mountImageStudioWidget(pane.querySelector('#ccImgMount'), d, { title: '방문 상담 좌측 다담 화보' }, markDirty);
+      mountSectionColorWidget(pane.querySelector('#secColorMount'), d, { isDark: false }, markDirty);
       pane.querySelector('#ccLabel').oninput = (e) => { d.enLabel = e.target.value; markDirty(); };
       pane.querySelector('#ccLight').oninput = (e) => { d.titleLight = e.target.value; markDirty(); };
       pane.querySelector('#ccBold').oninput = (e) => { d.titleBold = e.target.value; markDirty(); };
@@ -2614,14 +2763,16 @@
             <textarea id="ftBody" rows="4" class="cms-textarea">${escapeHtml(mergedBody)}</textarea>
             <p class="cms-hint">엔터(줄바꿈)로 문단 구분이 그대로 반영됩니다.</p>
           </div>
+          <div id="secColorMount"></div>
         </div>
       `;
       mountImageStudioWidget(
         pane.querySelector('#ftImgMount'),
         d,
-        { title: '메인 푸터 배경 사진', allowMobile: false, allowPosition: false, allowFilters: false, allowAlt: false },
+        { title: '메인 푸터 배경 사진', allowMobile: false, allowPosition: false, allowFilters: true, allowAlt: false },
         markDirty
       );
+      mountSectionColorWidget(pane.querySelector('#secColorMount'), d, { isDark: true }, markDirty);
       pane.querySelector('#ftLight').oninput = (e) => { d.titleLight = e.target.value; markDirty(); };
       pane.querySelector('#ftBold').oninput = (e) => { d.titleBold = e.target.value; markDirty(); };
       pane.querySelector('#ftBody').oninput = (e) => {
@@ -3372,13 +3523,14 @@
                           <tr class="${item.published !== false ? '' : 'is-row-muted'}">
                             <td>
                               <div class="cms-thumb-16x10">
-                                ${item.image ? `<img src="${escapeHtml(item.image)}" alt="" />` : ''}
+                                ${item.image ? `<img src="${escapeHtml(item.image)}" alt="" style="${item.monochrome === false ? 'filter:none;' : 'filter:grayscale(1);'}" />` : ''}
                               </div>
                             </td>
                             <td class="cms-m-grow">
                               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                                 <strong style="font-size:14px;">${escapeHtml(item.title)}</strong>
                                 ${item.pinned ? `<span class="cms-tag cms-tag-dark">상단고정</span>` : ''}
+                                ${item.monochrome === false ? `<span class="cms-tag">컬러 사진</span>` : ''}
                               </div>
                               <span class="cms-hint" style="display:block;margin-top:2px;">${escapeHtml((item.summary || '').slice(0, 68))}</span>
                             </td>
@@ -3512,6 +3664,7 @@
           summary: '',
           body: [],
           image: 'images/promo-dawn.jpg',
+          monochrome: true,
           externalUrl: '',
           externalLabel: '자세히 보기 ↗'
         }
@@ -3592,7 +3745,7 @@
         srcKey: 'image',
         allowMobile: false,
         allowPosition: false,
-        allowFilters: false,
+        allowFilters: true,
         allowAlt: false
       },
       () => {}
@@ -3700,7 +3853,7 @@
                         return `
                           <div class="cms-media-card ${item.published !== false ? '' : 'is-card-muted'}">
                             <div class="cms-media-thumb" style="cursor:pointer;" data-gal-swap="${idx}" title="클릭하여 이미지 교체">
-                              <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.caption || item.title || '')}" loading="lazy" />
+                              <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.caption || item.title || '')}" loading="lazy" style="${item.monochrome === false ? 'filter:none;' : 'filter:grayscale(1);'}" />
                             </div>
                             <div class="cms-media-card-body">
                               <div class="cms-row-between">
@@ -3714,11 +3867,16 @@
                               <input type="text" data-gal-title="${idx}" value="${escapeHtml(item.title || '')}" placeholder="영문/서브 타이틀 (라이트박스용)" class="cms-input" style="height:32px;font-size:12.5px;" />
                               <input type="text" data-gal-cap="${idx}" value="${escapeHtml(item.caption || '')}" placeholder="사진 하단 캡션 및 대체 텍스트" class="cms-input" style="height:32px;font-size:12.5px;" />
 
-                              <div class="cms-row-between" style="padding-top:6px;border-top:1px solid #EAEAEA;">
+                              <div class="cms-row-between" style="padding-top:6px;border-top:1px solid #EAEAEA;flex-wrap:wrap;gap:6px;">
                                 <label class="cms-toggle" style="font-size:12px;">
                                   <input type="checkbox" data-gal-pub="${idx}" ${item.published !== false ? 'checked' : ''} />
                                   <span class="cms-toggle-track"></span>
                                   <span>${item.published !== false ? '공개' : '숨김'}</span>
+                                </label>
+                                <label class="cms-toggle" style="font-size:12px;" title="체크 해제 시 원본 컬러로 노출됩니다">
+                                  <input type="checkbox" data-gal-mono="${idx}" ${item.monochrome !== false ? 'checked' : ''} />
+                                  <span class="cms-toggle-track"></span>
+                                  <span>${item.monochrome !== false ? '흑백' : '컬러'}</span>
                                 </label>
                                 <label class="cms-toggle" style="font-size:12px;">
                                   <input type="checkbox" data-gal-wide="${idx}" ${item.wide ? 'checked' : ''} />
@@ -3748,6 +3906,7 @@
           id: `gal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           category: state.galleryFilter === 'ALL' ? 'PRACTICE' : state.galleryFilter,
           wide: false,
+          monochrome: true,
           published: true,
           order: doc.items.length + 1,
           image: m.url,
@@ -3875,6 +4034,13 @@
     ws.querySelectorAll('[data-gal-pub]').forEach((chk) => {
       chk.onchange = () => {
         doc.items[Number(chk.dataset.galPub)].published = chk.checked;
+        markDirty();
+        renderGalleryModule(ws);
+      };
+    });
+    ws.querySelectorAll('[data-gal-mono]').forEach((chk) => {
+      chk.onchange = () => {
+        doc.items[Number(chk.dataset.galMono)].monochrome = chk.checked;
         markDirty();
         renderGalleryModule(ws);
       };
@@ -5141,7 +5307,7 @@
           <div class="cms-panel-body" style="display:flex;justify-content:center;padding:36px 20px;">
             <div style="width:100%;max-width:420px;background:#FFFFFF;border:1px solid #141414;">
               <div id="pvPopImgWrap" style="background:#111111;overflow:hidden;${pop.image && (pop.layoutMode || 'card') !== 'text' ? '' : 'display:none;'}${(pop.layoutMode || 'card') === 'image' ? 'max-height:520px;' : 'max-height:260px;'}">
-                <img id="pvPopImg" src="${escapeHtml(pop.image || '')}" alt="" style="width:100%;${(pop.layoutMode || 'card') === 'image' ? 'max-height:520px;object-fit:contain;' : 'max-height:260px;object-fit:cover;'}display:block;${pop.monochrome ? 'filter:grayscale(1);' : ''}" />
+                <img id="pvPopImg" src="${escapeHtml(pop.image || '')}" alt="" style="width:100%;${(pop.layoutMode || 'card') === 'image' ? 'max-height:520px;object-fit:contain;' : 'max-height:260px;object-fit:cover;'}display:block;${pop.monochrome !== false ? 'filter:grayscale(1);' : 'filter:none;'}" />
               </div>
               <div style="padding:24px;${(pop.layoutMode || 'card') === 'image' && pop.image ? 'display:none;' : ''}" class="cms-stack-sm">
                 <p id="pvPopLabel" style="margin:0;font-size:10.5px;font-weight:700;letter-spacing:0.2em;color:#767676;text-transform:uppercase;">${escapeHtml(pop.label || 'NOTICE')}</p>
@@ -5748,10 +5914,239 @@
     void absImg;
   }
 
+  const THEME_PRESETS = {
+    edition: {
+      label: 'EDITION 모노톤 (기본)',
+      colors: { heading: '#111111', body: '#525252', muted: '#767676', accent: '#111111', darkHeading: '#FFFFFF', darkBody: '#D4D4D4' }
+    },
+    walnut: {
+      label: '웜 월넛 브라운',
+      colors: { heading: '#231B16', body: '#574B43', muted: '#84756B', accent: '#42291C', darkHeading: '#FAF6F2', darkBody: '#D9CFC7' }
+    },
+    sage: {
+      label: '세이지 포레스트',
+      colors: { heading: '#18241D', body: '#45544C', muted: '#6E7D74', accent: '#234534', darkHeading: '#F4F8F6', darkBody: '#CBD6D0' }
+    },
+    terracotta: {
+      label: '어스 테라코타',
+      colors: { heading: '#261A17', body: '#594843', muted: '#85706A', accent: '#753626', darkHeading: '#FBF6F4', darkBody: '#DECFC9' }
+    }
+  };
+
+  function renderThemeSettingsTab(stage, st) {
+    st.theme = st.theme && typeof st.theme === 'object' ? st.theme : {};
+    const th = st.theme;
+    if (!th.photoMode) {
+      th.photoMode = th.monochromeDefault === false ? 'color' : 'mono';
+    }
+    th.colors = th.colors && typeof th.colors === 'object' ? th.colors : {};
+    const defs = THEME_PRESETS.edition.colors;
+    for (const [k, v] of Object.entries(defs)) {
+      if (!th.colors[k] || !/^#[0-9a-fA-F]{6}$/.test(th.colors[k])) {
+        th.colors[k] = v;
+      }
+    }
+
+    const slots = [
+      { key: 'heading', title: '밝은 섹션 — 제목 서체', desc: '메인·서브 대제목, 카드 제목 (기본 #111111)', bg: '#F6F6F6' },
+      { key: 'body', title: '밝은 섹션 — 본문 서체', desc: '소개 문단, 요약 글, FAQ 답변 (기본 #525252)', bg: '#F6F6F6' },
+      { key: 'muted', title: '밝은 섹션 — 보조·라벨', desc: '영문 마이크로 라벨, 날짜, 부제 (기본 #767676)', bg: '#F6F6F6' },
+      { key: 'accent', title: '밝은 섹션 — 볼드 강조', desc: '제목·본문 속 굵은 강조 키워드 (기본 #111111)', bg: '#F6F6F6' },
+      { key: 'darkHeading', title: '다크 섹션 — 제목 서체', desc: '히어로, 쇼케이스, 오시는 길, 푸터 제목 (기본 #FFFFFF)', bg: '#141414' },
+      { key: 'darkBody', title: '다크 섹션 — 본문·서브', desc: '다크 배경 서브카피 및 본문 (기본 #D4D4D4)', bg: '#141414' }
+    ];
+
+    stage.innerHTML = `
+      <div class="cms-stack">
+        <!-- 1. Photo Monochrome / Color Control -->
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <h2 class="cms-panel-title cms-inline-icon">${icon('tone')}<span>사진 흑백(모노톤) · 컬러 노출 제어</span></h2>
+              <p class="cms-hint" style="margin-top:4px;">원본 컬러 사진은 손실 없이 그대로 보관되며, CSS 필터만으로 흑백/컬러 노출을 즉시 전환합니다.</p>
+            </div>
+            <span class="cms-tag ${th.photoMode === 'mono' ? 'cms-tag-dark' : ''}">
+              ${th.photoMode === 'mono' ? '기본 흑백 모드 (디폴트)' : th.photoMode === 'force-color' ? '전체 컬러 일괄 적용 중' : '기본 컬러 모드'}
+            </span>
+          </div>
+          <div class="cms-panel-body cms-stack">
+            <div class="cms-tabs cms-tabs-scroll">
+              <button type="button" class="cms-tab ${th.photoMode === 'mono' ? 'is-active' : ''}" data-pmode="mono">
+                1. 기본 흑백 모드 (디폴트 · 개별 컬러 허용)
+              </button>
+              <button type="button" class="cms-tab ${th.photoMode === 'color' ? 'is-active' : ''}" data-pmode="color">
+                2. 기본 컬러 모드 (개별 흑백 허용)
+              </button>
+              <button type="button" class="cms-tab ${th.photoMode === 'force-color' ? 'is-active' : ''}" data-pmode="force-color">
+                3. 사이트 전체 사진 컬러 일괄 전환
+              </button>
+            </div>
+            <div style="border:1px solid #E2E2E2;background:#FAFAFA;padding:13px 15px;font-size:12.5px;color:#525252;line-height:1.68;">
+              · <strong>기본 흑백 모드 (권장 디폴트):</strong> 현재 홈페이지처럼 모든 사진이 기본적으로 흑백(모노톤)으로 보이며, 각 사진 편집창에서 <strong>「흑백(모노톤) 적용」 체크를 해제한 사진만 컬러</strong>로 표현됩니다.<br />
+              · <strong>사이트 전체 사진 컬러 일괄 전환:</strong> 개별 체크 상태와 관계없이 홈페이지의 모든 사진을 원본 컬러로 한 번에 전환합니다. 언제든 다시 흑백 모드로 되돌릴 수 있습니다.
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Typography 6-Slot Color Studio + Presets + Live Sample -->
+        <div class="cms-panel">
+          <div class="cms-panel-header">
+            <div>
+              <h2 class="cms-panel-title cms-inline-icon">${icon('sparkle')}<span>전역 서체(타이포그래피) 컬러 테마</span></h2>
+              <p class="cms-hint" style="margin-top:4px;">메인 홈페이지와 전체 서브페이지(선생님·소식·갤러리·FAQ) 서체 컬러에 공통 적용됩니다. 특정 섹션만 다르게 지정하려면 [메인 홈페이지 관리] 각 섹션 하단의 개별 컬러 옵션을 사용하세요.</p>
+            </div>
+            <button type="button" id="btnResetDefaultTheme" class="cms-btn cms-btn-outline cms-btn-sm">기본 흑백 모노톤으로 초기화</button>
+          </div>
+
+          <div class="cms-panel-body cms-stack">
+            <!-- Brand Presets -->
+            <div>
+              <span class="cms-label" style="margin-bottom:8px;">원클릭 브랜드 컬러 프리셋</span>
+              <div class="cms-row-gap" style="flex-wrap:wrap;">
+                ${Object.entries(THEME_PRESETS)
+                  .map(
+                    ([pk, pv]) => `
+                  <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-theme-preset="${pk}">
+                    <span style="display:inline-block;width:12px;height:12px;background:${pv.colors.accent};border:1px solid #CCCCCC;"></span>
+                    <span>${escapeHtml(pv.label)}</span>
+                  </button>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <!-- Live Dual Sample Preview (Light vs Dark) -->
+            <div class="cms-grid-2">
+              <div id="pvThemeLightBox" style="background:#F6F6F6;border:1px solid #E2E2E2;padding:20px;">
+                <p id="pvThMuted" style="margin:0;font-size:10.5px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:${escapeHtml(th.colors.muted)};">LIGHT SECTION PREVIEW</p>
+                <h3 id="pvThHeading" style="margin:8px 0 0;font-size:22px;font-weight:300;line-height:1.3;color:${escapeHtml(th.colors.heading)};">
+                  몸의 움직임을 이해하는<br /><strong id="pvThAccent" style="font-weight:800;color:${escapeHtml(th.colors.accent)};">안전하고 명확한 수련</strong>
+                </h3>
+                <p id="pvThBody" style="margin:10px 0 0;font-size:13.5px;line-height:1.7;color:${escapeHtml(th.colors.body)};">
+                  해부학적 움직임 원리와 힘의 방향을 바탕으로 편안하고 안정적인 수련을 안내합니다.
+                </p>
+              </div>
+              <div id="pvThemeDarkBox" style="background:#141414;border:1px solid #141414;padding:20px;">
+                <p style="margin:0;font-size:10.5px;font-weight:700;letter-spacing:0.2em;text-transform:uppercase;color:rgba(255,255,255,0.55);">DARK SECTION PREVIEW</p>
+                <h3 id="pvThDarkHeading" style="margin:8px 0 0;font-size:22px;font-weight:300;line-height:1.3;color:${escapeHtml(th.colors.darkHeading)};">
+                  DHYANA_YOGA<br /><strong style="font-weight:800;">고요 속에 머무는 수련</strong>
+                </h3>
+                <p id="pvThDarkBody" style="margin:10px 0 0;font-size:13.5px;line-height:1.7;color:${escapeHtml(th.colors.darkBody)};">
+                  새벽 5시 20분 마이솔부터 하타 심화, 주말요가까지 온전한 고요를 경험하세요.
+                </p>
+              </div>
+            </div>
+
+            <!-- 6 Color Pickers -->
+            <div class="cms-grid-2">
+              ${slots
+                .map((s) => {
+                  const val = th.colors[s.key];
+                  const bad = calcContrastRatio(val, s.bg) < 3.0;
+                  return `
+                    <div style="border:1px solid #E2E2E2;padding:12px 14px;background:#FFFFFF;" class="cms-stack-sm">
+                      <div class="cms-row-between">
+                        <strong style="font-size:13px;color:#111111;">${escapeHtml(s.title)}</strong>
+                        <span data-th-warn="${s.key}" style="font-size:11px;font-weight:700;color:#B45309;${bad ? '' : 'display:none;'}">⚠ 배경 대비 낮음</span>
+                      </div>
+                      <span class="cms-hint">${escapeHtml(s.desc)}</span>
+                      <div class="cms-row-gap">
+                        <input type="color" data-th-pick="${s.key}" data-th-bg="${s.bg}" value="${escapeHtml(val)}" style="width:38px;height:36px;padding:0;border:1px solid #CCCCCC;background:none;cursor:pointer;flex-shrink:0;" />
+                        <input type="text" data-th-hex="${s.key}" data-th-bg="${s.bg}" value="${escapeHtml(val.toUpperCase())}" maxlength="7" class="cms-input cms-mono" style="height:36px;" />
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const refreshSample = () => {
+      const c = th.colors;
+      const setCol = (sel, val) => {
+        const el = stage.querySelector(sel);
+        if (el) el.style.color = val;
+      };
+      setCol('#pvThHeading', c.heading);
+      setCol('#pvThBody', c.body);
+      setCol('#pvThMuted', c.muted);
+      setCol('#pvThAccent', c.accent);
+      setCol('#pvThDarkHeading', c.darkHeading);
+      setCol('#pvThDarkBody', c.darkBody);
+    };
+
+    stage.querySelectorAll('[data-pmode]').forEach((btn) => {
+      btn.onclick = () => {
+        th.photoMode = btn.dataset.pmode;
+        th.monochromeDefault = th.photoMode === 'mono';
+        markDirty();
+        renderThemeSettingsTab(stage, st);
+      };
+    });
+
+    stage.querySelectorAll('[data-theme-preset]').forEach((btn) => {
+      btn.onclick = () => {
+        const preset = THEME_PRESETS[btn.dataset.themePreset];
+        if (!preset) return;
+        th.colors = { ...preset.colors };
+        markDirty();
+        renderThemeSettingsTab(stage, st);
+        showToast(`"${preset.label}" 컬러 프리셋이 적용되었습니다. [공개하기]를 누르면 반영됩니다.`);
+      };
+    });
+
+    stage.querySelector('#btnResetDefaultTheme').onclick = () => {
+      th.photoMode = 'mono';
+      th.monochromeDefault = true;
+      th.colors = { ...THEME_PRESETS.edition.colors };
+      markDirty();
+      renderThemeSettingsTab(stage, st);
+      showToast('기본 흑백 모노톤 테마로 초기화되었습니다.');
+    };
+
+    stage.querySelectorAll('[data-th-pick]').forEach((pk) => {
+      pk.oninput = () => {
+        const k = pk.dataset.thPick;
+        const bg = pk.dataset.thBg;
+        const val = pk.value.toUpperCase();
+        th.colors[k] = val;
+        const hexInp = stage.querySelector(`[data-th-hex="${k}"]`);
+        if (hexInp) hexInp.value = val;
+        const warn = stage.querySelector(`[data-th-warn="${k}"]`);
+        if (warn) warn.style.display = calcContrastRatio(val, bg) < 3.0 ? '' : 'none';
+        refreshSample();
+        markDirty();
+      };
+    });
+
+    stage.querySelectorAll('[data-th-hex]').forEach((inp) => {
+      inp.oninput = () => {
+        const k = inp.dataset.thHex;
+        const bg = inp.dataset.thBg;
+        const val = inp.value.trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+          const upper = val.toUpperCase();
+          th.colors[k] = upper;
+          const pk = stage.querySelector(`[data-th-pick="${k}"]`);
+          if (pk) pk.value = upper;
+          const warn = stage.querySelector(`[data-th-warn="${k}"]`);
+          if (warn) warn.style.display = calcContrastRatio(upper, bg) < 3.0 ? '' : 'none';
+          refreshSample();
+          markDirty();
+        }
+      };
+    });
+  }
+
   function renderSettingsModule(ws) {
     const st = state.workingData;
     const tabs = [
       { id: 'general', label: '기본 정보 · 오시는 길', ic: 'pin' },
+      { id: 'theme', label: '디자인 · 컬러 테마', ic: 'tone' },
       { id: 'seo', label: '검색 노출 · SEO 메타', ic: 'search' },
       { id: 'links', label: 'SNS · 예약 · 앱 링크', ic: 'link' },
       { id: 'migration', label: '버전 복원 · 이관', ic: 'history' },
@@ -5863,6 +6258,8 @@
           </div>
         </div>
       `;
+    } else if (state.settingsTab === 'theme') {
+      renderThemeSettingsTab(stage, st);
     } else if (state.settingsTab === 'seo') {
       renderSeoSettingsTab(stage, st);
     } else if (state.settingsTab === 'links') {

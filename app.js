@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', () => {
         (item) => `
       <article class="group cursor-pointer flex flex-col" onclick="openCurriculumModal('${item.id}')">
         <div class="ed-photo-frame aspect-[4/3] mb-5">
-          <img src="${item.image}" alt="${item.alt || item.krTitle}" class="w-full h-full object-cover" style="object-position:${item.imagePosition || 'center'}; ${item.filterStyle || ''}" />
+          <img src="${item.image}" alt="${item.alt || item.krTitle}" data-mono="${item.monoAttr || 'on'}" class="w-full h-full object-cover" style="object-position:${item.imagePosition || 'center'}; ${item.filterStyle || ''}" />
         </div>
         <div class="flex items-baseline justify-between gap-3 border-b border-[#E2E2E2] pb-3">
           <h3 class="text-[16px] font-bold text-[#111111] group-hover:opacity-65 transition-opacity">
@@ -283,9 +283,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.updateDhyanaPrograms = function (items) {
     if (!Array.isArray(items) || !items.length) return;
+    const mode = window.__daramPhotoMode || 'mono';
     programsData = items.map((item, idx) => {
       const fallback = programsData[idx] || {};
-      const mono = item.monochrome !== false;
+      const mono =
+        mode === 'force-color'
+          ? false
+          : item.monochrome === false
+            ? false
+            : item.monochrome === true
+              ? true
+              : mode !== 'color';
       const br = Number(item.brightness) || 100;
       const ct = Number(item.contrast) || 100;
       const filterParts = [];
@@ -298,7 +306,8 @@ document.addEventListener('DOMContentLoaded', () => {
         id: item.id || fallback.id || `prog-${idx + 1}`,
         highlights: Array.isArray(item.highlights) ? item.highlights : fallback.highlights || [],
         bookingValue: item.bookingValue || fallback.bookingValue || '[원데이] 새벽/오전/저녁 (35,000원)',
-        filterStyle: filterParts.length ? `filter:${filterParts.join(' ')};` : ''
+        monoAttr: mono ? 'on' : 'off',
+        filterStyle: filterParts.length ? `filter:${filterParts.join(' ')};` : mono ? '' : 'filter:none;'
       };
     });
     carouselStartIndex = 0;
@@ -328,7 +337,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
 
         <div class="aspect-[16/9] overflow-hidden bg-black">
-          <img src="${prog.image}" alt="${prog.alt}" class="w-full h-full object-cover" style="object-position:${prog.imagePosition || 'center'}" />
+          <img src="${prog.image}" alt="${prog.alt}" data-mono="${prog.monoAttr || 'on'}" class="w-full h-full object-cover" style="object-position:${prog.imagePosition || 'center'}; ${prog.filterStyle || ''}" />
         </div>
 
         <div class="space-y-3.5">

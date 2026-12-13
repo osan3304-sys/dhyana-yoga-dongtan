@@ -24,6 +24,81 @@
     return window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
   }
 
+  const DEFAULT_THEME_COLORS = {
+    heading: '#111111',
+    body: '#525252',
+    muted: '#767676',
+    accent: '#111111',
+    darkHeading: '#FFFFFF',
+    darkBody: '#D4D4D4'
+  };
+
+  function resolveEffectiveMono(itemMono) {
+    const mode = window.__daramPhotoMode || 'mono';
+    if (mode === 'force-color') return false;
+    if (itemMono === false) return false;
+    if (itemMono === true) return true;
+    return mode !== 'color';
+  }
+
+  function applyThemeSettings(settings) {
+    const root = document.documentElement;
+    const theme = (settings && settings.theme) || {};
+    let photoMode = theme.photoMode || (theme.monochromeDefault === false ? 'color' : 'mono');
+    if (!['mono', 'color', 'force-color'].includes(photoMode)) photoMode = 'mono';
+    window.__daramPhotoMode = photoMode;
+    root.dataset.photoMode = photoMode;
+
+    const c = theme.colors || {};
+    const merged = {
+      heading: c.heading || DEFAULT_THEME_COLORS.heading,
+      body: c.body || DEFAULT_THEME_COLORS.body,
+      muted: c.muted || DEFAULT_THEME_COLORS.muted,
+      accent: c.accent || DEFAULT_THEME_COLORS.accent,
+      darkHeading: c.darkHeading || DEFAULT_THEME_COLORS.darkHeading,
+      darkBody: c.darkBody || DEFAULT_THEME_COLORS.darkBody
+    };
+
+    root.style.setProperty('--daram-heading', merged.heading);
+    root.style.setProperty('--daram-body', merged.body);
+    root.style.setProperty('--daram-muted', merged.muted);
+    root.style.setProperty('--daram-accent', merged.accent);
+    root.style.setProperty('--daram-dark-heading', merged.darkHeading);
+    root.style.setProperty('--daram-dark-body', merged.darkBody);
+
+    const isCustom = Object.keys(DEFAULT_THEME_COLORS).some(
+      (k) => String(merged[k]).toUpperCase() !== String(DEFAULT_THEME_COLORS[k]).toUpperCase()
+    );
+    if (isCustom) {
+      root.dataset.daramCustomColors = '1';
+    } else {
+      delete root.dataset.daramCustomColors;
+    }
+  }
+
+  function applySectionColors(selector, secObj) {
+    const el = document.querySelector(selector);
+    if (!el || !secObj) return;
+    const hc = String(secObj.headingColor || '').trim();
+    const bc = String(secObj.bodyColor || '').trim();
+    const ac = String(secObj.accentColor || '').trim();
+
+    if (hc) el.style.setProperty('--sec-heading', hc);
+    else el.style.removeProperty('--sec-heading');
+
+    if (bc) el.style.setProperty('--sec-body', bc);
+    else el.style.removeProperty('--sec-body');
+
+    if (ac) el.style.setProperty('--sec-accent', ac);
+    else el.style.removeProperty('--sec-accent');
+
+    if (hc || bc || ac) {
+      el.dataset.secColors = '1';
+    } else {
+      delete el.dataset.secColors;
+    }
+  }
+
   function applyImageSpec(imgEl, spec, defaultFilter = '') {
     if (!imgEl || !spec) return;
     const pcSrc = spec.pcImage || spec.image || '';
@@ -37,18 +112,23 @@
     if (spec.alt !== undefined) imgEl.alt = spec.alt;
     if (spec.position) imgEl.style.objectPosition = spec.position;
 
-    const hasCustomFilter =
-      spec.monochrome !== undefined || spec.brightness !== undefined || spec.contrast !== undefined;
-    if (hasCustomFilter) {
-      const filters = [];
-      if (spec.monochrome) filters.push('grayscale(1)');
-      const br = Number(spec.brightness ?? 100);
-      const ct = Number(spec.contrast ?? 100);
-      if (br !== 100) filters.push(`brightness(${(br / 100).toFixed(2)})`);
-      if (ct !== 100) filters.push(`contrast(${(ct / 100).toFixed(2)})`);
+    const isMono = resolveEffectiveMono(spec.monochrome);
+    imgEl.dataset.mono = isMono ? 'on' : 'off';
+
+    const filters = [];
+    if (isMono) filters.push('grayscale(1)');
+    const br = Number(spec.brightness ?? 100);
+    const ct = Number(spec.contrast ?? (isMono ? 105 : 100));
+    if (br !== 100) filters.push(`brightness(${(br / 100).toFixed(2)})`);
+    if (ct !== 100) filters.push(`contrast(${(ct / 100).toFixed(2)})`);
+    if (filters.length > 0) {
       imgEl.style.filter = filters.join(' ');
+    } else if (!isMono) {
+      imgEl.style.filter = 'none';
     } else if (defaultFilter) {
       imgEl.style.filter = defaultFilter;
+    } else {
+      imgEl.style.filter = '';
     }
   }
 
@@ -62,6 +142,7 @@
 
   function applySettings(settings) {
     if (!settings) return;
+    applyThemeSettings(settings);
     if (settings.siteTitle && !isPreviewIframe) {
       document.title = settings.siteTitle;
     }
@@ -165,6 +246,7 @@
     // 1. Hero
     if (home.hero) {
       setSectionVisible('#heroSection', home.hero.visible);
+      applySectionColors('#heroSection', home.hero);
       applyImageSpec(document.getElementById('cmsHeroImg'), home.hero);
       const wm = document.getElementById('cmsHeroWordmark');
       if (wm && home.hero.wordmark !== undefined) wm.textContent = home.hero.wordmark;
@@ -178,6 +260,7 @@
     if (home.philosophy) {
       const p = home.philosophy;
       setSectionVisible('#philosophy', p.visible);
+      applySectionColors('#philosophy', p);
       const pt = document.getElementById('cmsPhilTitle');
       if (pt && p.brandTitle !== undefined) pt.textContent = p.brandTitle;
       const pb = document.getElementById('cmsPhilBody');
@@ -205,6 +288,7 @@
     if (home.showcase) {
       const s = home.showcase;
       setSectionVisible('#showcaseSection', s.visible);
+      applySectionColors('#showcaseSection', s);
       applyImageSpec(document.getElementById('cmsShowcaseImg'), s);
       const st = document.getElementById('cmsShowcaseTitle');
       if (st && s.titlePlain !== undefined) {
@@ -234,6 +318,7 @@
     if (home.manifesto) {
       const m = home.manifesto;
       setSectionVisible('#manifestoSection', m.visible);
+      applySectionColors('#manifestoSection', m);
       const mt = document.getElementById('cmsManifestoTitle');
       if (mt && (m.titleLight !== undefined || m.titleBold !== undefined)) {
         mt.innerHTML = `${escapeHtml(m.titleLight || '')}<br /><strong class="font-extrabold">${escapeHtml(m.titleBold || '')}</strong>`;
@@ -245,6 +330,7 @@
     // 5. Programs
     if (home.programs) {
       setSectionVisible('#programs', home.programs.visible);
+      applySectionColors('#programs', home.programs);
       if (Array.isArray(home.programs.items) && typeof window.updateDhyanaPrograms === 'function') {
         window.updateDhyanaPrograms(home.programs.items);
       }
@@ -254,6 +340,7 @@
     if (home.storiesSection) {
       const ss = home.storiesSection;
       setSectionVisible('#stories', ss.visible);
+      applySectionColors('#stories', ss);
       const sh = document.getElementById('cmsStoriesHeading');
       if (sh && (ss.titleLight !== undefined || ss.titleBold !== undefined)) {
         sh.innerHTML = `${escapeHtml(ss.titleLight || '')}<br /><strong class="font-extrabold">${escapeHtml(ss.titleBold || '')}</strong>`;
@@ -288,12 +375,14 @@
         const renderStoryCard = (item, extraClass) => {
           const href = `stories.html#${encodeURIComponent(item.id)}`;
           const oneLineSummary = String(item.summary || '').replace(/\s+/g, ' ').trim();
+          const stMono = resolveEffectiveMono(item.monochrome);
           return `
             <a href="${escapeHtml(href)}" class="group flex flex-col cursor-pointer ${extraClass || ''}" aria-label="${escapeHtml(item.title)} 자세히 보기">
               <div class="ed-photo-frame relative aspect-[16/10] md:aspect-[16/9] bg-[#111111]">
                 <img
                   src="${escapeHtml(item.image)}"
                   alt="${escapeHtml(item.title)}"
+                  data-mono="${stMono ? 'on' : 'off'}"
                   class="w-full h-full object-cover object-center"
                 />
               </div>
@@ -505,6 +594,7 @@
     if (home.eightLimbs) {
       const el = home.eightLimbs;
       setSectionVisible('#membership', el.visible);
+      applySectionColors('#membership', el);
       const en = document.getElementById('cmsLimbsEnLabel');
       if (en && el.enLabel !== undefined) en.textContent = el.enLabel;
       const hd = document.getElementById('cmsLimbsHeading');
@@ -563,6 +653,7 @@
     if (home.concierge) {
       const c = home.concierge;
       setSectionVisible('#concierge', c.visible);
+      applySectionColors('#concierge', c);
       applyImageSpec(document.getElementById('cmsConciergeImg'), c);
       const cl = document.getElementById('cmsConciergeEnLabel');
       if (cl && c.enLabel !== undefined) cl.textContent = c.enLabel;
@@ -615,6 +706,7 @@
     // 11. Footer
     if (home.footer) {
       const f = home.footer;
+      applySectionColors('#siteFooter', f);
       applyImageSpec(document.getElementById('cmsFooterImg'), f);
       const fh = document.getElementById('cmsFooterHeading');
       if (fh && (f.titleLight !== undefined || f.titleBold !== undefined)) {
