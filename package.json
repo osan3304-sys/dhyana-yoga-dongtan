@@ -7,6 +7,7 @@
     "build": "node scripts/build-static.mjs"
   },
   "dependencies": {
+    "@google/genai": "^3.10.0",
     "@netlify/blobs": "^11.1.12",
     "@netlify/cache": "^4.2.2",
     "@netlify/functions": "^6.2.0"

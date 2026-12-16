@@ -326,3 +326,213 @@ export function collectMediaReferences(doc, label, refsMap) {
     refsMap.get(id).add(label);
   }
 }
+
+// ==================== SCHEDULE YEAR/MONTH PERMANENT ARCHIVE ====================
+// Stored under `schedule-archives/{YYYY-MM}` — never pruned (separate from backups/schedule/ which keeps 10)
+export const SCHEDULE_ARCHIVE_PREFIX = 'schedule-archives/';
+export const SCHEDULE_ARCHIVE_INDEX_KEY = 'schedule-archives/index';
+export const SCHEDULE_STYLES_KEY = 'schedule-styles/presets';
+
+const ARCHIVE_FIELDS = [
+  'yearMonth',
+  'monthLabel',
+  'visible',
+  'hoursWeekday',
+  'hoursWeekend',
+  'hoursNote',
+  'weekdayMatrix',
+  'weekendSchedule',
+  'exportStyle',
+  'calendarNotes',
+  'memo',
+  'publishedAt',
+  'updatedAt',
+  'updatedBy'
+];
+
+export function isValidYearMonth(ym) {
+  if (typeof ym !== 'string') return false;
+  const m = ym.match(/^(\d{4})-(\d{2})$/);
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  return year >= 2000 && year <= 2100 && month >= 1 && month <= 12;
+}
+
+function countWeekdayClasses(sch) {
+  let n = 0;
+  for (const block of Array.isArray(sch?.weekdayMatrix) ? sch.weekdayMatrix : []) {
+    for (const row of Array.isArray(block?.rows) ? block.rows : []) {
+      for (const cell of Object.values(row?.cells || {})) {
+        if (cell && cell.title) n++;
+      }
+    }
+  }
+  return n;
+}
+
+function countWeekendClasses(sch) {
+  let n = 0;
+  for (const day of Array.isArray(sch?.weekendSchedule) ? sch.weekendSchedule : []) {
+    n += (Array.isArray(day?.sessions) ? day.sessions : []).filter((s) => s && s.title).length;
+  }
+  return n;
+}
+
+export function buildScheduleArchiveDoc(sch, { yearMonth, actor, publishedAt } = {}) {
+  const ym = yearMonth || sch?.yearMonth;
+  const out = {};
+  for (const f of ARCHIVE_FIELDS) {
+    if (sch && sch[f] !== undefined) out[f] = JSON.parse(JSON.stringify(sch[f]));
+  }
+  out.yearMonth = ym;
+  out.monthLabel = `${Number(ym.slice(5, 7))}월`;
+  if (!Array.isArray(out.weekdayMatrix)) out.weekdayMatrix = [];
+  if (!Array.isArray(out.weekendSchedule)) out.weekendSchedule = [];
+  if (!out.calendarNotes || typeof out.calendarNotes !== 'object' || Array.isArray(out.calendarNotes)) out.calendarNotes = {};
+  out.memo = String(out.memo || '').slice(0, 1000);
+  if (publishedAt !== undefined) out.publishedAt = publishedAt;
+  out.updatedAt = new Date().toISOString();
+  if (actor) out.updatedBy = actor;
+  return out;
+}
+
+export function buildScheduleArchiveIndexEntry(doc) {
+  const ym = doc.yearMonth;
+  return {
+    yearMonth: ym,
+    year: Number(ym.slice(0, 4)),
+    month: Number(ym.slice(5, 7)),
+    monthLabel: doc.monthLabel || `${Number(ym.slice(5, 7))}월`,
+    weekdayClassCount: countWeekdayClasses(doc),
+    weekendClassCount: countWeekendClasses(doc),
+    hasCustomStyle: Boolean(doc.exportStyle && typeof doc.exportStyle === 'object' && Object.keys(doc.exportStyle).length),
+    memo: String(doc.memo || '').slice(0, 140),
+    updatedAt: doc.updatedAt || null,
+    publishedAt: doc.publishedAt || null
+  };
+}
+
+export async function readScheduleArchiveIndex(store) {
+  const raw = await store.get(SCHEDULE_ARCHIVE_INDEX_KEY, { type: 'json' });
+  const list = Array.isArray(raw) ? raw.filter((x) => x && isValidYearMonth(x.yearMonth)) : [];
+  return list.sort((a, b) => b.yearMonth.localeCompare(a.yearMonth));
+}
+
+export async function getScheduleArchive(store, ym) {
+  if (!isValidYearMonth(ym)) return null;
+  return store.get(`${SCHEDULE_ARCHIVE_PREFIX}${ym}`, { type: 'json' });
+}
+
+export async function saveScheduleArchive(store, sch, { yearMonth, actor, publishedAt } = {}) {
+  const ym = yearMonth || sch?.yearMonth;
+  if (!isValidYearMonth(ym)) throw new Error('INVALID_YEAR_MONTH');
+  const existing = await getScheduleArchive(store, ym);
+  const doc = buildScheduleArchiveDoc(sch, {
+    yearMonth: ym,
+    actor,
+    publishedAt: publishedAt !== undefined ? publishedAt : existing?.publishedAt || sch?.publishedAt || null
+  });
+  await store.setJSON(`${SCHEDULE_ARCHIVE_PREFIX}${ym}`, doc);
+
+  const index = await readScheduleArchiveIndex(store);
+  const next = index.filter((x) => x.yearMonth !== ym);
+  next.push(buildScheduleArchiveIndexEntry(doc));
+  next.sort((a, b) => b.yearMonth.localeCompare(a.yearMonth));
+  await store.setJSON(SCHEDULE_ARCHIVE_INDEX_KEY, next);
+  return doc;
+}
+
+export async function deleteScheduleArchive(store, ym) {
+  if (!isValidYearMonth(ym)) return false;
+  await store.delete(`${SCHEDULE_ARCHIVE_PREFIX}${ym}`);
+  const index = await readScheduleArchiveIndex(store);
+  await store.setJSON(SCHEDULE_ARCHIVE_INDEX_KEY, index.filter((x) => x.yearMonth !== ym));
+  return true;
+}
+
+export async function exportAllScheduleArchives(store) {
+  const index = await readScheduleArchiveIndex(store);
+  const items = [];
+  for (const entry of index) {
+    const doc = await getScheduleArchive(store, entry.yearMonth);
+    if (doc) items.push(doc);
+  }
+  return items;
+}
+
+// ==================== TIMETABLE EXPORT STYLE SANITIZER ====================
+const STYLE_LAYOUTS = ['editorial', 'grid', 'monthly-calendar'];
+const STYLE_BG_MODES = ['solid', 'hanji', 'linen', 'gradient', 'image'];
+const STYLE_COLOR_KEYS = ['bg', 'bgAlt', 'ink', 'sub', 'accent', 'line', 'cardBg', 'weekendAccent', 'aura1', 'aura2'];
+export const DEFAULT_EXPORT_COLORS = {
+  bg: '#EFECE4',
+  bgAlt: '#E6E1D6',
+  ink: '#3A4A40',
+  sub: '#5A635C',
+  accent: '#A47161',
+  line: '#B4887A',
+  cardBg: '#F7F5EF',
+  weekendAccent: '#3A6B62',
+  aura1: '#F6B394',
+  aura2: '#8AD4C6'
+};
+
+export function sanitizeHexColor(val, fallback) {
+  const s = String(val ?? '').trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toUpperCase();
+  if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+    return `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`.toUpperCase();
+  }
+  return fallback;
+}
+
+function cleanText(val, max) {
+  return String(val ?? '')
+    .replace(/[<>]/g, '')
+    .replace(/[\u0000-\u001F]/g, ' ')
+    .trim()
+    .slice(0, max);
+}
+
+export function sanitizeExportStyle(raw) {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const colorsIn = src.colors && typeof src.colors === 'object' ? src.colors : {};
+  const colors = {};
+  for (const k of STYLE_COLOR_KEYS) colors[k] = sanitizeHexColor(colorsIn[k], DEFAULT_EXPORT_COLORS[k]);
+  const typoIn = src.typography && typeof src.typography === 'object' ? src.typography : {};
+  const opacity = Number(src.bgOverlayOpacity);
+  const bgImageUrl = cleanText(src.bgImageUrl, 400);
+  return {
+    name: cleanText(src.name, 60) || '맞춤 디자인',
+    layout: STYLE_LAYOUTS.includes(src.layout) ? src.layout : 'editorial',
+    bgMode: STYLE_BG_MODES.includes(src.bgMode) ? src.bgMode : 'hanji',
+    bgImageUrl: bgImageUrl && isSafeUrl(bgImageUrl) && !/^(tel|mailto):/i.test(bgImageUrl) ? bgImageUrl : '',
+    bgOverlayOpacity: Number.isFinite(opacity) ? Math.min(0.85, Math.max(0, Math.round(opacity * 100) / 100)) : 0.55,
+    colors,
+    typography: {
+      headerFont: typoIn.headerFont === 'sans' ? 'sans' : 'serif',
+      bodyFont: typoIn.bodyFont === 'serif' ? 'serif' : 'sans',
+      headerAlign: typoIn.headerAlign === 'center' ? 'center' : 'left'
+    },
+    headerSubtitle: cleanText(src.headerSubtitle, 60),
+    centerQuote: cleanText(src.centerQuote, 120),
+    footerNote: cleanText(src.footerNote, 160),
+    showYearInHeader: Boolean(src.showYearInHeader),
+    weekStart: src.weekStart === 'mon' ? 'mon' : 'sun',
+    analysisSummary: cleanText(src.analysisSummary, 600)
+  };
+}
+
+export function sanitizeStylePresets(raw) {
+  const list = Array.isArray(raw) ? raw : [];
+  return list
+    .filter((p) => p && typeof p === 'object' && p.style)
+    .slice(0, 50)
+    .map((p) => ({
+      id: /^[a-zA-Z0-9_-]{1,40}$/.test(String(p.id || '')) ? String(p.id) : crypto.randomBytes(6).toString('hex'),
+      name: cleanText(p.name, 60) || '이름 없는 디자인',
+      style: sanitizeExportStyle(p.style),
+      updatedAt: p.updatedAt || new Date().toISOString()
+    }));
+}

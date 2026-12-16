@@ -850,9 +850,18 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   let currentScheduleMonth = '12월';
+  let currentScheduleExtras = {};
 
   window.applyDhyanaSchedule = function (data) {
     if (!data || typeof data !== 'object') return;
+    currentScheduleExtras = {
+      yearMonth: typeof data.yearMonth === 'string' ? data.yearMonth : undefined,
+      exportStyle: data.exportStyle && typeof data.exportStyle === 'object' ? data.exportStyle : undefined,
+      calendarNotes: data.calendarNotes && typeof data.calendarNotes === 'object' ? data.calendarNotes : undefined,
+      hoursWeekday: data.hoursWeekday,
+      hoursWeekend: data.hoursWeekend,
+      hoursNote: data.hoursNote
+    };
     if (Array.isArray(data.weekdayMatrix)) weekdayMatrix = data.weekdayMatrix;
     if (Array.isArray(data.weekendSchedule)) weekendSchedule = data.weekendSchedule;
     if (data.monthLabel || data.periodLabel) {
@@ -888,6 +897,7 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.disabled = true;
       try {
         await window.exportDhyanaTimetablePng({
+          ...currentScheduleExtras,
           monthLabel: document.getElementById('timetableMonthLabel')?.textContent?.trim() || currentScheduleMonth,
           weekdayMatrix,
           weekendSchedule

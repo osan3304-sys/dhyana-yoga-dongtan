@@ -1135,10 +1135,18 @@
         state.overview.sections[state.contentKey].hasDraft = false;
         state.overview.sections[state.contentKey].backupCount = state.backups.length;
       }
+      if (state.contentKey === 'schedule') {
+        schArc.loaded = false;
+        if (res.archivedYearMonth) schArc.activeYearMonth = res.archivedYearMonth;
+      }
       updateTopbarStatus();
       renderSidebar();
       renderActiveWorkspace();
-      showToast(`${label} 콘텐츠가 홈페이지에 공개 반영되었습니다.`);
+      showToast(
+        state.contentKey === 'schedule' && res.archivedYearMonth
+          ? `${label}이 홈페이지에 공개되고 ${ymLabel(res.archivedYearMonth)} 보관함에 영구 저장되었습니다.`
+          : `${label} 콘텐츠가 홈페이지에 공개 반영되었습니다.`
+      );
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
@@ -1288,6 +1296,7 @@
     const pubBtn = document.getElementById('publishFromDiffBtn');
 
     const diffs = collectDiffEntries(state.liveData, state.workingData);
+    pubBtn.hidden = false;
     overlay.hidden = false;
 
     const FIELD_LABELS = {
@@ -4425,7 +4434,7 @@
     };
   }
 
-  // ==================== 12. MODULE 6: CHARCOAL INTERACTIVE TIMETABLE MANAGER ====================
+  // ==================== 12. MODULE 6: LIGHT STUDIO TIMETABLE MANAGER + YEAR/MONTH ARCHIVE + DESIGN STUDIO ====================
   const SCHEDULE_DAYS = [
     { key: 'MON', kr: '월', fullKr: '월요일' },
     { key: 'TUE', kr: '화', fullKr: '화요일' },
@@ -4435,11 +4444,102 @@
   ];
 
   const SCHEDULE_CATEGORIES = [
-    { val: 'mysore', label: '마이솔 (흰색 점 · 좌측 강조선)' },
-    { val: 'hatha', label: '하타 · 심화 (밝은 회색 점)' },
-    { val: 'ashtanga', label: '아쉬탕가 (중간 회색 점)' },
-    { val: 'alignment', label: '인지 · 아비야사 (흰색 테두리 점)' }
+    { val: 'mysore', label: '마이솔 (세이지 그린)' },
+    { val: 'hatha', label: '하타 · 심화 (테라코타)' },
+    { val: 'ashtanga', label: '아쉬탕가 (슬레이트 인디고)' },
+    { val: 'alignment', label: '인지 · 아비야사 (웜 올리브)' }
   ];
+
+  const ARCHIVE_BASE_YEAR = 2027;
+  const MONTH_NUMS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+  const schArc = {
+    loaded: false,
+    loading: false,
+    items: [],
+    activeYearMonth: null,
+    year: null,
+    extraYears: (() => {
+      try {
+        const raw = JSON.parse(localStorage.getItem('daramArchiveYears') || '[]');
+        return Array.isArray(raw) ? raw.filter((y) => Number.isInteger(y) && y >= 2000 && y <= 2100) : [];
+      } catch {
+        return [];
+      }
+    })(),
+    viewing: null,
+    viewDoc: null,
+    unlocked: false,
+    archiveDirty: false
+  };
+
+  const schStudio = {
+    open: false,
+    style: null,
+    styleSourceKey: null,
+    presets: [],
+    presetsLoaded: false,
+    aiLoading: false,
+    aiResult: null,
+    refUpload: null,
+    showJson: false,
+    previewTimer: null,
+    previewSeq: 0
+  };
+
+  function isValidYm(ym) {
+    return typeof ym === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(ym);
+  }
+
+  function ymParts(ym) {
+    return { year: Number(ym.slice(0, 4)), month: Number(ym.slice(5, 7)) };
+  }
+
+  function makeYm(year, month) {
+    return `${year}-${String(month).padStart(2, '0')}`;
+  }
+
+  function ymLabel(ym) {
+    if (!isValidYm(ym)) return '';
+    const { year, month } = ymParts(ym);
+    return `${year}년 ${month}월`;
+  }
+
+  function nextYm(ym) {
+    const { year, month } = ymParts(ym);
+    return month === 12 ? makeYm(year + 1, 1) : makeYm(year, month + 1);
+  }
+
+  function isArchiveViewMode() {
+    return Boolean(schArc.viewing && schArc.viewDoc);
+  }
+
+  function isScheduleReadOnly() {
+    return isArchiveViewMode() && !schArc.unlocked;
+  }
+
+  // The document currently displayed in the Schedule editor (active editor OR archived month)
+  function getScheduleDoc() {
+    return isArchiveViewMode() ? schArc.viewDoc : state.workingData;
+  }
+
+  function markScheduleChanged() {
+    if (isArchiveViewMode()) {
+      schArc.archiveDirty = true;
+      const btn = document.getElementById('btnArcSave');
+      if (btn) btn.disabled = false;
+      return;
+    }
+    markDirty();
+  }
+
+  function exitArchiveView() {
+    schArc.viewing = null;
+    schArc.viewDoc = null;
+    schArc.unlocked = false;
+    schArc.archiveDirty = false;
+    schStudio.styleSourceKey = null;
+  }
 
   function ensureStructuredSchedule(sch) {
     if (!sch || typeof sch !== 'object') return;
@@ -4461,11 +4561,1140 @@
     }
   }
 
-  function renderScheduleModule(ws) {
-    const sch = state.workingData;
-    ensureStructuredSchedule(sch);
+  async function loadScheduleArchives(force = false) {
+    if (schArc.loading || (schArc.loaded && !force)) return;
+    schArc.loading = true;
+    try {
+      const res = await cmsFetch('/api/admin/schedule-archives');
+      schArc.items = Array.isArray(res.items) ? res.items : [];
+      schArc.activeYearMonth = res.activeYearMonth || null;
+      schArc.loaded = true;
+    } catch (err) {
+      showToast(`시간표 보관함을 불러오지 못했습니다: ${err.message}`, 'error');
+      schArc.loaded = true;
+    } finally {
+      schArc.loading = false;
+    }
+  }
 
-    const months = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
+  function getArchiveYears() {
+    const years = new Set([ARCHIVE_BASE_YEAR]);
+    schArc.items.forEach((it) => years.add(Number(it.year)));
+    schArc.extraYears.forEach((y) => years.add(y));
+    [state.workingData?.yearMonth, state.liveData?.yearMonth].forEach((ym) => {
+      if (isValidYm(ym)) years.add(ymParts(ym).year);
+    });
+    // Earlier than 2027 is only shown when an archive (or live/editor month) exists for it
+    return Array.from(years).filter((y) => Number.isFinite(y)).sort((a, b) => a - b);
+  }
+
+  function getMonthStatus(ym) {
+    const liveYm = isValidYm(state.liveData?.yearMonth) ? state.liveData.yearMonth : schArc.activeYearMonth;
+    const editorYm = isValidYm(state.workingData?.yearMonth) ? state.workingData.yearMonth : null;
+    const archived = schArc.items.find((x) => x.yearMonth === ym) || null;
+    if (ym === editorYm && editorYm !== liveYm) return { status: 'draft', label: '작성중', archived };
+    if (ym === liveYm) {
+      const editing = editorYm === ym && (state.hasDraft || state.isDirty);
+      return { status: 'live', label: editing ? '공개중 · 수정중' : '공개중', archived };
+    }
+    if (archived) return { status: 'archived', label: '보관됨', archived };
+    return { status: 'empty', label: '미등록', archived: null };
+  }
+
+  function suggestNewYearMonth() {
+    const candidates = [
+      ...schArc.items.map((x) => x.yearMonth),
+      state.liveData?.yearMonth,
+      state.workingData?.yearMonth
+    ].filter(isValidYm);
+    if (!candidates.length) return makeYm(ARCHIVE_BASE_YEAR, 1);
+    candidates.sort();
+    return nextYm(candidates[candidates.length - 1]);
+  }
+
+  function openYearMonthPrompt({ title, message = '', defaultYm, confirmText = '확인' }) {
+    return new Promise((resolve) => {
+      const overlay = document.getElementById('itemDrawerOverlay');
+      const titleEl = document.getElementById('itemDrawerTitle');
+      const bodyEl = document.getElementById('itemDrawerBody');
+      const footerEl = document.getElementById('itemDrawerFooter');
+      const closeBtn = document.getElementById('closeItemDrawerBtn');
+      const init = isValidYm(defaultYm) ? ymParts(defaultYm) : { year: ARCHIVE_BASE_YEAR, month: 1 };
+      const years = new Set(getArchiveYears());
+      for (let y = ARCHIVE_BASE_YEAR; y <= Math.max(ARCHIVE_BASE_YEAR + 5, init.year + 2); y++) years.add(y);
+      years.add(init.year);
+      const yearList = Array.from(years).sort((a, b) => a - b);
+
+      titleEl.textContent = title;
+      overlay.hidden = false;
+      let settled = false;
+      const done = (val) => {
+        if (settled) return;
+        settled = true;
+        overlay.hidden = true;
+        resolve(val);
+      };
+      closeBtn.onclick = () => done(null);
+      overlay.onclick = (e) => { if (e.target === overlay) done(null); };
+
+      bodyEl.innerHTML = `
+        <div class="cms-stack">
+          ${message ? `<p class="cms-hint" style="margin:0;">${escapeHtml(message)}</p>` : ''}
+          <div class="cms-grid-2">
+            <div class="cms-field">
+              <label class="cms-label" for="ymPromptYear">연도</label>
+              <select id="ymPromptYear" class="cms-select">
+                ${yearList.map((y) => `<option value="${y}" ${y === init.year ? 'selected' : ''}>${y}년</option>`).join('')}
+              </select>
+            </div>
+            <div class="cms-field">
+              <label class="cms-label" for="ymPromptMonth">월</label>
+              <select id="ymPromptMonth" class="cms-select">
+                ${MONTH_NUMS.map((m) => `<option value="${m}" ${m === init.month ? 'selected' : ''}>${m}월</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <p id="ymPromptWarn" class="cms-hint" style="margin:0;color:#B45309;" hidden></p>
+        </div>
+      `;
+      const warnEl = bodyEl.querySelector('#ymPromptWarn');
+      const refreshWarn = () => {
+        const ym = makeYm(Number(bodyEl.querySelector('#ymPromptYear').value), Number(bodyEl.querySelector('#ymPromptMonth').value));
+        const exists = schArc.items.some((x) => x.yearMonth === ym);
+        warnEl.hidden = !exists;
+        warnEl.textContent = exists ? `${ymLabel(ym)} 보관본이 이미 있습니다. 공개하면 해당 월 보관본이 새 내용으로 갱신됩니다.` : '';
+      };
+      bodyEl.querySelector('#ymPromptYear').onchange = refreshWarn;
+      bodyEl.querySelector('#ymPromptMonth').onchange = refreshWarn;
+      refreshWarn();
+
+      footerEl.innerHTML = `
+        <button type="button" id="ymPromptCancel" class="cms-btn cms-btn-outline">취소</button>
+        <button type="button" id="ymPromptOk" class="cms-btn cms-btn-primary">${icon('check')}<span>${escapeHtml(confirmText)}</span></button>
+      `;
+      footerEl.querySelector('#ymPromptCancel').onclick = () => done(null);
+      footerEl.querySelector('#ymPromptOk').onclick = () => {
+        done(makeYm(Number(bodyEl.querySelector('#ymPromptYear').value), Number(bodyEl.querySelector('#ymPromptMonth').value)));
+      };
+    });
+  }
+
+  // Clone a schedule doc into the ACTIVE editor as a new target month (never touches live until [공개하기])
+  function cloneIntoActiveEditor(sourceDoc, targetYm) {
+    const next = deepClone(sourceDoc);
+    delete next.publishedAt;
+    delete next.updatedBy;
+    next.yearMonth = targetYm;
+    next.monthLabel = `${ymParts(targetYm).month}월`;
+    next.memo = '';
+    next.calendarNotes = {};
+    if (next.visible === undefined) next.visible = state.workingData?.visible !== false;
+    state.workingData = next;
+    exitArchiveView();
+    schArc.year = ymParts(targetYm).year;
+    markDirty();
+    renderActiveWorkspace();
+    showToast(`${ymLabel(targetYm)} 시간표를 편집기로 불러왔습니다. 검토 후 [임시저장] 또는 [공개하기]를 눌러 주세요.`);
+  }
+
+  async function openArchivedMonth(ym) {
+    if (state.isDirty && !isArchiveViewMode()) {
+      showToast('현재 편집본의 미저장 변경사항은 그대로 유지됩니다. 보관함 열람 후 [현재 편집본으로 돌아가기]를 눌러 주세요.');
+    }
+    try {
+      const doc = await cmsFetch(`/api/admin/schedule-archive?ym=${encodeURIComponent(ym)}`);
+      schArc.viewing = ym;
+      schArc.viewDoc = doc;
+      schArc.unlocked = false;
+      schArc.archiveDirty = false;
+      schStudio.styleSourceKey = null;
+      ensureStructuredSchedule(schArc.viewDoc);
+      renderActiveWorkspace();
+      document.getElementById('cmsWorkspace')?.scrollTo?.({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  async function handleArchiveChipClick(ym) {
+    const info = getMonthStatus(ym);
+    const editorYm = state.workingData?.yearMonth;
+    if (info.status === 'draft' || (info.status === 'live' && editorYm === ym)) {
+      if (isArchiveViewMode()) {
+        exitArchiveView();
+        renderActiveWorkspace();
+      }
+      showToast(`${ymLabel(ym)} — 현재 편집기에서 ${info.status === 'draft' ? '작성 중인' : '공개 중인'} 시간표입니다.`);
+      return;
+    }
+    if (info.status === 'live' || info.status === 'archived') {
+      if (info.archived) {
+        await openArchivedMonth(ym);
+      } else {
+        showToast(`${ymLabel(ym)}은(는) 현재 홈페이지에 공개 중인 월입니다. 다음 공개 시 자동으로 보관됩니다.`);
+      }
+      return;
+    }
+    // 미등록 -> create by cloning current editor schedule
+    const ok = await openConfirmModal({
+      title: `${ymLabel(ym)} 시간표 만들기`,
+      message: `현재 편집 중인 시간표를 복제하여 ${ymLabel(ym)} 시간표를 만듭니다.\n공개하기 전까지 홈페이지에는 반영되지 않으며, 기존 공개 월은 공개 시 자동으로 보관함에 보존됩니다.`,
+      confirmText: '복제하여 만들기'
+    });
+    if (!ok) return;
+    cloneIntoActiveEditor(state.workingData, ym);
+  }
+
+  function renderArchivePanelHtml() {
+    const years = getArchiveYears();
+    if (!schArc.year || !years.includes(schArc.year)) {
+      const curYm = getScheduleDoc()?.yearMonth;
+      schArc.year = isValidYm(curYm) && years.includes(ymParts(curYm).year) ? ymParts(curYm).year : ARCHIVE_BASE_YEAR;
+    }
+    const year = schArc.year;
+    const archivedCount = schArc.items.length;
+
+    const chips = MONTH_NUMS.map((m) => {
+      const ym = makeYm(year, m);
+      const info = getMonthStatus(ym);
+      const a = info.archived;
+      const meta =
+        info.status === 'empty'
+          ? '클릭하여 현재 시간표 복제'
+          : a
+            ? `평일 ${a.weekdayClassCount}·주말 ${a.weekendClassCount}${a.hasCustomStyle ? ' · 디자인' : ''}${a.memo ? `<br>${escapeHtml(String(a.memo).slice(0, 24))}` : ''}`
+            : info.status === 'draft' || info.status === 'live'
+              ? '현재 편집기'
+              : '';
+      return `
+        <button type="button" class="cms-arc-chip ${schArc.viewing === ym ? 'is-viewing' : ''}" data-status="${info.status}" data-arc-ym="${ym}" title="${escapeHtml(ymLabel(ym))} · ${escapeHtml(info.label)}">
+          <span class="cms-arc-chip-month">${m}월</span>
+          <span class="cms-arc-status">${escapeHtml(info.label)}</span>
+          <span class="cms-arc-chip-meta">${meta}</span>
+        </button>
+      `;
+    }).join('');
+
+    return `
+      <div class="cms-panel">
+        <div class="cms-panel-header">
+          <div>
+            <h2 class="cms-panel-title cms-inline-icon">${icon('history')}<span>연도·월별 시간표 아카이브</span></h2>
+            <p class="cms-hint" style="margin-top:4px;">공개할 때마다 해당 월 시간표가 영구 보관됩니다 (자동 삭제 없음 · 보관 ${archivedCount}개월). 홈페이지에는 현재 공개 중인 월만 표시됩니다.</p>
+          </div>
+          <button type="button" id="btnArcNewMonth" class="cms-btn cms-btn-outline cms-btn-sm">${icon('plus')}<span>새 월 만들기</span></button>
+        </div>
+        <div class="cms-panel-body">
+          <div class="cms-arc-years">
+            ${years.map((y) => `<button type="button" class="cms-arc-year ${y === year ? 'is-active' : ''}" data-arc-year="${y}">${y}년</button>`).join('')}
+            <button type="button" class="cms-arc-year is-add" id="btnArcAddYear">+ 연도 추가</button>
+            ${schArc.loading ? `<span class="cms-hint" style="margin-left:6px;">보관함 불러오는 중…</span>` : ''}
+          </div>
+          <div class="cms-arc-months">${chips}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderArchiveBannerHtml() {
+    if (!isArchiveViewMode()) return '';
+    const ym = schArc.viewing;
+    const isUnlocked = schArc.unlocked;
+    const isLiveMonth = schArc.activeYearMonth === ym || state.liveData?.yearMonth === ym;
+    return `
+      <div class="cms-arc-banner ${isUnlocked ? 'is-unlocked' : ''}">
+        <div style="display:flex;align-items:flex-start;gap:9px;">
+          ${icon(isUnlocked ? 'edit' : 'shield')}
+          <div>
+            <strong>보관함 열람 중 — ${escapeHtml(ymLabel(ym))} 시간표</strong>
+            <div style="font-size:12.5px;margin-top:3px;">
+              ${
+                isUnlocked
+                  ? '수정 잠금이 해제되었습니다. 변경 내용은 [보관본 저장] 시 이 월의 보관본에만 저장되며, 홈페이지 공개본은 바뀌지 않습니다.'
+                  : '읽기 전용 열람 모드입니다. 현재 편집본과 홈페이지 공개본은 그대로 유지됩니다.'
+              }
+            </div>
+          </div>
+        </div>
+        <div class="cms-row-gap" style="flex-wrap:wrap;">
+          <button type="button" id="btnArcCompare" class="cms-btn cms-btn-outline cms-btn-sm">${icon('layers')}<span>현재 월과 비교</span></button>
+          <button type="button" id="btnArcClone" class="cms-btn cms-btn-outline cms-btn-sm">${icon('copy')}<span>이 시간표로 새 월 만들기</span></button>
+          <button type="button" id="btnArcPng" class="cms-btn cms-btn-outline cms-btn-sm">${icon('download')}<span>PNG 다운로드</span></button>
+          <label class="cms-toggle" style="margin:0 4px;">
+            <input type="checkbox" id="chkArcUnlock" ${isUnlocked ? 'checked' : ''} />
+            <span class="cms-toggle-track"></span>
+            <span>과거 기록 수정 잠금 해제</span>
+          </label>
+          ${isUnlocked ? `<button type="button" id="btnArcSave" class="cms-btn cms-btn-primary cms-btn-sm" ${schArc.archiveDirty ? '' : 'disabled'}>${icon('check')}<span>보관본 저장</span></button>` : ''}
+          ${!isLiveMonth ? `<button type="button" id="btnArcDelete" class="cms-btn cms-btn-outline cms-btn-sm" style="color:var(--cms-danger);">${icon('trash')}<span>보관본 삭제</span></button>` : ''}
+          <button type="button" id="btnArcBack" class="cms-btn cms-btn-primary cms-btn-sm">${icon('left')}<span>현재 편집본으로 돌아가기</span></button>
+        </div>
+      </div>
+    `;
+  }
+
+  // Korean class-level diff: archived month vs current live schedule
+  function collectScheduleClassMap(sch) {
+    const map = new Map();
+    (sch?.weekdayMatrix || []).forEach((block) => {
+      (block.rows || []).forEach((row) => {
+        SCHEDULE_DAYS.forEach((d) => {
+          const cell = row.cells?.[d.key];
+          if (cell && cell.title) {
+            const t = cell.time || String(row.timeLabel || '').split('/')[0].trim();
+            map.set(`${d.kr} ${t}`, { title: cell.title, meta: [cell.meta, cell.badge].filter(Boolean).join(' · '), order: `${d.key}-${t}` });
+          }
+        });
+      });
+    });
+    (sch?.weekendSchedule || []).forEach((day) => {
+      (day.sessions || []).forEach((s) => {
+        if (s && s.title) map.set(`${day.kr} ${s.time}`, { title: s.title, meta: [s.meta, s.badge].filter(Boolean).join(' · '), order: `${day.key}-${s.time}` });
+      });
+    });
+    return map;
+  }
+
+  function openArchiveCompareModal(archDoc, liveDoc) {
+    const overlay = document.getElementById('diffModalOverlay');
+    const bodyEl = document.getElementById('diffModalBody');
+    const titleEl = overlay.querySelector('.cms-drawer-title');
+    const pubBtn = document.getElementById('publishFromDiffBtn');
+    const prevTitle = titleEl.textContent;
+    titleEl.textContent = `${ymLabel(archDoc.yearMonth)} 보관본 · 현재 공개 시간표 비교`;
+    pubBtn.hidden = true;
+
+    const a = collectScheduleClassMap(archDoc);
+    const b = collectScheduleClassMap(liveDoc);
+    const added = [];
+    const removed = [];
+    const changed = [];
+    b.forEach((v, k) => {
+      if (!a.has(k)) added.push({ k, v });
+      else {
+        const old = a.get(k);
+        if (old.title !== v.title || old.meta !== v.meta) changed.push({ k, before: old, after: v });
+      }
+    });
+    a.forEach((v, k) => { if (!b.has(k)) removed.push({ k, v }); });
+    const metaDiffs = [
+      ['hoursWeekday', '평일 운영시간'],
+      ['hoursWeekend', '주말 운영시간'],
+      ['hoursNote', '보조 안내 문구'],
+      ['memo', '월 메모']
+    ].filter(([f]) => String(archDoc?.[f] || '') !== String(liveDoc?.[f] || ''));
+    const fmt = (v) => `<strong>${escapeHtml(v.title)}</strong>${v.meta ? ` <span class="cms-hint">${escapeHtml(v.meta)}</span>` : ''}`;
+    const liveLabel = isValidYm(liveDoc?.yearMonth) ? ymLabel(liveDoc.yearMonth) : liveDoc?.monthLabel || '현재 공개본';
+    const total = added.length + removed.length + changed.length + metaDiffs.length;
+
+    bodyEl.innerHTML =
+      total === 0
+        ? `<div class="cms-diff-empty">${icon('check', 'cms-svg-xl')}<strong>현재 공개 시간표와 수업 구성이 동일합니다</strong><p>${escapeHtml(ymLabel(archDoc.yearMonth))} 보관본과 ${escapeHtml(liveLabel)} 공개본 사이에 변경된 수업이 없습니다.</p></div>`
+        : `
+        <div class="cms-diff-summary">${icon('info')}<span><strong>${escapeHtml(ymLabel(archDoc.yearMonth))}</strong> → <strong>${escapeHtml(liveLabel)}</strong> · 변경 <strong class="cms-tabular">${changed.length}</strong> · 추가 <strong class="cms-tabular">${added.length}</strong> · 삭제 <strong class="cms-tabular">${removed.length}</strong></span></div>
+        ${changed.map((d) => `
+          <div class="cms-diff-item">
+            <div class="cms-diff-path"><span>${escapeHtml(d.k)}</span><span class="cms-diff-kind" data-kind="mod">변경</span></div>
+            <div class="cms-diff-cols">
+              <div class="cms-diff-before"><div class="cms-hint" style="margin-bottom:4px;text-decoration:none;">${escapeHtml(ymLabel(archDoc.yearMonth))}</div>${fmt(d.before)}</div>
+              <div class="cms-diff-after"><div class="cms-hint" style="margin-bottom:4px;">${escapeHtml(liveLabel)}</div>${fmt(d.after)}</div>
+            </div>
+          </div>`).join('')}
+        ${added.map((d) => `
+          <div class="cms-diff-item">
+            <div class="cms-diff-path"><span>${escapeHtml(d.k)}</span><span class="cms-diff-kind" data-kind="add">추가</span></div>
+            <div class="cms-diff-cols">
+              <div class="cms-diff-before"><div class="cms-hint" style="margin-bottom:4px;text-decoration:none;">${escapeHtml(ymLabel(archDoc.yearMonth))}</div>(없음)</div>
+              <div class="cms-diff-after"><div class="cms-hint" style="margin-bottom:4px;">${escapeHtml(liveLabel)}</div>${fmt(d.v)}</div>
+            </div>
+          </div>`).join('')}
+        ${removed.map((d) => `
+          <div class="cms-diff-item">
+            <div class="cms-diff-path"><span>${escapeHtml(d.k)}</span><span class="cms-diff-kind" data-kind="del">삭제</span></div>
+            <div class="cms-diff-cols">
+              <div class="cms-diff-before"><div class="cms-hint" style="margin-bottom:4px;text-decoration:none;">${escapeHtml(ymLabel(archDoc.yearMonth))}</div>${fmt(d.v)}</div>
+              <div class="cms-diff-after"><div class="cms-hint" style="margin-bottom:4px;">${escapeHtml(liveLabel)}</div>(없음)</div>
+            </div>
+          </div>`).join('')}
+        ${metaDiffs.map(([f, label]) => `
+          <div class="cms-diff-item">
+            <div class="cms-diff-path"><span>${escapeHtml(label)}</span><span class="cms-diff-kind" data-kind="mod">변경</span></div>
+            <div class="cms-diff-cols">
+              <div class="cms-diff-before">${escapeHtml(archDoc?.[f] || '(비어 있음)')}</div>
+              <div class="cms-diff-after">${escapeHtml(liveDoc?.[f] || '(비어 있음)')}</div>
+            </div>
+          </div>`).join('')}
+      `;
+
+    overlay.hidden = false;
+    const close = () => {
+      overlay.hidden = true;
+      titleEl.textContent = prevTitle;
+      pubBtn.hidden = false;
+    };
+    document.getElementById('closeDiffModalBtn').onclick = close;
+    document.getElementById('closeDiffModalFooterBtn').onclick = close;
+    overlay.onclick = (e) => { if (e.target === overlay) close(); };
+  }
+
+  function bindArchiveControls(ws) {
+    ws.querySelectorAll('[data-arc-year]').forEach((btn) => {
+      btn.onclick = () => {
+        schArc.year = Number(btn.dataset.arcYear);
+        renderActiveWorkspace();
+      };
+    });
+    const addYearBtn = ws.querySelector('#btnArcAddYear');
+    if (addYearBtn) {
+      addYearBtn.onclick = () => {
+        const years = getArchiveYears();
+        const next = Math.max(...years, ARCHIVE_BASE_YEAR) + 1;
+        schArc.extraYears.push(next);
+        try { localStorage.setItem('daramArchiveYears', JSON.stringify(schArc.extraYears)); } catch {}
+        schArc.year = next;
+        renderActiveWorkspace();
+        showToast(`${next}년 탭이 추가되었습니다.`);
+      };
+    }
+    ws.querySelectorAll('[data-arc-ym]').forEach((btn) => {
+      btn.onclick = () => handleArchiveChipClick(btn.dataset.arcYm);
+    });
+    const newBtn = ws.querySelector('#btnArcNewMonth');
+    if (newBtn) {
+      newBtn.onclick = async () => {
+        const ym = await openYearMonthPrompt({
+          title: '새 월 시간표 만들기',
+          message: '현재 편집 중인 시간표를 복제하여 선택한 연·월의 새 시간표를 만듭니다. 공개하기 전까지 홈페이지에는 반영되지 않습니다.',
+          defaultYm: suggestNewYearMonth(),
+          confirmText: '새 월 만들기'
+        });
+        if (ym) cloneIntoActiveEditor(state.workingData, ym);
+      };
+    }
+
+    if (!isArchiveViewMode()) return;
+    const doc = schArc.viewDoc;
+    ws.querySelector('#btnArcBack').onclick = async () => {
+      if (schArc.archiveDirty) {
+        const ok = await openConfirmModal({
+          title: '보관본 미저장 변경사항',
+          message: '보관본에 저장하지 않은 수정 내용이 있습니다. 저장하지 않고 현재 편집본으로 돌아가시겠습니까?',
+          confirmText: '돌아가기',
+          danger: true
+        });
+        if (!ok) return;
+      }
+      exitArchiveView();
+      renderActiveWorkspace();
+    };
+    ws.querySelector('#btnArcCompare').onclick = () => openArchiveCompareModal(doc, state.liveData || {});
+    ws.querySelector('#btnArcClone').onclick = async () => {
+      const ym = await openYearMonthPrompt({
+        title: `${ymLabel(schArc.viewing)} 시간표로 새 월 만들기`,
+        message: '이 보관 시간표를 복제하여 현재 편집기로 불러옵니다. 현재 편집기의 미저장 내용은 대체됩니다.',
+        defaultYm: suggestNewYearMonth(),
+        confirmText: '복제하여 편집기로 불러오기'
+      });
+      if (!ym) return;
+      if (state.isDirty) {
+        const ok = await openConfirmModal({
+          title: '현재 편집본 대체',
+          message: '현재 편집기에 저장하지 않은 변경사항이 있습니다. 보관 시간표로 대체하시겠습니까?',
+          confirmText: '대체하기',
+          danger: true
+        });
+        if (!ok) return;
+      }
+      cloneIntoActiveEditor(doc, ym);
+    };
+    ws.querySelector('#btnArcPng').onclick = async () => {
+      try {
+        showToast(`${ymLabel(schArc.viewing)} 시간표 이미지를 생성하고 있습니다...`);
+        await window.exportDhyanaTimetablePng(doc);
+      } catch (err) {
+        showToast(err?.message || '이미지 생성 중 오류가 발생했습니다.', 'error');
+      }
+    };
+    ws.querySelector('#chkArcUnlock').onchange = async (e) => {
+      if (e.target.checked) {
+        const ok = await openConfirmModal({
+          title: '과거 기록 수정 잠금 해제',
+          message: `${ymLabel(schArc.viewing)} 보관 시간표의 오탈자나 월 메모를 수정할 수 있습니다.\n저장 시 이 월의 보관본에만 반영되며, 홈페이지 공개본(live)은 변경되지 않습니다.`,
+          confirmText: '잠금 해제'
+        });
+        if (!ok) {
+          e.target.checked = false;
+          return;
+        }
+        schArc.unlocked = true;
+      } else {
+        schArc.unlocked = false;
+      }
+      renderActiveWorkspace();
+    };
+    const saveBtn = ws.querySelector('#btnArcSave');
+    if (saveBtn) {
+      saveBtn.onclick = async () => {
+        saveBtn.disabled = true;
+        try {
+          const res = await cmsFetch('/api/admin/schedule-archive-save', {
+            method: 'POST',
+            body: { yearMonth: schArc.viewing, data: doc }
+          });
+          schArc.viewDoc = res.doc || doc;
+          ensureStructuredSchedule(schArc.viewDoc);
+          schArc.items = Array.isArray(res.items) ? res.items : schArc.items;
+          schArc.archiveDirty = false;
+          renderActiveWorkspace();
+          showToast(`${ymLabel(schArc.viewing)} 보관본이 저장되었습니다. (홈페이지 공개본 변경 없음)`);
+        } catch (err) {
+          saveBtn.disabled = false;
+          showToast(err.message, 'error');
+        }
+      };
+    }
+    const delBtn = ws.querySelector('#btnArcDelete');
+    if (delBtn) {
+      delBtn.onclick = async () => {
+        const ok = await openConfirmModal({
+          title: '보관 시간표 삭제',
+          message: `${ymLabel(schArc.viewing)} 보관 시간표를 영구 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.`,
+          confirmText: '영구 삭제',
+          danger: true
+        });
+        if (!ok) return;
+        try {
+          const res = await cmsFetch(`/api/admin/schedule-archive?ym=${encodeURIComponent(schArc.viewing)}`, { method: 'DELETE' });
+          schArc.items = Array.isArray(res.items) ? res.items : schArc.items.filter((x) => x.yearMonth !== schArc.viewing);
+          const label = ymLabel(schArc.viewing);
+          exitArchiveView();
+          renderActiveWorkspace();
+          showToast(`${label} 보관 시간표가 삭제되었습니다.`);
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+    }
+  }
+
+  // ---------- Design Studio ----------
+  function studioApi() {
+    return window.DhyanaTimetableStyles || null;
+  }
+
+  function ensureStudioStyle(sch) {
+    const api = studioApi();
+    if (!api) return null;
+    const key = `${isArchiveViewMode() ? `arc:${schArc.viewing}` : 'editor'}`;
+    if (!schStudio.style || schStudio.styleSourceKey !== key) {
+      schStudio.style = deepClone(api.normalize(sch.exportStyle || api.DEFAULT_STYLE));
+      schStudio.styleSourceKey = key;
+      schStudio.aiResult = null;
+    }
+    return schStudio.style;
+  }
+
+  async function loadStylePresets() {
+    if (schStudio.presetsLoaded) return;
+    schStudio.presetsLoaded = true;
+    try {
+      const res = await cmsFetch('/api/admin/schedule-styles');
+      schStudio.presets = Array.isArray(res.items) ? res.items : [];
+      const listEl = document.getElementById('dsPresetList');
+      if (listEl) listEl.innerHTML = renderPresetListHtml();
+      bindPresetList(document.getElementById('cmsWorkspace'));
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  function renderPresetListHtml() {
+    const api = studioApi();
+    const builtins = api ? api.BUILTIN_PRESETS : [];
+    const row = (p, isBuiltin) => `
+      <div class="cms-ds-preset">
+        <span style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <span style="display:inline-flex;">
+            ${['bg', 'ink', 'accent', 'weekendAccent'].map((k) => `<span style="width:12px;height:12px;background:${escapeHtml(p.style?.colors?.[k] || '#FFFFFF')};border:1px solid #D6D3CB;"></span>`).join('')}
+          </span>
+          <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name)}</strong>
+          ${isBuiltin ? '<span class="cms-hint">기본</span>' : ''}
+        </span>
+        <span class="cms-row-gap">
+          <button type="button" class="cms-tt-mini-btn" data-ds-load="${escapeHtml(p.id)}">불러오기</button>
+          ${isBuiltin ? '' : `<button type="button" class="cms-tt-mini-btn is-del" data-ds-del="${escapeHtml(p.id)}">삭제</button>`}
+        </span>
+      </div>`;
+    return [...builtins.map((p) => row(p, true)), ...schStudio.presets.map((p) => row(p, false))].join('');
+  }
+
+  function bindPresetList(root) {
+    if (!root) return;
+    const api = studioApi();
+    root.querySelectorAll('[data-ds-load]').forEach((btn) => {
+      btn.onclick = () => {
+        const id = btn.dataset.dsLoad;
+        const p = (api?.BUILTIN_PRESETS || []).find((x) => x.id === id) || schStudio.presets.find((x) => x.id === id);
+        if (!p) return;
+        schStudio.style = deepClone(api.normalize(p.style));
+        schStudio.aiResult = null;
+        renderActiveWorkspace();
+        showToast(`"${p.name}" 디자인을 불러왔습니다. [시간표에 디자인 적용]을 눌러 저장 대상에 반영하세요.`);
+      };
+    });
+    root.querySelectorAll('[data-ds-del]').forEach((btn) => {
+      btn.onclick = async () => {
+        const p = schStudio.presets.find((x) => x.id === btn.dataset.dsDel);
+        const ok = await openConfirmModal({ title: '디자인 프리셋 삭제', message: `"${p?.name || ''}" 프리셋을 삭제하시겠습니까?`, confirmText: '삭제', danger: true });
+        if (!ok) return;
+        try {
+          const res = await cmsFetch('/api/admin/schedule-styles', { method: 'POST', body: { op: 'delete', id: btn.dataset.dsDel } });
+          schStudio.presets = Array.isArray(res.items) ? res.items : [];
+          renderActiveWorkspace();
+          showToast('프리셋이 삭제되었습니다.');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+    });
+  }
+
+  function scheduleStudioPreview() {
+    clearTimeout(schStudio.previewTimer);
+    schStudio.previewTimer = setTimeout(renderStudioPreview, 90);
+  }
+
+  async function renderStudioPreview() {
+    const box = document.getElementById('dsPreviewCanvas');
+    const sch = getScheduleDoc();
+    if (!box || !sch || typeof window.renderDhyanaTimetableCanvas !== 'function') return;
+    const seq = ++schStudio.previewSeq;
+    try {
+      const canvas = await window.renderDhyanaTimetableCanvas(sch, schStudio.style);
+      if (seq !== schStudio.previewSeq || !canvas) return;
+      box.innerHTML = '';
+      box.appendChild(canvas);
+      const info = document.getElementById('dsPreviewInfo');
+      if (info) info.textContent = `${Math.round(canvas.width)} × ${Math.round(canvas.height)}px · 2x 레티나 · ${studioApi()?.buildFileName(sch) || ''}`;
+    } catch (err) {
+      box.innerHTML = `<div class="cms-empty">${escapeHtml(err.message || '미리보기를 생성하지 못했습니다.')}</div>`;
+    }
+  }
+
+  // Local Canvas palette extraction fallback (no AI)
+  async function extractPaletteFromImage(dataUrl) {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('이미지를 읽을 수 없습니다.'));
+      el.src = dataUrl;
+    });
+    const size = 72;
+    const cv = document.createElement('canvas');
+    cv.width = size;
+    cv.height = size;
+    const cx = cv.getContext('2d');
+    cx.drawImage(img, 0, 0, size, size);
+    const px = cx.getImageData(0, 0, size, size).data;
+    const buckets = new Map();
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 128) continue;
+      const r = px[i] >> 4;
+      const g = px[i + 1] >> 4;
+      const b = px[i + 2] >> 4;
+      const k = (r << 8) | (g << 4) | b;
+      const e = buckets.get(k) || { n: 0, r: 0, g: 0, b: 0 };
+      e.n++; e.r += px[i]; e.g += px[i + 1]; e.b += px[i + 2];
+      buckets.set(k, e);
+    }
+    const colors = Array.from(buckets.values()).map((e) => {
+      const r = e.r / e.n, g = e.g / e.n, b = e.b / e.n;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      return { n: e.n, r, g, b, lum: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, sat: max === 0 ? 0 : (max - min) / max };
+    }).sort((a, b) => b.n - a.n);
+    const toHex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+    const mix = (c, t, w) => ({ r: c.r + (t.r - c.r) * w, g: c.g + (t.g - c.g) * w, b: c.b + (t.b - c.b) * w });
+    const white = { r: 255, g: 255, b: 255 };
+    const black = { r: 0, g: 0, b: 0 };
+    const bg = colors[0] || { r: 239, g: 236, b: 228, lum: 0.92 };
+    const isDarkBg = bg.lum < 0.45;
+    const contrasty = colors.filter((c) => Math.abs(c.lum - bg.lum) > 0.45);
+    const ink = (isDarkBg ? contrasty.sort((a, b) => b.lum - a.lum)[0] : contrasty.sort((a, b) => a.lum - b.lum)[0]) || (isDarkBg ? white : { r: 40, g: 40, b: 38 });
+    const vivid = colors.filter((c) => c.sat > 0.25 && c.n > 3 && Math.abs(c.lum - bg.lum) > 0.18).sort((a, b) => b.sat * Math.sqrt(b.n) - a.sat * Math.sqrt(a.n));
+    const accent = vivid[0] || { r: 164, g: 113, b: 97 };
+    const accent2 = vivid.find((c) => Math.abs(c.r - accent.r) + Math.abs(c.g - accent.g) + Math.abs(c.b - accent.b) > 90) || { r: 58, g: 107, b: 98 };
+    return {
+      bg: toHex(bg),
+      bgAlt: toHex(mix(bg, isDarkBg ? white : black, 0.06)),
+      ink: toHex(ink),
+      sub: toHex(mix(ink, bg, 0.35)),
+      accent: toHex(accent),
+      line: toHex(mix(accent, bg, 0.35)),
+      cardBg: toHex(mix(bg, isDarkBg ? black : white, 0.45)),
+      weekendAccent: toHex(accent2),
+      aura1: toHex(mix(accent, white, 0.35)),
+      aura2: toHex(mix(accent2, white, 0.35))
+    };
+  }
+
+  async function handleStudioReferenceUpload(file) {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      showToast('JPG, PNG, WEBP 이미지만 첨부할 수 있습니다.', 'error');
+      return;
+    }
+    const api = studioApi();
+    try {
+      const optimized = await optimizeImageFile(file, 1400);
+      const dataUrl = `data:${optimized.mime};base64,${optimized.base64}`;
+      if (optimized.base64.length * 0.75 > 4 * 1024 * 1024) throw new Error('분석용 이미지는 4MB 이하여야 합니다.');
+      schStudio.refUpload = { ...optimized, dataUrl, mediaUrl: '' };
+      schStudio.aiLoading = true;
+      schStudio.aiResult = null;
+      renderActiveWorkspace();
+
+      const hint = document.getElementById('dsAiHint')?.value || '';
+      let res = null;
+      try {
+        res = await cmsFetch('/api/admin/analyze-timetable-style', {
+          method: 'POST',
+          body: { imageBase64: optimized.base64, mimeType: optimized.mime, hint }
+        });
+      } catch (err) {
+        res = { ok: false, fallbackSuggested: true, message: err.message };
+      }
+
+      if (res && res.ok && res.style) {
+        const keepImage = schStudio.style?.bgMode === 'image' ? { bgMode: 'image', bgImageUrl: schStudio.style.bgImageUrl, bgOverlayOpacity: schStudio.style.bgOverlayOpacity } : {};
+        schStudio.style = deepClone(api.normalize({ ...res.style, ...keepImage }));
+        schStudio.aiResult = { mode: 'ai', model: res.model, summary: res.style.analysisSummary || 'AI가 참고 이미지의 색상·질감·서체·레이아웃을 분석해 디자인을 구성했습니다.' };
+      } else {
+        const colors = await extractPaletteFromImage(dataUrl);
+        schStudio.style = deepClone(api.normalize({ ...schStudio.style, colors, name: '참고 이미지 색상 추출' }));
+        schStudio.aiResult = { mode: 'fallback', summary: `${res?.message || 'AI 분석을 사용할 수 없습니다.'} 참고 이미지의 대표 색상 10가지를 브라우저에서 직접 추출해 적용했습니다.` };
+      }
+    } catch (err) {
+      showToast(err.message || '참고 이미지를 처리하지 못했습니다.', 'error');
+    } finally {
+      schStudio.aiLoading = false;
+      renderActiveWorkspace();
+    }
+  }
+
+  function renderStudioHtml(sch, readOnly) {
+    const api = studioApi();
+    if (!api) {
+      return `<div class="cms-panel"><div class="cms-panel-body"><div class="cms-empty">시간표 렌더러(timetable-export.js)를 불러오지 못했습니다.</div></div></div>`;
+    }
+    const st = ensureStudioStyle(sch);
+    const seg = (field, options, current) => `
+      <div class="cms-ds-seg" data-ds-seg="${field}">
+        ${options.map(([v, l]) => `<button type="button" data-v="${v}" class="${current === v ? 'is-active' : ''}">${escapeHtml(l)}</button>`).join('')}
+      </div>`;
+    const COLOR_LABELS = [
+      ['bg', '배경'], ['bgAlt', '보조 배경'], ['ink', '본문 잉크'], ['sub', '보조 글씨'], ['accent', '강조(시간)'],
+      ['line', '구분선'], ['cardBg', '칸·카드'], ['weekendAccent', '주말 강조'], ['aura1', '오라 1'], ['aura2', '오라 2']
+    ];
+    const notes = sch.calendarNotes && typeof sch.calendarNotes === 'object' ? sch.calendarNotes : {};
+    const noteEntries = Object.entries(notes).sort((a, b) => a[0].localeCompare(b[0]));
+    const ai = schStudio.aiResult;
+    const ref = schStudio.refUpload;
+    const isApplied = JSON.stringify(api.normalize(sch.exportStyle || api.DEFAULT_STYLE)) === JSON.stringify(api.normalize(st));
+
+    return `
+      <div class="cms-panel" id="dsPanel">
+        <div class="cms-panel-header">
+          <div>
+            <h2 class="cms-panel-title cms-inline-icon">${icon('sparkle')}<span>4. 시간표 다운로드 디자인 스튜디오</span></h2>
+            <p class="cms-hint" style="margin-top:4px;">참고할 달력·시간표 이미지를 첨부하면 AI가 색상·질감·서체·레이아웃을 분석합니다. 적용한 디자인은 관리자·홈페이지 시간표 다운로드에 동일하게 사용됩니다.</p>
+          </div>
+          <div class="cms-row-gap" style="flex-wrap:wrap;">
+            <span class="cms-hint">${isApplied ? '현재 적용된 디자인' : '미적용 변경 있음'} · <strong>${escapeHtml(st.name)}</strong></span>
+            <button type="button" id="dsToggle" class="cms-btn cms-btn-outline cms-btn-sm">${icon(schStudio.open ? 'up' : 'down')}<span>${schStudio.open ? '스튜디오 닫기' : '스튜디오 열기'}</span></button>
+          </div>
+        </div>
+        ${
+          !schStudio.open
+            ? ''
+            : `
+        <div class="cms-panel-body">
+          <div class="cms-ds-layout">
+            <div class="cms-ds-controls">
+              <div class="cms-ds-group">
+                <div class="cms-ds-group-title">참고 이미지 · AI 디자인 분석</div>
+                <input type="text" id="dsAiHint" class="cms-input" placeholder="요청 메모 (선택) 예: 따뜻한 베이지 톤, 미니멀하게" />
+                <label class="cms-btn cms-btn-outline cms-btn-sm" style="justify-content:center;cursor:pointer;">
+                  ${icon('upload')}<span>${ref ? '다른 참고 이미지 첨부' : '달력·시간표 참고 이미지 첨부'}</span>
+                  <input type="file" id="dsRefFile" accept="image/jpeg,image/png,image/webp" hidden />
+                </label>
+                ${schStudio.aiLoading ? `<div class="cms-ds-loading"><span class="cms-ds-spinner"></span><span>AI가 참고 이미지 디자인을 분석하고 있습니다…</span></div>` : ''}
+                ${
+                  ai
+                    ? `<div class="cms-ds-ai ${ai.mode === 'fallback' ? 'is-fallback' : ''}"><span class="cms-ds-ai-badge">${ai.mode === 'ai' ? 'AI 분석' : '색상 추출'}</span>${escapeHtml(ai.summary)}</div>`
+                    : ''
+                }
+                ${
+                  ref
+                    ? `<div style="display:flex;gap:10px;align-items:center;">
+                        <img src="${ref.dataUrl}" alt="참고 이미지" style="width:64px;height:64px;object-fit:cover;border:1px solid #DDDAD2;" />
+                        <button type="button" id="dsUseAsBg" class="cms-btn cms-btn-outline cms-btn-sm">${icon('layers')}<span>이 이미지를 배경 스킨으로 사용</span></button>
+                      </div>`
+                    : ''
+                }
+              </div>
+
+              <div class="cms-ds-group">
+                <div class="cms-ds-group-title">레이아웃</div>
+                ${seg('layout', [['editorial', '에디토리얼 주간형'], ['grid', '모던 그리드 표형'], ['monthly-calendar', '월간 달력형']], st.layout)}
+                ${
+                  st.layout === 'monthly-calendar'
+                    ? `<div style="display:flex;align-items:center;gap:8px;"><span class="cms-hint">주 시작</span>${seg('weekStart', [['sun', '일요일'], ['mon', '월요일']], st.weekStart)}</div>
+                       <p class="cms-hint" style="margin:0;">${isValidYm(sch.yearMonth) ? `${escapeHtml(ymLabel(sch.yearMonth))} 실제 달력으로 생성됩니다.` : '적용 연·월이 지정되지 않아 2027년 1월 기준으로 생성됩니다. 1번 섹션에서 연도를 선택해 주세요.'}</p>`
+                    : ''
+                }
+              </div>
+
+              ${
+                st.layout === 'monthly-calendar'
+                  ? `
+              <div class="cms-ds-group">
+                <div class="cms-ds-group-title">날짜별 메모 · 휴강 안내 (calendarNotes)</div>
+                <p class="cms-hint" style="margin:0;">"휴강·휴무·휴관"이 포함되면 해당 날짜의 수업이 숨겨지고 강조 표시됩니다.</p>
+                <div id="dsNotesList" style="display:flex;flex-direction:column;gap:6px;">
+                  ${noteEntries.map(([d, t], i) => `
+                    <div class="cms-ds-notes-row">
+                      <input type="date" class="cms-input cms-tabular" data-note-date="${i}" value="${escapeHtml(d)}" ${readOnly ? 'disabled' : ''} />
+                      <input type="text" class="cms-input" data-note-text="${i}" value="${escapeHtml(t)}" maxlength="40" placeholder="예: 신정 휴강" ${readOnly ? 'disabled' : ''} />
+                      <button type="button" class="cms-tt-mini-btn is-del" data-note-del="${escapeHtml(d)}" ${readOnly ? 'disabled' : ''}>삭제</button>
+                    </div>`).join('') || '<p class="cms-hint" style="margin:0;">등록된 날짜 메모가 없습니다.</p>'}
+                </div>
+                <button type="button" id="dsNoteAdd" class="cms-btn cms-btn-outline cms-btn-sm" ${readOnly ? 'disabled' : ''}>${icon('plus')}<span>날짜 메모 추가</span></button>
+              </div>`
+                  : ''
+              }
+
+              <div class="cms-ds-group">
+                <div class="cms-ds-group-title">배경 질감</div>
+                ${seg('bgMode', [['solid', '단색'], ['hanji', '한지'], ['linen', '린넨'], ['gradient', '그라데이션'], ['image', '이미지']], st.bgMode)}
+                ${
+                  st.bgMode === 'image'
+                    ? `<div class="cms-field" style="margin:0;">
+                        <label class="cms-label">배경 이미지 URL</label>
+                        <div class="cms-row-gap">
+                          <input type="text" id="dsBgUrl" class="cms-input" value="${escapeHtml(st.bgImageUrl)}" placeholder="/api/media-file/... 또는 https://" />
+                          <button type="button" id="dsPickBg" class="cms-btn cms-btn-outline cms-btn-sm">${icon('folder')}<span>미디어</span></button>
+                        </div>
+                      </div>
+                      <div class="cms-field" style="margin:0;">
+                        <label class="cms-label" for="dsOverlay">가독성 오버레이 <span id="dsOverlayVal" class="cms-tabular">${Math.round(st.bgOverlayOpacity * 100)}%</span></label>
+                        <input type="range" id="dsOverlay" min="0" max="0.85" step="0.01" value="${st.bgOverlayOpacity}" style="width:100%;" />
+                      </div>`
+                    : ''
+                }
+              </div>
+
+              <div class="cms-ds-group">
+                <div class="cms-ds-group-title">컬러 팔레트</div>
+                <div class="cms-ds-colors">
+                  ${COLOR_LABELS.map(([k, l]) => `
+                    <label class="cms-ds-color">
+                      <input type="color" data-ds-color="${k}" value="${escapeHtml(st.colors[k])}" />
+                      <span>${escapeHtml(l)}</span>
+                      <span class="cms-mono cms-hint" data-ds-color-hex="${k}">${escapeHtml(st.colors[k])}</span>
+                    </label>`).join('')}
+                </div>
+              </div>
+
+              <div class="cms-ds-group">
+                <div class="cms-ds-group-title">서체 · 헤더</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;">
+                  <span class="cms-hint">제목</span>${seg('headerFont', [['serif', '명조'], ['sans', '고딕']], st.typography.headerFont)}
+                  <span class="cms-hint">본문</span>${seg('bodyFont', [['sans', '고딕'], ['serif', '명조']], st.typography.bodyFont)}
+                  <span class="cms-hint">정렬</span>${seg('headerAlign', [['left', '왼쪽'], ['center', '가운데']], st.typography.headerAlign)}
+                </div>
+                <label class="cms-toggle">
+                  <input type="checkbox" id="dsShowYear" ${st.showYearInHeader ? 'checked' : ''} />
+                  <span class="cms-toggle-track"></span>
+                  <span>헤더에 연도 표시</span>
+                </label>
+                <div class="cms-field" style="margin:0;"><label class="cms-label" for="dsSubtitle">헤더 부제</label><input type="text" id="dsSubtitle" class="cms-input" maxlength="60" value="${escapeHtml(st.headerSubtitle)}" /></div>
+                <div class="cms-field" style="margin:0;"><label class="cms-label" for="dsQuote">중앙 문구</label><input type="text" id="dsQuote" class="cms-input" maxlength="120" value="${escapeHtml(st.centerQuote)}" /></div>
+                <div class="cms-field" style="margin:0;"><label class="cms-label" for="dsFooter">하단 안내 문구</label><input type="text" id="dsFooter" class="cms-input" maxlength="160" value="${escapeHtml(st.footerNote)}" /></div>
+                <div class="cms-field" style="margin:0;"><label class="cms-label" for="dsName">디자인 이름</label><input type="text" id="dsName" class="cms-input" maxlength="60" value="${escapeHtml(st.name)}" /></div>
+              </div>
+
+              <div class="cms-ds-group">
+                <div class="cms-ds-group-title">디자인 프리셋</div>
+                <div id="dsPresetList" class="cms-ds-preset-list">${renderPresetListHtml()}</div>
+                <button type="button" id="dsPresetSave" class="cms-btn cms-btn-outline cms-btn-sm">${icon('plus')}<span>현재 디자인을 프리셋으로 저장</span></button>
+              </div>
+
+              <div class="cms-ds-group">
+                <div class="cms-ds-group-title">JSON</div>
+                <div class="cms-row-gap" style="flex-wrap:wrap;">
+                  <button type="button" id="dsJsonToggle" class="cms-btn cms-btn-outline cms-btn-sm">${icon('hash')}<span>${schStudio.showJson ? 'JSON 편집 닫기' : 'JSON 보기 · 편집'}</span></button>
+                  <button type="button" id="dsJsonCopy" class="cms-btn cms-btn-outline cms-btn-sm">${icon('copy')}<span>JSON 복사</span></button>
+                </div>
+                ${
+                  schStudio.showJson
+                    ? `<textarea id="dsJsonText" class="cms-textarea cms-mono" rows="14" style="font-size:11.5px;">${escapeHtml(JSON.stringify(st, null, 2))}</textarea>
+                       <button type="button" id="dsJsonApply" class="cms-btn cms-btn-outline cms-btn-sm">${icon('check')}<span>JSON 가져오기 · 적용</span></button>`
+                    : ''
+                }
+              </div>
+            </div>
+
+            <div class="cms-ds-preview">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <strong style="font-size:13px;">실시간 미리보기</strong>
+                <div class="cms-row-gap" style="flex-wrap:wrap;">
+                  <button type="button" id="dsTestDownload" class="cms-btn cms-btn-outline cms-btn-sm">${icon('download')}<span>이 디자인으로 테스트 다운로드</span></button>
+                  <button type="button" id="dsApply" class="cms-btn cms-btn-primary cms-btn-sm" ${readOnly ? 'disabled title="보관본 수정 잠금을 해제해야 적용할 수 있습니다"' : ''}>${icon('check')}<span>시간표에 디자인 적용</span></button>
+                </div>
+              </div>
+              <div id="dsPreviewCanvas"><div class="cms-skeleton" style="height:420px;"></div></div>
+              <p id="dsPreviewInfo" class="cms-hint" style="margin:0;"></p>
+            </div>
+          </div>
+        </div>`
+        }
+      </div>
+    `;
+  }
+
+  function bindStudioControls(ws, sch, readOnly) {
+    const toggle = ws.querySelector('#dsToggle');
+    if (toggle) {
+      toggle.onclick = () => {
+        schStudio.open = !schStudio.open;
+        renderActiveWorkspace();
+      };
+    }
+    if (!schStudio.open || !studioApi()) return;
+    const api = studioApi();
+    const st = schStudio.style;
+    loadStylePresets();
+
+    const refInput = ws.querySelector('#dsRefFile');
+    if (refInput) refInput.onchange = (e) => handleStudioReferenceUpload(e.target.files?.[0]);
+
+    const useBg = ws.querySelector('#dsUseAsBg');
+    if (useBg) {
+      useBg.onclick = async () => {
+        const ref = schStudio.refUpload;
+        if (!ref) return;
+        useBg.disabled = true;
+        try {
+          if (!ref.mediaUrl) {
+            showToast('배경 이미지를 미디어 라이브러리에 업로드하고 있습니다...');
+            const res = await cmsFetch('/api/admin/media', {
+              method: 'POST',
+              body: { name: ref.name, mime: ref.mime, width: ref.width, height: ref.height, base64: ref.base64 }
+            });
+            ref.mediaUrl = res.media?.url || '';
+            state.mediaCache = null;
+          }
+          if (!ref.mediaUrl) throw new Error('배경 이미지 업로드에 실패했습니다.');
+          st.bgMode = 'image';
+          st.bgImageUrl = ref.mediaUrl;
+          if (!(st.bgOverlayOpacity > 0)) st.bgOverlayOpacity = 0.55;
+          renderActiveWorkspace();
+          showToast('참고 이미지를 배경 스킨으로 설정했습니다. 오버레이로 가독성을 조절해 주세요.');
+        } catch (err) {
+          useBg.disabled = false;
+          showToast(err.message, 'error');
+        }
+      };
+    }
+
+    ws.querySelectorAll('[data-ds-seg]').forEach((group) => {
+      const field = group.dataset.dsSeg;
+      group.querySelectorAll('button').forEach((btn) => {
+        btn.onclick = () => {
+          const v = btn.dataset.v;
+          if (['headerFont', 'bodyFont', 'headerAlign'].includes(field)) st.typography[field] = v;
+          else st[field] = v;
+          renderActiveWorkspace();
+        };
+      });
+    });
+
+    ws.querySelectorAll('[data-ds-color]').forEach((inp) => {
+      inp.oninput = () => {
+        const k = inp.dataset.dsColor;
+        st.colors[k] = inp.value.toUpperCase();
+        const hexEl = ws.querySelector(`[data-ds-color-hex="${k}"]`);
+        if (hexEl) hexEl.textContent = st.colors[k];
+        scheduleStudioPreview();
+      };
+    });
+
+    const bindText = (id, setter) => {
+      const el = ws.querySelector(id);
+      if (el) el.oninput = () => { setter(el.value); scheduleStudioPreview(); };
+    };
+    bindText('#dsSubtitle', (v) => { st.headerSubtitle = v; });
+    bindText('#dsQuote', (v) => { st.centerQuote = v; });
+    bindText('#dsFooter', (v) => { st.footerNote = v; });
+    bindText('#dsName', (v) => { st.name = v; });
+    bindText('#dsBgUrl', (v) => { st.bgImageUrl = v.trim(); });
+    const showYear = ws.querySelector('#dsShowYear');
+    if (showYear) showYear.onchange = () => { st.showYearInHeader = showYear.checked; scheduleStudioPreview(); };
+    const overlay = ws.querySelector('#dsOverlay');
+    if (overlay) {
+      overlay.oninput = () => {
+        st.bgOverlayOpacity = Number(overlay.value);
+        const v = ws.querySelector('#dsOverlayVal');
+        if (v) v.textContent = `${Math.round(st.bgOverlayOpacity * 100)}%`;
+        scheduleStudioPreview();
+      };
+    }
+    const pickBg = ws.querySelector('#dsPickBg');
+    if (pickBg) {
+      pickBg.onclick = () => openMediaPicker({
+        onSelect: (url) => {
+          st.bgImageUrl = url;
+          renderActiveWorkspace();
+        }
+      });
+    }
+
+    // calendarNotes editor (writes to the displayed schedule doc)
+    const ensureNotes = () => {
+      if (!sch.calendarNotes || typeof sch.calendarNotes !== 'object' || Array.isArray(sch.calendarNotes)) sch.calendarNotes = {};
+      return sch.calendarNotes;
+    };
+    const noteAdd = ws.querySelector('#dsNoteAdd');
+    if (noteAdd) {
+      noteAdd.onclick = () => {
+        const notes = ensureNotes();
+        const base = isValidYm(sch.yearMonth) ? sch.yearMonth : '2027-01';
+        let day = 1;
+        while (notes[`${base}-${String(day).padStart(2, '0')}`] !== undefined && day < 28) day++;
+        notes[`${base}-${String(day).padStart(2, '0')}`] = day === 1 && base.endsWith('-01') ? '신정 휴강' : '휴강';
+        markScheduleChanged();
+        renderActiveWorkspace();
+      };
+    }
+    const entries = () => Object.entries(ensureNotes()).sort((a, b) => a[0].localeCompare(b[0]));
+    ws.querySelectorAll('[data-note-date]').forEach((inp) => {
+      inp.onchange = () => {
+        const list = entries();
+        const idx = Number(inp.dataset.noteDate);
+        const [oldDate, text] = list[idx] || [];
+        if (!oldDate || !/^\d{4}-\d{2}-\d{2}$/.test(inp.value)) return;
+        const notes = ensureNotes();
+        delete notes[oldDate];
+        notes[inp.value] = text;
+        markScheduleChanged();
+        renderActiveWorkspace();
+      };
+    });
+    ws.querySelectorAll('[data-note-text]').forEach((inp) => {
+      inp.oninput = () => {
+        const [date] = entries()[Number(inp.dataset.noteText)] || [];
+        if (!date) return;
+        ensureNotes()[date] = inp.value.slice(0, 40);
+        markScheduleChanged();
+        scheduleStudioPreview();
+      };
+    });
+    ws.querySelectorAll('[data-note-del]').forEach((btn) => {
+      btn.onclick = () => {
+        delete ensureNotes()[btn.dataset.noteDel];
+        markScheduleChanged();
+        renderActiveWorkspace();
+      };
+    });
+
+    bindPresetList(ws);
+    const presetSave = ws.querySelector('#dsPresetSave');
+    if (presetSave) {
+      presetSave.onclick = async () => {
+        presetSave.disabled = true;
+        try {
+          const res = await cmsFetch('/api/admin/schedule-styles', {
+            method: 'POST',
+            body: { name: st.name || '맞춤 디자인', style: st }
+          });
+          schStudio.presets = Array.isArray(res.items) ? res.items : schStudio.presets;
+          renderActiveWorkspace();
+          showToast(`"${st.name}" 프리셋이 저장되었습니다.`);
+        } catch (err) {
+          presetSave.disabled = false;
+          showToast(err.message, 'error');
+        }
+      };
+    }
+
+    ws.querySelector('#dsJsonToggle').onclick = () => {
+      schStudio.showJson = !schStudio.showJson;
+      renderActiveWorkspace();
+    };
+    ws.querySelector('#dsJsonCopy').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(st, null, 2));
+        showToast('디자인 JSON이 클립보드에 복사되었습니다.');
+      } catch {
+        showToast('클립보드 복사에 실패했습니다. JSON 편집 창에서 직접 복사해 주세요.', 'error');
+      }
+    };
+    const jsonApply = ws.querySelector('#dsJsonApply');
+    if (jsonApply) {
+      jsonApply.onclick = () => {
+        try {
+          const parsed = JSON.parse(ws.querySelector('#dsJsonText').value);
+          schStudio.style = deepClone(api.normalize(parsed));
+          renderActiveWorkspace();
+          showToast('JSON 디자인을 불러왔습니다.');
+        } catch {
+          showToast('올바른 JSON 형식이 아닙니다.', 'error');
+        }
+      };
+    }
+
+    ws.querySelector('#dsTestDownload').onclick = async () => {
+      try {
+        showToast('선택한 디자인으로 시간표 이미지를 생성하고 있습니다...');
+        await window.exportDhyanaTimetablePng(sch, st);
+      } catch (err) {
+        showToast(err?.message || '이미지 생성 중 오류가 발생했습니다.', 'error');
+      }
+    };
+    ws.querySelector('#dsApply').onclick = () => {
+      if (readOnly) return;
+      sch.exportStyle = deepClone(api.normalize(st));
+      markScheduleChanged();
+      renderActiveWorkspace();
+      showToast(
+        isArchiveViewMode()
+          ? '보관본에 디자인을 적용했습니다. [보관본 저장]을 눌러 저장하세요.'
+          : '시간표에 디자인을 적용했습니다. [공개하기] 후 홈페이지 다운로드에도 반영됩니다.'
+      );
+    };
+
+    scheduleStudioPreview();
+  }
+
+  function renderScheduleModule(ws) {
+    const sch = getScheduleDoc();
+    ensureStructuredSchedule(sch);
+    const readOnly = isScheduleReadOnly();
+    const inArchive = isArchiveViewMode();
+    if (!schArc.loaded && !schArc.loading) {
+      loadScheduleArchives().then(() => {
+        if (state.activeModuleId === 'schedule') renderActiveWorkspace();
+      });
+    }
+
+    const curYm = isValidYm(sch.yearMonth) ? ymParts(sch.yearMonth) : null;
+    const yearOptions = new Set();
+    for (let y = ARCHIVE_BASE_YEAR; y <= Math.max(ARCHIVE_BASE_YEAR + 5, ...getArchiveYears()); y++) yearOptions.add(y);
+    getArchiveYears().forEach((y) => yearOptions.add(y));
+    if (curYm) yearOptions.add(curYm.year);
+    const yearList = Array.from(yearOptions).sort((a, b) => a - b);
+    const curMonthNum = curYm ? curYm.month : Number(String(sch.monthLabel || '').match(/\d+/)?.[0] || 12);
 
     const matrixBlocksHtml = sch.weekdayMatrix
       .map((block, bIdx) => {
@@ -4482,19 +5711,19 @@
                   </button>
                 `;
               }
-              const cat = cell.category || 'hatha';
+              const cat = ['mysore', 'hatha', 'ashtanga', 'alignment', 'weekend'].includes(cell.category) ? cell.category : 'hatha';
               const showTime = row.showExactTime && cell.time;
               return `
-                <button type="button" class="cms-tt-cell ${cat === 'mysore' ? 'is-mysore' : ''}" data-tt-cell="${bIdx}:${rIdx}:${day.key}" title="클릭하여 수업 수정">
+                <button type="button" class="cms-tt-cell" data-cat="${cat}" data-tt-cell="${bIdx}:${rIdx}:${day.key}" title="클릭하여 수업 수정">
                   <div class="cms-tt-cell-title">
-                    <span class="cms-tt-dot ${escapeHtml(cat)}"></span>
+                    <span class="cms-tt-dot ${cat}"></span>
                     <span>${escapeHtml(cell.title)}</span>
                     ${cell.badge ? `<span class="cms-tt-badge">${escapeHtml(cell.badge)}</span>` : ''}
                   </div>
                   ${
                     showTime || cell.meta
                       ? `<div class="cms-tt-cell-meta">
-                          ${showTime ? `<strong style="color:#EDEDED;">${escapeHtml(cell.time)}</strong>` : ''}
+                          ${showTime ? `<strong class="cms-tt-cell-time cms-tabular">${escapeHtml(cell.time)}</strong>` : ''}
                           ${cell.meta ? `<span>${escapeHtml(cell.meta)}</span>` : ''}
                         </div>`
                       : ''
@@ -4524,7 +5753,7 @@
             <span>${escapeHtml(block.periodLabel || block.period)}</span>
             <button type="button" class="cms-tt-mini-btn" data-tt-add-row="${bIdx}">+ ${isPm ? 'PM' : 'AM'} 시간대 행 추가</button>
           </div>
-          ${rowsHtml || `<div style="padding:18px;text-align:center;font-size:12.5px;color:#A3A3A3;">등록된 시간대가 없습니다. 우측 상단 버튼으로 행을 추가해 주세요.</div>`}
+          ${rowsHtml || `<div class="cms-tt-empty-row">등록된 시간대가 없습니다. 우측 상단 버튼으로 행을 추가해 주세요.</div>`}
         `;
       })
       .join('');
@@ -4538,11 +5767,12 @@
           <div class="cms-tt-wk-item">
             <div style="min-width:0;">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <strong class="cms-tabular" style="font-size:14px;color:#EDEDED;">${escapeHtml(s.time || '')}</strong>
-                <strong style="font-size:14px;color:#FFFFFF;">${escapeHtml(s.title || '')}</strong>
+                <span class="cms-tt-dot weekend"></span>
+                <strong class="cms-tabular cms-tt-wk-time">${escapeHtml(s.time || '')}</strong>
+                <strong class="cms-tt-wk-title">${escapeHtml(s.title || '')}</strong>
                 ${s.badge ? `<span class="cms-tt-badge">${escapeHtml(s.badge)}</span>` : ''}
               </div>
-              ${s.meta ? `<p style="margin:4px 0 0;font-size:12px;color:#C2C2C2;">${escapeHtml(s.meta)}</p>` : ''}
+              ${s.meta ? `<p class="cms-tt-wk-meta">${escapeHtml(s.meta)}</p>` : ''}
             </div>
             <div class="cms-row-gap">
               <button type="button" class="cms-tt-mini-btn" data-tt-wk-edit="${dIdx}:${sIdx}">수정</button>
@@ -4557,29 +5787,35 @@
           <div class="cms-tt-wk-box">
             <div class="cms-tt-wk-head">
               <div style="display:flex;align-items:baseline;gap:8px;">
-                <strong style="font-size:15px;color:#FFFFFF;">${escapeHtml(day.fullKr || day.kr)}</strong>
-                <span style="font-size:10.5px;letter-spacing:0.18em;color:#C2C2C2;">${escapeHtml(day.key)}</span>
+                <strong class="cms-tt-wk-day">${escapeHtml(day.fullKr || day.kr)}</strong>
+                <span class="cms-tt-wk-en">${escapeHtml(day.key)}</span>
               </div>
               <button type="button" class="cms-tt-mini-btn" data-tt-wk-add="${dIdx}">+ ${escapeHtml(day.kr)}요일 수업 추가</button>
             </div>
-            <div style="padding:14px;display:flex;flex-direction:column;gap:10px;">
-              ${itemsHtml || `<p style="margin:0;padding:14px 0;text-align:center;font-size:12.5px;color:#A3A3A3;">등록된 주말 수업이 없습니다.</p>`}
+            <div class="cms-tt-wk-body">
+              ${itemsHtml || `<p class="cms-tt-wk-empty">등록된 주말 수업이 없습니다.</p>`}
             </div>
           </div>
         `;
       })
       .join('');
 
+    const dis = readOnly ? 'disabled' : '';
+
     ws.innerHTML = `
-      ${renderDraftBannerHtml()}
+      ${inArchive ? '' : renderDraftBannerHtml()}
       <div class="cms-stack">
-        <!-- 1. Monthly Meta Settings -->
+        ${renderArchivePanelHtml()}
+        ${renderArchiveBannerHtml()}
+
+        <div class="cms-stack ${readOnly ? 'cms-tt-readonly' : ''}" id="schEditorStack">
+        <!-- 1. Year/Month & Hours -->
         <div class="cms-panel">
           <div class="cms-panel-header">
-            <h2 class="cms-panel-title cms-inline-icon">${icon('schedule')}<span>1. 적용 월 및 운영시간 설정</span></h2>
+            <h2 class="cms-panel-title cms-inline-icon">${icon('schedule')}<span>1. 적용 연·월 및 운영시간 설정${inArchive ? ` <span class="cms-hint">(보관본 · ${escapeHtml(ymLabel(schArc.viewing))})</span>` : ''}</span></h2>
             <div class="cms-row-gap" style="flex-wrap:wrap;">
               <label class="cms-toggle" style="margin-right:6px;">
-                <input type="checkbox" id="schVisibleChk" ${sch.visible !== false ? 'checked' : ''} />
+                <input type="checkbox" id="schVisibleChk" ${sch.visible !== false ? 'checked' : ''} ${dis} />
                 <span class="cms-toggle-track"></span>
                 <span>시간표 공개</span>
               </label>
@@ -4589,28 +5825,46 @@
           <div class="cms-panel-body">
             <div class="cms-grid-4">
               <div class="cms-field">
+                <label class="cms-label" for="schYearSelect">적용 연도</label>
+                <select id="schYearSelect" class="cms-select" ${dis || (inArchive ? 'disabled' : '')}>
+                  ${curYm ? '' : '<option value="" selected>연도 미지정 (기존 방식)</option>'}
+                  ${yearList.map((y) => `<option value="${y}" ${curYm && curYm.year === y ? 'selected' : ''}>${y}년</option>`).join('')}
+                </select>
+              </div>
+              <div class="cms-field">
                 <label class="cms-label" for="schMonthSelect">적용 월</label>
-                <select id="schMonthSelect" class="cms-select">
-                  ${months.map((m) => `<option value="${m}" ${sch.monthLabel === m ? 'selected' : ''}>${m}</option>`).join('')}
+                <select id="schMonthSelect" class="cms-select" ${dis || (inArchive ? 'disabled' : '')}>
+                  ${MONTH_NUMS.map((m) => `<option value="${m}" ${curMonthNum === m ? 'selected' : ''}>${m}월</option>`).join('')}
                 </select>
               </div>
               <div class="cms-field">
                 <label class="cms-label" for="schHoursWd">평일 운영시간</label>
-                <input type="text" id="schHoursWd" value="${escapeHtml(sch.hoursWeekday || '')}" placeholder="평일 05:00–22:00" class="cms-input cms-tabular" />
+                <input type="text" id="schHoursWd" value="${escapeHtml(sch.hoursWeekday || '')}" placeholder="평일 05:00–22:00" class="cms-input cms-tabular" ${dis} />
               </div>
               <div class="cms-field">
                 <label class="cms-label" for="schHoursWe">주말 운영시간</label>
-                <input type="text" id="schHoursWe" value="${escapeHtml(sch.hoursWeekend || '')}" placeholder="토·일 06:00–11:00" class="cms-input cms-tabular" />
-              </div>
-              <div class="cms-field">
-                <label class="cms-label" for="schHoursNote">보조 안내 문구</label>
-                <input type="text" id="schHoursNote" value="${escapeHtml(sch.hoursNote || '')}" placeholder="(일 19:00 주말요가)" class="cms-input" />
+                <input type="text" id="schHoursWe" value="${escapeHtml(sch.hoursWeekend || '')}" placeholder="토·일 06:00–11:00" class="cms-input cms-tabular" ${dis} />
               </div>
             </div>
+            <div class="cms-grid-2" style="margin-top:12px;">
+              <div class="cms-field">
+                <label class="cms-label" for="schHoursNote">보조 안내 문구</label>
+                <input type="text" id="schHoursNote" value="${escapeHtml(sch.hoursNote || '')}" placeholder="(일 19:00 주말요가)" class="cms-input" ${dis} />
+              </div>
+              <div class="cms-field">
+                <label class="cms-label" for="schMemo">월 메모 (관리자 전용 · 선택)</label>
+                <input type="text" id="schMemo" value="${escapeHtml(sch.memo || '')}" maxlength="300" placeholder="예: 1월 신정 휴강, 새벽 하타 신설" class="cms-input" ${dis} />
+              </div>
+            </div>
+            ${
+              !inArchive && !curYm
+                ? `<p class="cms-hint" style="margin:10px 0 0;">적용 연도를 지정하면 공개할 때마다 해당 연·월 시간표가 보관함에 영구 저장됩니다.</p>`
+                : ''
+            }
           </div>
         </div>
 
-        <!-- 2. Weekday Charcoal Matrix Editor -->
+        <!-- 2. Weekday Light Studio Matrix Editor -->
         <div class="cms-panel">
           <div class="cms-panel-header">
             <div>
@@ -4618,8 +5872,8 @@
               <p class="cms-hint" style="margin-top:4px;">각 요일 칸을 클릭하면 수업명·시간·배지·카테고리를 바로 수정하거나 비울 수 있습니다. 모바일 화면에도 자동 반영됩니다.</p>
             </div>
             <div class="cms-row-gap">
-              <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-tt-add-row="0">${icon('plus')}<span>AM 행 추가</span></button>
-              <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-tt-add-row="1">${icon('plus')}<span>PM 행 추가</span></button>
+              <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-tt-add-row="0" ${dis}>${icon('plus')}<span>AM 행 추가</span></button>
+              <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-tt-add-row="1" ${dis}>${icon('plus')}<span>PM 행 추가</span></button>
             </div>
           </div>
           <div class="cms-panel-body" style="padding:16px;">
@@ -4649,19 +5903,18 @@
             </div>
           </div>
         </div>
+        </div>
+
+        ${renderStudioHtml(sch, readOnly)}
       </div>
     `;
 
     const discardBtn = ws.querySelector('[data-action="discard-draft"]');
     if (discardBtn) discardBtn.onclick = handleDiscardDraft;
 
-    ws.querySelector('#schVisibleChk').onchange = (e) => { sch.visible = e.target.checked; markDirty(); };
-    ws.querySelector('#schMonthSelect').onchange = (e) => { sch.monthLabel = e.target.value; markDirty(); };
-    ws.querySelector('#schHoursWd').oninput = (e) => { sch.hoursWeekday = e.target.value; markDirty(); };
-    ws.querySelector('#schHoursWe').oninput = (e) => { sch.hoursWeekend = e.target.value; markDirty(); };
-    ws.querySelector('#schHoursNote').oninput = (e) => { sch.hoursNote = e.target.value; markDirty(); };
+    bindArchiveControls(ws);
+    bindStudioControls(ws, sch, readOnly);
 
-    // Editorial Paper-Style Timetable PNG Export (Shared Generator)
     ws.querySelector('#btnSchExportImage').onclick = async () => {
       try {
         showToast('고해상도 시간표 이미지를 생성하고 있습니다...');
@@ -4670,11 +5923,37 @@
         } else {
           await exportEditorialTimetableImage(sch);
         }
-        showToast(`${sch.monthLabel || '정규'} 시간표 이미지(.png)가 다운로드되었습니다.`);
+        showToast(`${isValidYm(sch.yearMonth) ? ymLabel(sch.yearMonth) : sch.monthLabel || '정규'} 시간표 이미지(.png)가 다운로드되었습니다.`);
       } catch (err) {
         showToast(err?.message || '이미지 생성 중 오류가 발생했습니다.', 'error');
       }
     };
+
+    if (readOnly) return;
+
+    ws.querySelector('#schVisibleChk').onchange = (e) => { sch.visible = e.target.checked; markScheduleChanged(); };
+    const yearSel = ws.querySelector('#schYearSelect');
+    const monthSel = ws.querySelector('#schMonthSelect');
+    const syncYm = () => {
+      const m = Number(monthSel.value);
+      sch.monthLabel = `${m}월`;
+      if (yearSel.value) {
+        sch.yearMonth = makeYm(Number(yearSel.value), m);
+        schArc.year = Number(yearSel.value);
+      } else {
+        delete sch.yearMonth;
+      }
+      markScheduleChanged();
+      renderActiveWorkspace();
+    };
+    if (!inArchive) {
+      yearSel.onchange = syncYm;
+      monthSel.onchange = syncYm;
+    }
+    ws.querySelector('#schHoursWd').oninput = (e) => { sch.hoursWeekday = e.target.value; markScheduleChanged(); };
+    ws.querySelector('#schHoursWe').oninput = (e) => { sch.hoursWeekend = e.target.value; markScheduleChanged(); };
+    ws.querySelector('#schHoursNote').oninput = (e) => { sch.hoursNote = e.target.value; markScheduleChanged(); };
+    ws.querySelector('#schMemo').oninput = (e) => { sch.memo = e.target.value.slice(0, 300); markScheduleChanged(); };
 
     // Weekday cell click -> Edit Drawer
     ws.querySelectorAll('[data-tt-cell]').forEach((btn) => {
@@ -4697,7 +5976,7 @@
           showExactTime: block.period === 'PM',
           cells: { MON: null, TUE: null, WED: null, THU: null, FRI: null }
         });
-        markDirty();
+        markScheduleChanged();
         renderScheduleModule(ws);
         openScheduleRowDrawer(bIdx, block.rows.length - 1);
       };
@@ -4724,7 +6003,7 @@
         });
         if (!ok) return;
         sch.weekdayMatrix[bIdx].rows.splice(rIdx, 1);
-        markDirty();
+        markScheduleChanged();
         renderScheduleModule(ws);
       };
     });
@@ -4749,7 +6028,7 @@
         });
         if (!ok) return;
         sch.weekendSchedule[dIdx].sessions.splice(sIdx, 1);
-        markDirty();
+        markScheduleChanged();
         renderScheduleModule(ws);
       };
     });
@@ -5107,7 +6386,8 @@
   }
 
   function openScheduleCellDrawer(bIdx, rIdx, dayKey) {
-    const sch = state.workingData;
+    const sch = getScheduleDoc();
+    if (isScheduleReadOnly()) return;
     const row = sch.weekdayMatrix?.[bIdx]?.rows?.[rIdx];
     if (!row) return;
     row.cells = row.cells || {};
@@ -5172,7 +6452,7 @@
       clearBtn.onclick = () => {
         row.cells[dayKey] = null;
         close();
-        markDirty();
+        markScheduleChanged();
         renderActiveWorkspace();
       };
     }
@@ -5196,13 +6476,14 @@
       };
       if (!row.cells[dayKey].badge) delete row.cells[dayKey].badge;
       close();
-      markDirty();
+      markScheduleChanged();
       renderActiveWorkspace();
     };
   }
 
   function openScheduleRowDrawer(bIdx, rIdx) {
-    const sch = state.workingData;
+    const sch = getScheduleDoc();
+    if (isScheduleReadOnly()) return;
     const row = sch.weekdayMatrix?.[bIdx]?.rows?.[rIdx];
     if (!row) return;
 
@@ -5252,13 +6533,14 @@
       row.subLabel = bodyEl.querySelector('#drRowSub').value.trim();
       row.showExactTime = bodyEl.querySelector('#drRowExact').checked;
       close();
-      markDirty();
+      markScheduleChanged();
       renderActiveWorkspace();
     };
   }
 
   function openWeekendSessionDrawer(dIdx, sIdx) {
-    const sch = state.workingData;
+    const sch = getScheduleDoc();
+    if (isScheduleReadOnly()) return;
     const day = sch.weekendSchedule?.[dIdx];
     if (!day) return;
     day.sessions = day.sessions || [];
@@ -5328,7 +6610,7 @@
       if (isNew) day.sessions.push(next);
       else day.sessions[sIdx] = next;
       close();
-      markDirty();
+      markScheduleChanged();
       renderActiveWorkspace();
     };
   }
@@ -7171,6 +8453,8 @@
     }
 
     closeMobileSidebar();
+    exitArchiveView();
+    if (target.id === 'schedule') schArc.loaded = false;
     state.activeModuleId = target.id;
     state.isDirty = false;
     state.contentKey = target.contentKey;

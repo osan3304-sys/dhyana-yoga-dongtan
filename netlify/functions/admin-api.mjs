@@ -1,10 +1,20 @@
 import crypto from 'node:crypto';
+import { GoogleGenAI } from '@google/genai';
 import {
   appendAuditLog,
   cloneSeed,
   collectMediaReferences,
   CONTENT_KEYS,
   createBackupAndPrune,
+  deleteScheduleArchive,
+  exportAllScheduleArchives,
+  getScheduleArchive,
+  isValidYearMonth,
+  readScheduleArchiveIndex,
+  sanitizeExportStyle,
+  sanitizeStylePresets,
+  saveScheduleArchive,
+  SCHEDULE_STYLES_KEY,
   getAuthConfig,
   getCmsStore,
   getDraftWithMeta,
@@ -17,6 +27,49 @@ import {
   timingSafeEqualHex,
   validateUrlsDeep
 } from '../lib/cms-lib.mjs';
+
+const VISION_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash'];
+
+const STYLE_ANALYSIS_PROMPT = `You are a senior graphic designer analyzing a reference image of a calendar, timetable or poster for a premium yoga studio in Korea (Dhyana Yoga Dongtan).
+Extract its visual style so a timetable PNG can be re-rendered in the same mood. Respond ONLY with a JSON object of this exact shape:
+{
+  "name": string (short Korean preset name, e.g. "웜 베이지 미니멀"),
+  "layout": "editorial" | "grid" | "monthly-calendar"  (monthly-calendar if the image is a month calendar with date cells; grid if it is a bordered table; otherwise editorial),
+  "bgMode": "solid" | "hanji" | "linen" | "gradient"  (hanji = warm paper grain, linen = woven fabric texture, gradient = soft gradient),
+  "bgOverlayOpacity": number 0..0.85,
+  "colors": { "bg": hex, "bgAlt": hex, "ink": hex (main text), "sub": hex (secondary text), "accent": hex (time / highlight), "line": hex (dividers), "cardBg": hex (cells / cards), "weekendAccent": hex, "aura1": hex, "aura2": hex },
+  "typography": { "headerFont": "serif" | "sans", "bodyFont": "sans" | "serif", "headerAlign": "left" | "center" },
+  "headerSubtitle": string (Korean, <= 20 chars, e.g. "디야나요가 정규수련"),
+  "centerQuote": string (Korean, calm one-line quote, <= 40 chars),
+  "footerNote": string (Korean, <= 60 chars),
+  "showYearInHeader": boolean,
+  "analysisSummary": string (2-3 Korean sentences describing the detected palette, texture, typography and layout)
+}
+All colors must be 6-digit hex like #A47161. Ensure ink has strong contrast against bg for legibility.`;
+
+async function analyzeStyleWithGemini({ imageBase64, mimeType, hint }) {
+  const ai = new GoogleGenAI({});
+  const parts = [
+    { inlineData: { mimeType, data: imageBase64 } },
+    { text: `${STYLE_ANALYSIS_PROMPT}${hint ? `\n\n관리자 요청 메모: ${String(hint).slice(0, 300)}` : ''}` }
+  ];
+  let lastErr = null;
+  for (const model of VISION_MODELS) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: [{ role: 'user', parts }],
+        config: { responseMimeType: 'application/json', temperature: 0.3 }
+      });
+      const text = String(response.text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '');
+      const parsed = JSON.parse(text);
+      return { model, style: parsed };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('AI_UNAVAILABLE');
+}
 
 const BUILTIN_IMAGES = [
   { url: 'images/director-portrait.jpg', name: '프로필 · 도연 원장 세로 화보' },
@@ -353,6 +406,31 @@ export default async (req, context) => {
 
     const nowIso = new Date().toISOString();
     data.updatedAt = nowIso.slice(0, 10);
+
+    // Schedule: never lose a month — archive previous live month (if not archived yet) before overwrite
+    let archivedYearMonth = null;
+    if (key === 'schedule') {
+      if (data.yearMonth !== undefined && data.yearMonth !== '' && !isValidYearMonth(data.yearMonth)) {
+        return jsonResponse({ error: 'INVALID_YEAR_MONTH', message: '적용 연·월 형식(YYYY-MM)이 올바르지 않습니다.' }, 400);
+      }
+      if (data.exportStyle) data.exportStyle = sanitizeExportStyle(data.exportStyle);
+      try {
+        const prev = currentLive.data;
+        if (!currentLive.metadata?.seeded && prev && isValidYearMonth(prev.yearMonth) && prev.yearMonth !== data.yearMonth) {
+          const prevArchived = await getScheduleArchive(store, prev.yearMonth);
+          if (!prevArchived) {
+            await saveScheduleArchive(store, prev, {
+              yearMonth: prev.yearMonth,
+              actor,
+              publishedAt: currentLive.metadata?.updatedAt || null
+            });
+          }
+        }
+      } catch {
+        // Non-fatal: previous month archive failure must not block publish
+      }
+    }
+
     const writeRes = await store.setJSON(`live/${key}`, data, {
       metadata: { updatedAt: nowIso, updatedBy: actor }
     });
@@ -360,12 +438,22 @@ export default async (req, context) => {
     await purgeCmsCache(['daram-public', `daram-${key}`]);
     await appendAuditLog(store, actor, 'PUBLISH', key, `${key} 홈페이지 실제 공개 반영`);
 
+    if (key === 'schedule' && isValidYearMonth(data.yearMonth)) {
+      try {
+        await saveScheduleArchive(store, data, { yearMonth: data.yearMonth, actor, publishedAt: nowIso });
+        archivedYearMonth = data.yearMonth;
+      } catch {
+        // Non-fatal
+      }
+    }
+
     const backups = await listBackups(store, key);
     return jsonResponse({
       ok: true,
       liveEtag: writeRes?.etag || '',
       updatedAt: nowIso,
-      backups
+      backups,
+      archivedYearMonth
     });
   }
 
@@ -544,6 +632,8 @@ export default async (req, context) => {
     }
 
     const inquiries = (await store.get('inquiries/list', { type: 'json' })) || [];
+    const scheduleArchives = await exportAllScheduleArchives(store);
+    const scheduleStyles = (await store.get(SCHEDULE_STYLES_KEY, { type: 'json' })) || [];
 
     await appendAuditLog(store, actor, 'EXPORT_BUNDLE', 'system', '클라이언트 이관용 전체 백업 패키지 내보내기');
     return jsonResponse({
@@ -553,7 +643,9 @@ export default async (req, context) => {
       draft,
       inquiries: Array.isArray(inquiries) ? inquiries : [],
       mediaIndex,
-      mediaFiles
+      mediaFiles,
+      scheduleArchives,
+      scheduleStyles: Array.isArray(scheduleStyles) ? scheduleStyles : []
     });
   }
 
@@ -593,6 +685,22 @@ export default async (req, context) => {
         const arrayBuf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
         await store.set(`media/${f.id}`, arrayBuf, { metadata: { mime: f.mime || 'image/webp' } });
       }
+    }
+
+    if (Array.isArray(pkg.scheduleArchives)) {
+      for (const doc of pkg.scheduleArchives) {
+        if (!doc || typeof doc !== 'object' || !isValidYearMonth(doc.yearMonth)) continue;
+        if (validateUrlsDeep(doc)) continue;
+        if (doc.exportStyle) doc.exportStyle = sanitizeExportStyle(doc.exportStyle);
+        await saveScheduleArchive(store, doc, {
+          yearMonth: doc.yearMonth,
+          actor: doc.updatedBy || actor,
+          publishedAt: doc.publishedAt || null
+        });
+      }
+    }
+    if (Array.isArray(pkg.scheduleStyles)) {
+      await store.setJSON(SCHEDULE_STYLES_KEY, sanitizeStylePresets(pkg.scheduleStyles));
     }
 
     await purgeCmsCache(['daram-public', 'daram-media']);
@@ -749,6 +857,136 @@ export default async (req, context) => {
     await purgeCmsCache(['daram-public', 'daram-settings']);
     await appendAuditLog(store, actor, 'INQUIRY_EMAIL', 'settings', `상담 접수 수신 이메일 변경 → ${email}`);
     return jsonResponse({ ok: true, inquiryEmail: email });
+  }
+
+  // 16. Schedule Year/Month Permanent Archive
+  if (action === 'schedule-archives' && req.method === 'GET') {
+    const [index, live] = await Promise.all([readScheduleArchiveIndex(store), getLiveWithMeta(store, 'schedule')]);
+    const activeYearMonth = isValidYearMonth(live.data?.yearMonth) ? live.data.yearMonth : null;
+    return jsonResponse({ activeYearMonth, items: index });
+  }
+
+  if (action === 'schedule-archive' && req.method === 'GET') {
+    const ym = url.searchParams.get('ym') || '';
+    if (!isValidYearMonth(ym)) return jsonResponse({ error: 'INVALID_YEAR_MONTH', message: '연·월 형식(YYYY-MM)이 올바르지 않습니다.' }, 400);
+    const doc = await getScheduleArchive(store, ym);
+    if (!doc) return jsonResponse({ error: 'NOT_FOUND', message: `${ym} 보관 시간표가 없습니다.` }, 404);
+    return jsonResponse(doc);
+  }
+
+  if (action === 'schedule-archive-save' && req.method === 'POST') {
+    let body = {};
+    try {
+      body = await req.json();
+    } catch {
+      return jsonResponse({ error: 'BAD_JSON' }, 400);
+    }
+    const data = body.data;
+    const ym = body.yearMonth || data?.yearMonth || '';
+    if (!isValidYearMonth(ym) || !data || typeof data !== 'object') {
+      return jsonResponse({ error: 'BAD_PAYLOAD', message: '보관할 연·월(YYYY-MM)과 시간표 데이터가 필요합니다.' }, 400);
+    }
+    const urlErr = validateUrlsDeep(data);
+    if (urlErr) return jsonResponse({ error: 'INVALID_URL', message: urlErr }, 400);
+    if (data.exportStyle) data.exportStyle = sanitizeExportStyle(data.exportStyle);
+    const doc = await saveScheduleArchive(store, data, { yearMonth: ym, actor });
+    await appendAuditLog(store, actor, 'ARCHIVE_SAVE', 'schedule', `${ym} 시간표 보관함 저장 (공개본 변경 없음)`);
+    const items = await readScheduleArchiveIndex(store);
+    return jsonResponse({ ok: true, doc, items });
+  }
+
+  if (action === 'schedule-archive' && req.method === 'DELETE') {
+    const ym = url.searchParams.get('ym') || '';
+    if (!isValidYearMonth(ym)) return jsonResponse({ error: 'INVALID_YEAR_MONTH' }, 400);
+    const live = await getLiveWithMeta(store, 'schedule');
+    if (live.data?.yearMonth === ym) {
+      return jsonResponse(
+        { error: 'ACTIVE_MONTH', message: '현재 홈페이지에 공개 중인 월의 보관본은 삭제할 수 없습니다.' },
+        409
+      );
+    }
+    await deleteScheduleArchive(store, ym);
+    await appendAuditLog(store, actor, 'ARCHIVE_DELETE', 'schedule', `${ym} 보관 시간표 삭제`);
+    const items = await readScheduleArchiveIndex(store);
+    return jsonResponse({ ok: true, items });
+  }
+
+  // 17. Timetable Download Design Presets
+  if (action === 'schedule-styles' && req.method === 'GET') {
+    const raw = (await store.get(SCHEDULE_STYLES_KEY, { type: 'json' })) || [];
+    return jsonResponse({ items: sanitizeStylePresets(raw) });
+  }
+
+  if (action === 'schedule-styles' && req.method === 'POST') {
+    let body = {};
+    try {
+      body = await req.json();
+    } catch {
+      return jsonResponse({ error: 'BAD_JSON' }, 400);
+    }
+    const raw = (await store.get(SCHEDULE_STYLES_KEY, { type: 'json' })) || [];
+    let list = sanitizeStylePresets(raw);
+    if (body.op === 'delete') {
+      const id = String(body.id || '');
+      list = list.filter((p) => p.id !== id);
+      await store.setJSON(SCHEDULE_STYLES_KEY, list);
+      await appendAuditLog(store, actor, 'STYLE_DELETE', 'schedule', `시간표 디자인 프리셋 삭제 (${id})`);
+      return jsonResponse({ ok: true, items: list });
+    }
+    if (!body.style || typeof body.style !== 'object') {
+      return jsonResponse({ error: 'BAD_PAYLOAD', message: '저장할 디자인 데이터가 없습니다.' }, 400);
+    }
+    const urlErr = validateUrlsDeep(body.style);
+    if (urlErr) return jsonResponse({ error: 'INVALID_URL', message: urlErr }, 400);
+    const style = sanitizeExportStyle(body.style);
+    const name = String(body.name || style.name || '맞춤 디자인').replace(/[<>]/g, '').trim().slice(0, 60);
+    const id = /^[a-zA-Z0-9_-]{1,40}$/.test(String(body.id || '')) ? String(body.id) : `p${Date.now().toString(36)}${crypto.randomBytes(3).toString('hex')}`;
+    const entry = { id, name, style: { ...style, name }, updatedAt: new Date().toISOString() };
+    const idx = list.findIndex((p) => p.id === id);
+    if (idx >= 0) list[idx] = entry;
+    else list.unshift(entry);
+    list = list.slice(0, 50);
+    await store.setJSON(SCHEDULE_STYLES_KEY, list);
+    await appendAuditLog(store, actor, 'STYLE_SAVE', 'schedule', `시간표 디자인 프리셋 저장 (${name})`);
+    return jsonResponse({ ok: true, item: entry, items: list });
+  }
+
+  // 18. AI Vision Timetable Style Analysis (Netlify AI Gateway · Gemini)
+  if (action === 'analyze-timetable-style' && req.method === 'POST') {
+    let body = {};
+    try {
+      body = await req.json();
+    } catch {
+      return jsonResponse({ error: 'BAD_JSON' }, 400);
+    }
+    const mimeType = String(body.mimeType || '').toLowerCase();
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+      return jsonResponse({ error: 'UNSUPPORTED_TYPE', message: 'JPG, PNG, WEBP 이미지만 분석할 수 있습니다.' }, 400);
+    }
+    const imageBase64 = String(body.imageBase64 || '').replace(/^data:image\/[a-z+]+;base64,/i, '');
+    if (!imageBase64) return jsonResponse({ error: 'EMPTY_FILE', message: '분석할 이미지가 없습니다.' }, 400);
+    const buf = Buffer.from(imageBase64, 'base64');
+    if (buf.length > 4 * 1024 * 1024) {
+      return jsonResponse({ error: 'FILE_TOO_LARGE', message: '분석용 이미지는 4MB 이하여야 합니다.' }, 413);
+    }
+    if (!verifyImageMagicBytes(buf, mimeType)) {
+      return jsonResponse({ error: 'CORRUPT_IMAGE', message: '유효한 이미지 파일 형식이 아닙니다.' }, 400);
+    }
+
+    try {
+      const { model, style } = await analyzeStyleWithGemini({ imageBase64, mimeType, hint: body.hint });
+      const clean = sanitizeExportStyle({ ...style, bgImageUrl: '' });
+      if (clean.bgMode === 'image') clean.bgMode = 'hanji';
+      await appendAuditLog(store, actor, 'AI_STYLE_ANALYZE', 'schedule', `참고 이미지 디자인 AI 분석 (${model})`);
+      return jsonResponse({ ok: true, model, style: clean });
+    } catch (err) {
+      return jsonResponse({
+        ok: false,
+        fallbackSuggested: true,
+        message: 'AI 디자인 분석을 사용할 수 없어 브라우저 색상 추출로 대체합니다.',
+        detail: String(err?.message || '').slice(0, 160)
+      });
+    }
   }
 
   return jsonResponse({ error: 'UNKNOWN_ACTION' }, 404);
