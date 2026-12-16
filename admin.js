@@ -175,7 +175,8 @@
     megaphone: '<path d="M3 11v3a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19.5 5.5a9 9 0 0 1 0 13"/>',
     calendar: '<rect x="3" y="4.5" width="18" height="16.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="3" y1="10" x2="21" y2="10"/>',
     hash: '<line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/>',
-    sparkle: '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/>'
+    sparkle: '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
   };
 
   function icon(name, extraClass = '') {
@@ -1836,7 +1837,7 @@
         payload: {
           home: state.workingData,
           stories: state.companion.stories,
-          schedule: state.companion.schedule,
+          schedule: stripScheduleTeachersClient(state.companion.schedule),
           settings: state.companion.settings
         }
       },
@@ -4444,11 +4445,138 @@
   ];
 
   const SCHEDULE_CATEGORIES = [
-    { val: 'mysore', label: '마이솔 (세이지 그린)' },
-    { val: 'hatha', label: '하타 · 심화 (테라코타)' },
-    { val: 'ashtanga', label: '아쉬탕가 (슬레이트 인디고)' },
-    { val: 'alignment', label: '인지 · 아비야사 (웜 올리브)' }
+    { val: 'mysore', label: '마이솔 (세이지 그린 · 좌측 강조선)' },
+    { val: 'hatha', label: '하타 (테라코타)' },
+    { val: 'ashtanga', label: '아쉬탕가 (슬레이트 블루)' },
+    { val: 'alignment', label: '인지 · 정렬 (올리브)' },
+    { val: 'weekend', label: '주말 · 특강 (차콜)' }
   ];
+
+  // ---- Teacher assignment (ADMIN-ONLY · never rendered on the public site or PNG export) ----
+  const schTeachers = { items: [], loaded: false, filter: '' };
+
+  async function loadScheduleTeachers() {
+    try {
+      const res = await cmsFetch('/api/admin/content?key=teachers');
+      const items = Array.isArray(res?.live?.items) ? res.live.items : [];
+      schTeachers.items = items
+        .filter((t) => t && t.id)
+        .slice()
+        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+    } catch {
+      schTeachers.items = [];
+    }
+    schTeachers.loaded = true;
+  }
+
+  function findTeacher(id) {
+    return id ? schTeachers.items.find((t) => t.id === id) || null : null;
+  }
+
+  // Current Teachers-menu name wins (rename sync); cached teacherName keeps history for removed/guest teachers
+  function resolveTeacherName(entry) {
+    if (!entry) return '';
+    const t = findTeacher(entry.teacherId);
+    if (t && t.nameKo) return String(t.nameKo);
+    return String(entry.teacherName || '').trim();
+  }
+
+  // Filter key: "id:<teacherId>" for registered teachers, "name:<name>" for custom/removed teachers
+  function teacherFilterKey(entry) {
+    if (!entry) return '';
+    if (findTeacher(entry.teacherId)) return `id:${entry.teacherId}`;
+    const n = String(entry.teacherName || '').trim();
+    return n ? `name:${n}` : '';
+  }
+
+  function forEachScheduleClass(sch, fn) {
+    (sch?.weekdayMatrix || []).forEach((block) => {
+      (block.rows || []).forEach((row) => {
+        SCHEDULE_DAYS.forEach((d) => {
+          const cell = row.cells?.[d.key];
+          if (cell && cell.title) fn(cell);
+        });
+      });
+    });
+    (sch?.weekendSchedule || []).forEach((day) => {
+      (day.sessions || []).forEach((s) => { if (s && s.title) fn(s); });
+    });
+  }
+
+  function teacherChipHtml(entry) {
+    const name = resolveTeacherName(entry);
+    if (!name) return '';
+    const custom = !findTeacher(entry.teacherId);
+    return `<span class="cms-tt-teacher-chip${custom ? ' is-custom' : ''}" title="담당 강사 (관리자 전용 · 공개 홈페이지 비노출)">${icon('user')}<span>${escapeHtml(name)}</span></span>`;
+  }
+
+  function teacherFieldHtml(existing) {
+    const curId = existing?.teacherId || '';
+    const curName = String(existing?.teacherName || '').trim();
+    const registered = findTeacher(curId);
+    const mode = registered ? curId : curName ? '__custom' : '';
+    return `
+        <div class="cms-field cms-tt-teacher-field">
+          <label class="cms-label" for="drTeacherSel"><span class="cms-label-icon-wrap">${icon('user')}<span>담당 강사 (관리자 전용)</span></span></label>
+          <div class="cms-tt-teacher-row">
+            <select id="drTeacherSel" class="cms-select">
+              <option value="" ${mode === '' ? 'selected' : ''}>미배정</option>
+              ${schTeachers.items
+                .map((t) => `<option value="${escapeHtml(t.id)}" ${mode === t.id ? 'selected' : ''}>${escapeHtml(t.nameKo || t.nameEn || t.id)}${t.visible === false ? ' (비공개)' : ''}</option>`)
+                .join('')}
+              <option value="__custom" ${mode === '__custom' ? 'selected' : ''}>직접 입력 (객원 · 로테이션)</option>
+            </select>
+            <input type="text" id="drTeacherCustom" class="cms-input" maxlength="40" placeholder="예: 객원 강사명, 로테이션" value="${escapeHtml(mode === '__custom' ? curName : '')}" ${mode === '__custom' ? '' : 'hidden'} />
+          </div>
+          <p class="cms-hint cms-tt-teacher-note">${icon('shield')}<span>관리자 CMS 시간표에만 표시되며, 공개 홈페이지 및 시간표 이미지 다운로드에는 노출되지 않습니다.</span></p>
+        </div>`;
+  }
+
+  function bindTeacherField(bodyEl) {
+    const sel = bodyEl.querySelector('#drTeacherSel');
+    const inp = bodyEl.querySelector('#drTeacherCustom');
+    if (!sel || !inp) return;
+    sel.onchange = () => {
+      inp.hidden = sel.value !== '__custom';
+      if (!inp.hidden) inp.focus();
+    };
+  }
+
+  // Writes teacherId / teacherName onto a cell or session (removes both when unassigned)
+  function applyTeacherField(bodyEl, target, prev) {
+    const sel = bodyEl.querySelector('#drTeacherSel');
+    const inp = bodyEl.querySelector('#drTeacherCustom');
+    delete target.teacherId;
+    delete target.teacherName;
+    if (!sel) return;
+    if (sel.value === '__custom') {
+      const n = String(inp?.value || '').trim().slice(0, 40);
+      if (n) {
+        // Keep a removed teacher's original id when the cached name is left untouched
+        target.teacherId = prev?.teacherId && n === String(prev.teacherName || '').trim() ? prev.teacherId : '';
+        target.teacherName = n;
+      }
+    } else if (sel.value) {
+      const t = findTeacher(sel.value);
+      if (t) {
+        target.teacherId = t.id;
+        target.teacherName = String(t.nameKo || t.nameEn || '');
+      }
+    }
+  }
+
+  // Deep-cloned schedule without teacher fields (for anything rendered by public-site code)
+  function stripScheduleTeachersClient(sch) {
+    if (!sch || typeof sch !== 'object') return sch;
+    const copy = deepClone(sch);
+    (copy.weekdayMatrix || []).forEach((b) => (b.rows || []).forEach((r) => Object.values(r.cells || {}).forEach((c) => {
+      if (c && typeof c === 'object') { delete c.teacherId; delete c.teacherName; }
+    })));
+    (copy.weekendSchedule || []).forEach((d) => (d.sessions || []).forEach((c) => {
+      if (c && typeof c === 'object') { delete c.teacherId; delete c.teacherName; }
+    }));
+    return copy;
+  }
 
   const ARCHIVE_BASE_YEAR = 2027;
   const MONTH_NUMS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -4843,14 +4971,14 @@
           const cell = row.cells?.[d.key];
           if (cell && cell.title) {
             const t = cell.time || String(row.timeLabel || '').split('/')[0].trim();
-            map.set(`${d.kr} ${t}`, { title: cell.title, meta: [cell.meta, cell.badge].filter(Boolean).join(' · '), order: `${d.key}-${t}` });
+            map.set(`${d.kr} ${t}`, { title: cell.title, meta: [cell.meta, cell.badge].filter(Boolean).join(' · '), teacher: resolveTeacherName(cell), order: `${d.key}-${t}` });
           }
         });
       });
     });
     (sch?.weekendSchedule || []).forEach((day) => {
       (day.sessions || []).forEach((s) => {
-        if (s && s.title) map.set(`${day.kr} ${s.time}`, { title: s.title, meta: [s.meta, s.badge].filter(Boolean).join(' · '), order: `${day.key}-${s.time}` });
+        if (s && s.title) map.set(`${day.kr} ${s.time}`, { title: s.title, meta: [s.meta, s.badge].filter(Boolean).join(' · '), teacher: resolveTeacherName(s), order: `${day.key}-${s.time}` });
       });
     });
     return map;
@@ -4874,7 +5002,7 @@
       if (!a.has(k)) added.push({ k, v });
       else {
         const old = a.get(k);
-        if (old.title !== v.title || old.meta !== v.meta) changed.push({ k, before: old, after: v });
+        if (old.title !== v.title || old.meta !== v.meta || old.teacher !== v.teacher) changed.push({ k, before: old, after: v });
       }
     });
     a.forEach((v, k) => { if (!b.has(k)) removed.push({ k, v }); });
@@ -4884,7 +5012,11 @@
       ['hoursNote', '보조 안내 문구'],
       ['memo', '월 메모']
     ].filter(([f]) => String(archDoc?.[f] || '') !== String(liveDoc?.[f] || ''));
-    const fmt = (v) => `<strong>${escapeHtml(v.title)}</strong>${v.meta ? ` <span class="cms-hint">${escapeHtml(v.meta)}</span>` : ''}`;
+    const fmt = (v) => `<strong>${escapeHtml(v.title)}</strong>${v.meta ? ` <span class="cms-hint">${escapeHtml(v.meta)}</span>` : ''}${v.teacher ? `<div class="cms-diff-teacher">${icon('user')}<span>강사: ${escapeHtml(v.teacher)}</span></div>` : ''}`;
+    const teacherLine = (d) =>
+      d.before.teacher !== d.after.teacher
+        ? `<div class="cms-diff-teacher-change">${icon('user')}<span>강사: ${escapeHtml(d.before.teacher || '미배정')} → ${escapeHtml(d.after.teacher || '미배정')}</span></div>`
+        : '';
     const liveLabel = isValidYm(liveDoc?.yearMonth) ? ymLabel(liveDoc.yearMonth) : liveDoc?.monthLabel || '현재 공개본';
     const total = added.length + removed.length + changed.length + metaDiffs.length;
 
@@ -4900,6 +5032,7 @@
               <div class="cms-diff-before"><div class="cms-hint" style="margin-bottom:4px;text-decoration:none;">${escapeHtml(ymLabel(archDoc.yearMonth))}</div>${fmt(d.before)}</div>
               <div class="cms-diff-after"><div class="cms-hint" style="margin-bottom:4px;">${escapeHtml(liveLabel)}</div>${fmt(d.after)}</div>
             </div>
+            ${teacherLine(d)}
           </div>`).join('')}
         ${added.map((d) => `
           <div class="cms-diff-item">
@@ -5696,6 +5829,35 @@
     const yearList = Array.from(yearOptions).sort((a, b) => a - b);
     const curMonthNum = curYm ? curYm.month : Number(String(sch.monthLabel || '').match(/\d+/)?.[0] || 12);
 
+    if (!schTeachers.loaded) {
+      schTeachers.loaded = true;
+      loadScheduleTeachers().then(() => {
+        if (state.activeModuleId === 'schedule') renderActiveWorkspace();
+      });
+    }
+    // Teacher filter (counts across weekday + weekend classes of the displayed month)
+    const teacherCounts = new Map();
+    forEachScheduleClass(sch, (c) => {
+      const k = teacherFilterKey(c);
+      if (k) teacherCounts.set(k, (teacherCounts.get(k) || 0) + 1);
+    });
+    const filterOptions = [
+      ...schTeachers.items.map((t) => ({ key: `id:${t.id}`, label: `${t.nameKo || t.nameEn || t.id}${t.visible === false ? ' · 비공개' : ''}` })),
+      ...Array.from(teacherCounts.keys())
+        .filter((k) => k.startsWith('name:'))
+        .map((k) => ({ key: k, label: `${k.slice(5)} · 직접 입력` }))
+    ];
+    if (schTeachers.filter && !filterOptions.some((o) => o.key === schTeachers.filter)) schTeachers.filter = '';
+    const filterKey = schTeachers.filter;
+    const filterSelectHtml = `
+      <label class="cms-tt-teacher-filter" title="선택한 강사의 수업만 강조합니다 (관리자 전용)">
+        ${icon('user')}
+        <select id="schTeacherFilter" class="cms-select" aria-label="강사별 필터">
+          <option value="">전체 강사</option>
+          ${filterOptions.map((o) => `<option value="${escapeHtml(o.key)}" ${filterKey === o.key ? 'selected' : ''}>${escapeHtml(o.label)} (${teacherCounts.get(o.key) || 0})</option>`).join('')}
+        </select>
+      </label>`;
+
     const matrixBlocksHtml = sch.weekdayMatrix
       .map((block, bIdx) => {
         const isPm = block.period === 'PM';
@@ -5713,8 +5875,9 @@
               }
               const cat = ['mysore', 'hatha', 'ashtanga', 'alignment', 'weekend'].includes(cell.category) ? cell.category : 'hatha';
               const showTime = row.showExactTime && cell.time;
+              const fCls = filterKey ? (teacherFilterKey(cell) === filterKey ? ' is-teacher-match' : ' is-teacher-dim') : '';
               return `
-                <button type="button" class="cms-tt-cell" data-cat="${cat}" data-tt-cell="${bIdx}:${rIdx}:${day.key}" title="클릭하여 수업 수정">
+                <button type="button" class="cms-tt-cell${fCls}" data-cat="${cat}" data-tt-cell="${bIdx}:${rIdx}:${day.key}" title="클릭하여 수업 수정">
                   <div class="cms-tt-cell-title">
                     <span class="cms-tt-dot ${cat}"></span>
                     <span>${escapeHtml(cell.title)}</span>
@@ -5728,6 +5891,7 @@
                         </div>`
                       : ''
                   }
+                  ${teacherChipHtml(cell)}
                 </button>
               `;
             }).join('');
@@ -5764,7 +5928,7 @@
         const itemsHtml = list
           .map(
             (s, sIdx) => `
-          <div class="cms-tt-wk-item">
+          <div class="cms-tt-wk-item${filterKey ? (teacherFilterKey(s) === filterKey ? ' is-teacher-match' : ' is-teacher-dim') : ''}">
             <div style="min-width:0;">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <span class="cms-tt-dot weekend"></span>
@@ -5773,6 +5937,7 @@
                 ${s.badge ? `<span class="cms-tt-badge">${escapeHtml(s.badge)}</span>` : ''}
               </div>
               ${s.meta ? `<p class="cms-tt-wk-meta">${escapeHtml(s.meta)}</p>` : ''}
+              ${teacherChipHtml(s) ? `<div class="cms-tt-wk-teacher">${teacherChipHtml(s)}</div>` : ''}
             </div>
             <div class="cms-row-gap">
               <button type="button" class="cms-tt-mini-btn" data-tt-wk-edit="${dIdx}:${sIdx}">수정</button>
@@ -5871,7 +6036,8 @@
               <h2 class="cms-panel-title cms-inline-icon">${icon('grid')}<span>2. 평일 시간표 편집</span></h2>
               <p class="cms-hint" style="margin-top:4px;">각 요일 칸을 클릭하면 수업명·시간·배지·카테고리를 바로 수정하거나 비울 수 있습니다. 모바일 화면에도 자동 반영됩니다.</p>
             </div>
-            <div class="cms-row-gap">
+            <div class="cms-row-gap" style="flex-wrap:wrap;">
+              ${filterSelectHtml}
               <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-tt-add-row="0" ${dis}>${icon('plus')}<span>AM 행 추가</span></button>
               <button type="button" class="cms-btn cms-btn-outline cms-btn-sm" data-tt-add-row="1" ${dis}>${icon('plus')}<span>PM 행 추가</span></button>
             </div>
@@ -5914,6 +6080,14 @@
 
     bindArchiveControls(ws);
     bindStudioControls(ws, sch, readOnly);
+
+    const tFilter = ws.querySelector('#schTeacherFilter');
+    if (tFilter) {
+      tFilter.onchange = () => {
+        schTeachers.filter = tFilter.value;
+        renderActiveWorkspace();
+      };
+    }
 
     ws.querySelector('#btnSchExportImage').onclick = async () => {
       try {
@@ -6419,6 +6593,7 @@
             <input type="text" id="drTtTime" value="${escapeHtml(existing?.time || defaultTime)}" placeholder="예: 05:20, 19:30" class="cms-input cms-tabular" />
           </div>
         </div>
+${teacherFieldHtml(existing)}
 
         <div class="cms-field">
           <label class="cms-label" for="drTtCat">카테고리 (필터 · 범례 점 색상)</label>
@@ -6445,6 +6620,7 @@
       <button type="button" id="drTtCancel" class="cms-btn cms-btn-outline">취소</button>
       <button type="button" id="drTtApply" class="cms-btn cms-btn-primary">${icon('check')}<span>수업 적용</span></button>
     `;
+    bindTeacherField(bodyEl);
 
     footerEl.querySelector('#drTtCancel').onclick = close;
     const clearBtn = footerEl.querySelector('#drTtClear');
@@ -6475,6 +6651,7 @@
         booking: existing?.booking || '[원데이] 새벽/오전/저녁 (35,000원)'
       };
       if (!row.cells[dayKey].badge) delete row.cells[dayKey].badge;
+      applyTeacherField(bodyEl, row.cells[dayKey], existing);
       close();
       markScheduleChanged();
       renderActiveWorkspace();
@@ -6571,6 +6748,7 @@
             <input type="text" id="drWkTitle" value="${escapeHtml(existing?.title || '')}" placeholder="예: 주말오전요가, 월간 특강" class="cms-input" />
           </div>
         </div>
+${teacherFieldHtml(existing)}
         <div class="cms-grid-2">
           <div class="cms-field">
             <label class="cms-label" for="drWkMeta">보조 설명</label>
@@ -6588,6 +6766,7 @@
       <button type="button" id="drWkCancel" class="cms-btn cms-btn-outline">취소</button>
       <button type="button" id="drWkApply" class="cms-btn cms-btn-primary">${icon('check')}<span>${isNew ? '추가' : '적용'}</span></button>
     `;
+    bindTeacherField(bodyEl);
 
     footerEl.querySelector('#drWkCancel').onclick = close;
     footerEl.querySelector('#drWkApply').onclick = () => {
@@ -6607,6 +6786,7 @@
         booking: existing?.booking || '[주말요가] 토/일요일 (35,000원)'
       };
       if (!next.badge) delete next.badge;
+      applyTeacherField(bodyEl, next, existing);
       if (isNew) day.sessions.push(next);
       else day.sessions[sIdx] = next;
       close();
@@ -8454,7 +8634,11 @@
 
     closeMobileSidebar();
     exitArchiveView();
-    if (target.id === 'schedule') schArc.loaded = false;
+    if (target.id === 'schedule') {
+      schArc.loaded = false;
+      schTeachers.loaded = false;
+      schTeachers.filter = '';
+    }
     state.activeModuleId = target.id;
     state.isDirty = false;
     state.contentKey = target.contentKey;
@@ -8469,6 +8653,7 @@
     try {
       if (target.contentKey) {
         await loadContentState(target.contentKey);
+        if (target.id === 'schedule') await loadScheduleTeachers();
         if (target.id === 'home') {
           // Load companion docs so Visual Editor iframe previews live stories/schedule/settings seamlessly
           const [stRes, schRes, setRes] = await Promise.all([
