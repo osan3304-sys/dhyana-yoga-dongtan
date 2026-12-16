@@ -1,4 +1,5 @@
 import { CONTENT_KEYS, getCmsStore, getLiveWithMeta } from '../lib/cms-lib.mjs';
+import { stripScheduleTeachers } from '../lib/schedule-privacy.mjs';
 
 function cachedJsonResponse(payload, tags) {
   return new Response(JSON.stringify(payload), {
@@ -33,7 +34,7 @@ export default async (req, context) => {
     return cachedJsonResponse(
       {
         home: home.data,
-        schedule: schedule.data,
+        schedule: stripScheduleTeachers(schedule.data),
         popup: popup.data,
         settings: settings.data,
         stories: stories.data
@@ -51,7 +52,8 @@ export default async (req, context) => {
   }
 
   const doc = await getLiveWithMeta(store, key);
-  return cachedJsonResponse(doc.data, ['daram-public', `daram-${key}`]);
+  const payload = key === 'schedule' ? stripScheduleTeachers(doc.data) : doc.data;
+  return cachedJsonResponse(payload, ['daram-public', `daram-${key}`]);
 };
 
 export const config = {

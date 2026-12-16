@@ -3305,3 +3305,175 @@ textarea {
     position: static;
   }
 }
+
+/* ==================== Schedule ↔ Teachers (ADMIN-ONLY teacher assignment) ==================== */
+.cms-tt-teacher-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  max-width: 100%;
+  margin-left: 15px;
+  padding: 2px 7px 2px 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #3F3B36;
+  background: #FFFFFF;
+  border: 1px solid #DAD6CC;
+  border-radius: 999px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cms-tt-teacher-chip .cms-svg {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  color: var(--tt-cat, #57534E);
+}
+
+.cms-tt-teacher-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cms-tt-teacher-chip.is-custom {
+  border-style: dashed;
+  color: #57534E;
+}
+
+.cms-tt-wk-teacher {
+  margin-top: 6px;
+}
+
+.cms-tt-wk-teacher .cms-tt-teacher-chip {
+  margin-left: 0;
+  --tt-cat: #3F3F46;
+}
+
+/* Teacher filter (header of 2. 평일 시간표 편집) */
+.cms-tt-teacher-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--cms-border);
+  background: var(--cms-surface);
+  color: var(--cms-muted);
+}
+
+.cms-tt-teacher-filter .cms-svg {
+  width: 14px;
+  height: 14px;
+}
+
+.cms-tt-teacher-filter .cms-select {
+  height: 28px;
+  width: auto;
+  min-width: 120px;
+  border: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 12.5px;
+  background-color: transparent;
+}
+
+.cms-tt-cell.is-teacher-dim,
+.cms-tt-wk-item.is-teacher-dim {
+  opacity: 0.32;
+  filter: saturate(0.4);
+  transition: opacity 0.16s ease, filter 0.16s ease;
+}
+
+.cms-tt-cell.is-teacher-dim:hover,
+.cms-tt-wk-item.is-teacher-dim:hover {
+  opacity: 0.7;
+}
+
+.cms-tt-cell.is-teacher-match {
+  box-shadow: inset 3px 0 0 var(--tt-cat), inset 0 0 0 2px var(--tt-cat);
+}
+
+.cms-tt-wk-item.is-teacher-match {
+  box-shadow: inset 3px 0 0 #3F3F46, inset 0 0 0 2px #3F3F46;
+}
+
+.cms-tt-cell.is-teacher-match .cms-tt-teacher-chip {
+  background: var(--tt-cat);
+  border-color: var(--tt-cat);
+  color: #FFFFFF;
+}
+
+.cms-tt-cell.is-teacher-match .cms-tt-teacher-chip .cms-svg {
+  color: #FFFFFF;
+}
+
+/* Drawer teacher selector */
+.cms-tt-teacher-field {
+  padding: 12px;
+  background: #FAFAF8;
+  border: 1px solid #E5E4DE;
+}
+
+.cms-tt-teacher-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cms-tt-teacher-row .cms-select {
+  flex: 1 1 200px;
+}
+
+.cms-tt-teacher-row .cms-input {
+  flex: 1 1 180px;
+}
+
+.cms-tt-teacher-row .cms-input[hidden] {
+  display: none;
+}
+
+.cms-tt-teacher-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.cms-tt-teacher-note .cms-svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Archive diff: teacher lines */
+.cms-diff-teacher,
+.cms-diff-teacher-change {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #57534E;
+}
+
+.cms-diff-teacher .cms-svg,
+.cms-diff-teacher-change .cms-svg {
+  width: 12px;
+  height: 12px;
+}
+
+.cms-diff-teacher-change {
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: var(--cms-amber-bg);
+  border: 1px solid var(--cms-amber-border);
+  color: var(--cms-amber);
+  font-weight: 600;
+}

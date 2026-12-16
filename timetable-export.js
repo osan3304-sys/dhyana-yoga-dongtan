@@ -1064,8 +1064,34 @@
     triggerFileDownload();
   }
 
-  window.renderDhyanaTimetableCanvas = renderDhyanaTimetableCanvas;
-  window.exportDhyanaTimetablePng = exportDhyanaTimetablePng;
+  // Teacher assignments are admin-only: strip them before any PNG rendering (preview + download, every layout)
+  function stripTeacherFields(sch) {
+    if (!sch || typeof sch !== 'object') return sch;
+    let copy;
+    try {
+      copy = JSON.parse(JSON.stringify(sch));
+    } catch {
+      return sch;
+    }
+    const strip = (o) => {
+      if (o && typeof o === 'object') {
+        delete o.teacherId;
+        delete o.teacherName;
+      }
+    };
+    (copy.weekdayMatrix || []).forEach((block) => {
+      (block && block.rows || []).forEach((row) => {
+        if (row && row.cells) Object.values(row.cells).forEach(strip);
+      });
+    });
+    (copy.weekendSchedule || []).forEach((day) => {
+      (day && day.sessions || []).forEach(strip);
+    });
+    return copy;
+  }
+
+  window.renderDhyanaTimetableCanvas = (sch, styleOverride) => renderDhyanaTimetableCanvas(stripTeacherFields(sch), styleOverride);
+  window.exportDhyanaTimetablePng = (sch, styleOverride) => exportDhyanaTimetablePng(stripTeacherFields(sch), styleOverride);
   window.DhyanaTimetableStyles = {
     DEFAULT_STYLE,
     BUILTIN_PRESETS,
